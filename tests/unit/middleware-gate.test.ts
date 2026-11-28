@@ -21,6 +21,8 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
  *   | present  | none    | public      | pass through           |
  *   | present  | user    | /sign-in    | redirect /enhance      |
  *   | present  | user    | protected   | pass through           |
+ *   | any      | any     | /api/cron/* | pass through (route    |
+ *   |          |         |             | checks CRON_SECRET)    |
  */
 
 const getUser = vi.fn();
@@ -106,6 +108,21 @@ describe("updateSession — signed out", () => {
     );
   });
 
+  it("lets the self-authenticated cron route through without a session", async () => {
+    // /api/cron/keep-alive enforces its own CRON_SECRET bearer; the session
+    // gate must not 401 Vercel's cron call.
+    const res = await updateSession(req("/api/cron/keep-alive"));
+    expect(res.status).toBe(200);
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it.each(["/api/cronjob", "/api/cron-export", "/api/enhance/cron"])(
+    "still gates %s — the cron exemption is segment-matched",
+    async (path) => {
+      expect((await updateSession(req(path))).status).toBe(401);
+    },
+  );
+
   it("preserves the query when bouncing to the gate", async () => {
     // A shared prompt arrives as /enhance?draft=… — dropping the query on the
     // bounce loses it, which is why the sign-in form re-appends it.
@@ -158,6 +175,11 @@ describe("updateSession — Supabase not configured", () => {
 
   it("still serves the gate itself, so the app can explain itself", async () => {
     expect(redirectTo(await updateSession(req("/sign-in")))).toBeNull();
+  });
+
+  it("still lets /api/cron/* reach its route, which fails closed itself", async () => {
+    const res = await updateSession(req("/api/cron/keep-alive"));
+    expect(res.status).toBe(200);
   });
 
   it("never calls Supabase when it has no credentials", async () => {

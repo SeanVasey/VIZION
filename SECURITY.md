@@ -27,6 +27,11 @@ hours and to ship a fix or mitigation promptly.
   It is constructed per request after the session is verified, the only identifier
   it ever receives is the session's own user id, and when
   `SUPABASE_SERVICE_ROLE_KEY` is unset the flow fails closed with a clear error.
+- **One route sits outside the session gate:** `/api/cron/keep-alive`, the daily
+  Vercel Cron Job that keeps the Free-plan Supabase project from pausing. It
+  authenticates itself with `Authorization: Bearer <CRON_SECRET>` (constant-time
+  compare), fails closed with 503 when `CRON_SECRET` is unset, and reads one
+  `app_settings` row with the public anon key only — never the service-role key.
 - **Per-user rate limits and cost caps** on every model route.
 - **Parameterized queries** everywhere; no string-built SQL.
 - **`npm audit`** runs in CI on every PR and push to `main`.

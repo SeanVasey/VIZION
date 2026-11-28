@@ -5,8 +5,19 @@ import type { Database } from "@/lib/supabase/database.types";
 /** Routes reachable without a session (the auth gate + its callbacks). */
 const PUBLIC_PREFIXES = ["/sign-in", "/auth", "/offline"];
 
+/**
+ * Routes that authenticate themselves instead of using a session. The cron
+ * keep-alive checks Vercel's `Authorization: Bearer <CRON_SECRET>` header and
+ * fails closed without it (src/app/api/cron/keep-alive/route.ts).
+ */
+const SELF_AUTHENTICATED_PREFIXES = ["/api/cron"];
+
+function matchesPrefix(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 function isPublic(pathname: string): boolean {
-  return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return matchesPrefix(pathname, PUBLIC_PREFIXES);
 }
 
 /**
@@ -17,6 +28,12 @@ function isPublic(pathname: string): boolean {
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { pathname } = request.nextUrl;
+
+  // Self-authenticated routes skip the session gate entirely: there is no
+  // user session to refresh, and the route enforces its own secret.
+  if (matchesPrefix(pathname, SELF_AUTHENTICATED_PREFIXES)) {
+    return response;
+  }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
