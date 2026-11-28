@@ -6,6 +6,7 @@
   "github": {
     "silent": true
   },
+  "crons": [{ "path": "/api/cron/keep-alive", "schedule": "0 11 * * *" }],
   "headers": [
     {
       "source": "/manifest.webmanifest",

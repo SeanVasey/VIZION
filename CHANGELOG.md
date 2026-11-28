@@ -6,6 +6,18 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### A daily keep-alive so the Supabase project is not paused
+
+The hosted Supabase project is on the Free plan, which pauses a project after
+about a week without enough database activity; Supabase sent that warning on
+2026-11-28. A Vercel Cron Job now calls **`/api/cron/keep-alive`** once a day
+(11:00 UTC). The route makes the same one-row `app_settings` read the app
+already runs, through the public anon key — no session, no service-role key.
+It authenticates itself with Vercel's `Authorization: Bearer <CRON_SECRET>`
+header, so the session gate in middleware skips `/api/cron/*` (segment-matched,
+pinned by `tests/unit/middleware-gate.test.ts`). Without `CRON_SECRET` it
+answers 503 and does nothing; a wrong bearer gets 401.
+
 ### Twenty-one models, an effort vocabulary per target, refusals named as refusals, and a hash that follows a rename
 
 **The roster moves to each vendor's current frontier — twenty-one models,
