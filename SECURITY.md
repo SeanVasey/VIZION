@@ -27,6 +27,12 @@ hours and to ship a fix or mitigation promptly.
   It is constructed per request after the session is verified, the only identifier
   it ever receives is the session's own user id, and when
   `SUPABASE_SERVICE_ROLE_KEY` is unset the flow fails closed with a clear error.
+- **One exact route bypasses session authentication:** `/api/cron/keep-alive`.
+  It validates the server-only cron bearer before accessing the database,
+  rejects missing or invalid secret configuration, uses only the anon key,
+  and reports failures without logging database error details or credentials.
+  Other cron paths retain session authentication. The scheduled reads mitigate
+  inactivity; they do not guarantee that Supabase will remain active.
 - **Per-user rate limits and cost caps** on every model route.
 - **Parameterized queries** everywhere; no string-built SQL.
 - **`npm audit`** runs in CI on every PR and push to `main`.

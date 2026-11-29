@@ -6,6 +6,21 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Scheduled keep-alive to mitigate Supabase inactivity pausing
+
+After the November 28, 2026 inactivity warning, Vercel is configured to call
+`/api/cron/keep-alive` at 00:00, 08:00 and 16:00 UTC — three daily entries in
+`vercel.json` rather than one `0 */8 * * *`, because Vercel's Hobby plan fails
+any deployment whose cron expression runs more than once a day (each entry may
+fire up to 59 minutes late on Hobby). Each invocation reads
+only the public settings ID through the existing anon key. Only that exact
+route bypasses session authentication; it independently checks the cron bearer.
+Invalid secret configuration returns 503, unauthorized requests return 401,
+and unsuccessful or empty reads return 502. No database data is returned.
+The schedule mitigates inactivity but does not guarantee continued availability.
+Production secret scope, actual scheduled invocations and database activity
+must be verified before considering the mitigation operational.
+
 ### Twenty-one models, an effort vocabulary per target, refusals named as refusals, and a hash that follows a rename
 
 **The roster moves to each vendor's current frontier — twenty-one models,

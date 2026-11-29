@@ -4134,3 +4134,16 @@ test:e2e` hard-fails in global-setup until
   nineteen advisories accumulated. None of it was this change's, and all of it
   landed on this change's PR. A red check on a quiet repo is as likely to be
   the calendar as the diff: read which STEP failed before reading the diff.
+- **A platform's plan tier is part of a config file's contract.** The PR #131
+  follow-up proposed `0 */8 * * *` for the keep-alive cron. Vercel's Hobby
+  plan fails any deployment whose cron expression runs more than once a day,
+  and the plan tier is not readable from the repo or the team API, so the
+  change could have broken production deploys on a guess. Three daily entries
+  on the same path keep the intent and stay inside the Hobby limit. Before
+  changing `vercel.json`, read the limit for the plan you cannot see, and pick
+  the form that is valid on the most restrictive one.
+- **An exemption from the session gate is a path, not a prefix.** `/api/cron`
+  as a prefix would have let any future cron route skip the session gate
+  without bringing its own auth. List the exact paths that authenticate
+  themselves, and pin the near misses (parent, sibling, child) in
+  `middleware-gate.test.ts`.
