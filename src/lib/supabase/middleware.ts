@@ -10,7 +10,7 @@ const PUBLIC_PREFIXES = ["/sign-in", "/auth", "/offline"];
  * keep-alive checks Vercel's `Authorization: Bearer <CRON_SECRET>` header and
  * fails closed without it (src/app/api/cron/keep-alive/route.ts).
  */
-const SELF_AUTHENTICATED_PREFIXES = ["/api/cron"];
+const SELF_AUTHENTICATED_PATHS = ["/api/cron/keep-alive"];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -31,7 +31,7 @@ export async function updateSession(request: NextRequest) {
 
   // Self-authenticated routes skip the session gate entirely: there is no
   // user session to refresh, and the route enforces its own secret.
-  if (matchesPrefix(pathname, SELF_AUTHENTICATED_PREFIXES)) {
+  if (SELF_AUTHENTICATED_PATHS.includes(pathname)) {
     return response;
   }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

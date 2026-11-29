@@ -21,8 +21,9 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
  *   | present  | none    | public      | pass through           |
  *   | present  | user    | /sign-in    | redirect /enhance      |
  *   | present  | user    | protected   | pass through           |
- *   | any      | any     | /api/cron/* | pass through (route    |
- *   |          |         |             | checks CRON_SECRET)    |
+ *   | any      | any     | exactly     | pass through (route    |
+ *   |          |         | /api/cron/  | checks CRON_SECRET)    |
+ *   |          |         | keep-alive  |                        |
  */
 
 const getUser = vi.fn();
@@ -116,12 +117,16 @@ describe("updateSession — signed out", () => {
     expect(getUser).not.toHaveBeenCalled();
   });
 
-  it.each(["/api/cronjob", "/api/cron-export", "/api/enhance/cron"])(
-    "still gates %s — the cron exemption is segment-matched",
-    async (path) => {
-      expect((await updateSession(req(path))).status).toBe(401);
-    },
-  );
+  it.each([
+    "/api/cronjob",
+    "/api/cron-export",
+    "/api/enhance/cron",
+    "/api/cron",
+    "/api/cron/other",
+    "/api/cron/keep-alive/child",
+  ])("still gates %s — the cron exemption is exact-path only", async (path) => {
+    expect((await updateSession(req(path))).status).toBe(401);
+  });
 
   it("preserves the query when bouncing to the gate", async () => {
     // A shared prompt arrives as /enhance?draft=… — dropping the query on the
@@ -177,7 +182,7 @@ describe("updateSession — Supabase not configured", () => {
     expect(redirectTo(await updateSession(req("/sign-in")))).toBeNull();
   });
 
-  it("still lets /api/cron/* reach its route, which fails closed itself", async () => {
+  it("still lets /api/cron/keep-alive reach its route, which fails closed itself", async () => {
     const res = await updateSession(req("/api/cron/keep-alive"));
     expect(res.status).toBe(200);
   });

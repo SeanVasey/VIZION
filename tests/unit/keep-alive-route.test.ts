@@ -69,11 +69,22 @@ describe("GET /api/cron/keep-alive", () => {
     "Bearer wrong",
     "s3cret-value-for-tests",
     "Bearer s3cret-value-for-test",
+    "Bearer s3cret-value-for-tesz",
   ])("rejects authorization %s with 401 before any database call", async (header) => {
     const res = await GET(request(header));
     expect(res.status).toBe(401);
     expect(factory.createClient).not.toHaveBeenCalled();
   });
+
+  it.each(["short", "contains whitespace and length"])(
+    "fails closed with an invalid configured secret: %s",
+    async (secret) => {
+      process.env.CRON_SECRET = secret;
+      const res = await GET(request(`Bearer ${secret}`));
+      expect(res.status).toBe(503);
+      expect(factory.createClient).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 503 when Supabase is not configured", async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -94,6 +105,24 @@ describe("GET /api/cron/keep-alive", () => {
     );
     expect(client.from).toHaveBeenCalledWith("app_settings");
     expect(query.eq).toHaveBeenCalledWith("id", 1);
+  });
+
+  it.each([null, { id: 2 }])(
+    "rejects an unexpected settings result: %j",
+    async (data) => {
+      query.maybeSingle.mockResolvedValue({ data, error: null });
+      const res = await GET(request("Bearer s3cret-value-for-tests"));
+      expect(res.status).toBe(502);
+      await expect(res.json()).resolves.toEqual({ error: "Database read failed." });
+    },
+  );
+
+  it("handles a rejected request without exposing its error", async () => {
+    query.maybeSingle.mockRejectedValueOnce(new Error("private-error-detail"));
+    const res = await GET(request("Bearer s3cret-value-for-tests"));
+    expect(res.status).toBe(502);
+    await expect(res.json()).resolves.toEqual({ error: "Database read failed." });
+    expect(console.error).toHaveBeenCalledWith("keep-alive: database request failed");
   });
 
   it("reports a failed read as 502", async () => {
