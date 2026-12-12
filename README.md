@@ -43,7 +43,7 @@ _Clarify · Polish · Expand · Condense · Reformat · Adapt — the same idea,
 ## Architecture
 
 ```
-Client (PWA, Next.js 15 · React 19)
+Client (PWA, Next.js 16 · React 19)
   ├─ App shell (Workbox precache) · Zustand (UI) · TanStack Query (server state)
   ├─ Routes: /enhance  /library  /profile  /(auth)
   └─ Service worker: SWR(same-origin static assets) · NetworkOnly navigations → offline.html
@@ -104,7 +104,7 @@ GitHub Release with the matching changelog section as notes. Full procedure:
 
 ## Tech stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind + CSS-var tokens ·
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind + CSS-var tokens ·
 TanStack Query · Zustand · Workbox · Supabase (Postgres + RLS, Auth, Storage) ·
 Vercel.
 
