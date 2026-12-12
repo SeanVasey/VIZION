@@ -21,8 +21,15 @@ its own PR. The lint stack is kept as it is (`eslint-config-next` 15 through
 `FlatCompat`); only the script changes, from `next lint`, which version 16
 removes, to `eslint src`, the one directory `next lint` covered in this repo.
 
-`next build` now uses Turbopack by default; production built with webpack
-until this change. No application code changes.
+The bundler stays webpack. Version 16 makes Turbopack the default for
+`next dev` and `next build`, and Turbopack rejects `src/styles/globals.css`:
+its `@import` lines for `tokens.css` and `dev-accents.css` sit after the
+`@tailwind` directives, so they land after generated rules ("@import rules
+must precede all rules"). Webpack accepts that order, and it is the order the
+cascade depends on, so `dev`, `build` and the Playwright web server pass
+`--webpack` and production keeps the bundler it has today. Moving to Turbopack
+means reordering that stylesheet and belongs in its own PR. No application
+code changes.
 
 ### Scheduled keep-alive to mitigate Supabase inactivity pausing
 
