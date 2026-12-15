@@ -6,6 +6,14 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Next.js 16.5.2, the December 15, 2026 security release
+
+`next` moves from 16.5.1 to 16.5.2, the patch Next.js published for the 16.5
+line on December 15, 2026 (eight advisories, six high, two medium). Lockfile
+plus the `next` range in `package.json`. The build stays on webpack
+(`--webpack`); moving back to Turbopack is separate work. No application code
+changes.
+
 ### Next.js 16.5.1, ahead of the December 15, 2026 security release
 
 `next` moves from 15.5.29 to 16.5.1. Next.js has scheduled a security release
