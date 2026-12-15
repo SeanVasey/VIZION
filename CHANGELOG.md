@@ -6,6 +6,31 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Next.js 16.5.1, ahead of the December 15, 2026 security release
+
+`next` moves from 15.5.29 to 16.5.1. Next.js has scheduled a security release
+for December 15, 2026 and announced that the patch lands on the 16.5.x line;
+security releases for 15.x end January 31, 2027. Being on 16.5 first makes the
+December 15 change a patch-level bump.
+
+Two deliberate limits. `src/middleware.ts` is kept under its current name:
+version 16 deprecates the filename in favour of `proxy.ts`, but `proxy.ts`
+runs on the Node.js runtime only and the CSP nonce here is generated with the
+Edge runtime's Web Crypto, so the rename is a runtime change that belongs in
+its own PR. The lint stack is kept as it is (`eslint-config-next` 15 through
+`FlatCompat`); only the script changes, from `next lint`, which version 16
+removes, to `eslint src`, the one directory `next lint` covered in this repo.
+
+The bundler stays webpack. Version 16 makes Turbopack the default for
+`next dev` and `next build`, and Turbopack rejects `src/styles/globals.css`:
+its `@import` lines for `tokens.css` and `dev-accents.css` sit after the
+`@tailwind` directives, so they land after generated rules ("@import rules
+must precede all rules"). Webpack accepts that order, and it is the order the
+cascade depends on, so `dev`, `build` and the Playwright web server pass
+`--webpack` and production keeps the bundler it has today. Moving to Turbopack
+means reordering that stylesheet and belongs in its own PR. No application
+code changes.
+
 ### Scheduled keep-alive to mitigate Supabase inactivity pausing
 
 After the November 28, 2026 inactivity warning, Vercel is configured to call

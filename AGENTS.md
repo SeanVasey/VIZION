@@ -10,7 +10,7 @@ live in `docs/runbooks/local-dev.md` and are not repeated here.
 
 ## Shape of the thing
 
-One service: a Next.js 15 (App Router) / React 19 PWA, plus the external
+One service: a Next.js 16 (App Router) / React 19 PWA, plus the external
 Supabase and model-provider backends it talks to. Node ≥ 20 (CI uses 22).
 
 ## Commands
