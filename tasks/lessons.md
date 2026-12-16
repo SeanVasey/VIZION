@@ -4147,3 +4147,12 @@ test:e2e` hard-fails in global-setup until
   without bringing its own auth. List the exact paths that authenticate
   themselves, and pin the near misses (parent, sibling, child) in
   `middleware-gate.test.ts`.
+
+## 2026-12-16 — Shared optional peers and dependency audits
+
+- A package marked `devOptional` can ship. A clean `npm ci --omit=dev` resolved
+  `ws` through OpenAI's optional peer even without jsdom. Check both install
+  modes and test the version seen by each consumer.
+- Run both audit commands independently when investigating a failed build.
+  The production failure prevented the full audit from running in CI. Fixing
+  `ws` exposed separate findings in the development tree.

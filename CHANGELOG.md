@@ -6,6 +6,13 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### WebSocket dependency security
+
+The lockfile now resolves `ws` 8.23.3 for jsdom and OpenAI's optional peer.
+The 8.x override sets a minimum of 8.23.2 to cover GHSA-37g9-w4hg-h9qr,
+GHSA-rx28-c24h-x234 and GHSA-w7p6-25gg-jppr. A regression test checks
+nested lockfile entries and both consumers in a full install.
+
 ### Next.js 16.5.2, the December 15, 2026 security release
 
 `next` moves from 16.5.1 to 16.5.2, the patch Next.js published for the 16.5
