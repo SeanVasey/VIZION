@@ -61,7 +61,7 @@ export default defineConfig({
       env: { SUPABASE_STUB_PORT: String(STUB_PORT) },
     },
     {
-      command: `npm run build:sw && npx next build --webpack && npx next start -p ${PORT}`,
+      command: `npm run build:sw && npx next build && npx next start -p ${PORT}`,
       url: baseURL,
       timeout: 180_000,
       reuseExistingServer: !process.env.CI,
