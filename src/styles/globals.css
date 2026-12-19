@@ -1,14 +1,22 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 /* These @imports are the ONLY way tokens.css / dev-accents.css reach the
    build — nothing else links them; Next's CSS pipeline inlines them into the
-   emitted bundle. Do not remove as "redundant". */
+   emitted bundle. Do not remove as "redundant".
+
+   They stay ABOVE the @tailwind directives. CSS requires @import to precede
+   every other rule, and Turbopack (the Next 16 default bundler) enforces it:
+   placed after @tailwind, the expanded preflight lands first and the build
+   fails. This position is also the cascade the app has always shipped —
+   webpack hoisted these two files ahead of the Tailwind output even when the
+   lines sat below it — so tokens, then dev accents, then Tailwind's base,
+   components and utilities. Keep tokens.css before dev-accents.css. */
 @import "./tokens.css";
 /* Additive layer — the twelve per-developer library accents.  Kept out of
    tokens.css because that file declares itself LOCKED; see its header. */
 @import "./dev-accents.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @layer base {
   * {

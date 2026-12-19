@@ -6,6 +6,23 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Back on Turbopack
+
+`dev`, `build` and the Playwright web server drop `--webpack` and use
+Turbopack, the Next.js 16 default. The blocker was `src/styles/globals.css`:
+its `@import` lines for `tokens.css` and `dev-accents.css` sat after the
+`@tailwind` directives, which Turbopack rejects ("@import rules must precede
+all rules"). They now sit at the top of the file. This keeps the cascade the
+app already shipped: webpack had been hoisting both files ahead of the
+Tailwind output despite their position, so the emitted order is unchanged —
+tokens, dev accents, then Tailwind base, components and utilities. Compared
+on the built CSS, webpack before and Turbopack after, the custom-property
+definitions come out in the same order. One difference: Turbopack emits the
+`next/font` faces and variable classes after the app styles rather than
+before; the layout applies only the font `.variable` classes and no
+stylesheet rule redefines those variables, so nothing resolves differently.
+No application code changes.
+
 ### WebSocket dependency security
 
 The lockfile now resolves `ws` 8.23.3 for jsdom and OpenAI's optional peer.
