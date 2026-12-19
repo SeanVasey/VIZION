@@ -21,7 +21,13 @@ definitions come out in the same order. One difference: Turbopack emits the
 `next/font` faces and variable classes after the app styles rather than
 before; the layout applies only the font `.variable` classes and no
 stylesheet rule redefines those variables, so nothing resolves differently.
-No application code changes.
+
+Turbopack minifies with Lightning CSS, which treats `backdrop-filter` and
+`-webkit-backdrop-filter` as one property. Every pair in `globals.css` listed
+the unprefixed line first, so Lightning CSS kept only the prefixed one and
+Chromium painted no blur on any glass surface (the e2e glass tests caught it).
+The ten pairs now list `-webkit-backdrop-filter` first; the built CSS carries
+both again, as it did under webpack. No application code changes.
 
 ### WebSocket dependency security
 
