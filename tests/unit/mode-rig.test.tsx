@@ -34,13 +34,7 @@ describe("ModeRig", () => {
     // check here is the CLASS CONTRACT: name every panel class and forbid it.
     const helper = document.getElementById("mode-help-strip")!;
     const classes = helper.className.split(/\s+/);
-    for (const cardTier of [
-      "glass",
-      "glass-solid",
-      "glass-chrome",
-      "glass-nav",
-      "fab-glass",
-    ]) {
+    for (const cardTier of ["glass", "glass-solid"]) {
       expect(
         classes,
         `#mode-help-strip must not wear the ${cardTier} tier — the 2026-07 audit ` +
@@ -50,15 +44,6 @@ describe("ModeRig", () => {
     expect(helper.className).not.toMatch(/bg-onyx|border-hair|border\b|shadow-/);
   });
 
-  it("previews a hovered cell's blurb and falls back to the active mode", () => {
-    render(<ModeRig activeMode="clarify" onSelect={() => {}} />);
-    const expand = screen.getByRole("radio", { name: /expand/i });
-    fireEvent.mouseEnter(expand);
-    expect(visibleBlurb()).toBe(MODE_BLURB.expand);
-    fireEvent.mouseLeave(expand);
-    expect(visibleBlurb()).toBe(MODE_BLURB.clarify);
-  });
-
   it("selects with arrow keys (roving radiogroup)", () => {
     const onSelect = vi.fn();
     render(<ModeRig activeMode="clarify" onSelect={onSelect} />);
@@ -66,12 +51,30 @@ describe("ModeRig", () => {
     expect(onSelect).toHaveBeenCalledWith("polish");
   });
 
-  it("keeps green for the selected cell alone", () => {
+  it("names the chosen mode at full size, and only for the eye", () => {
+    const { container, rerender } = render(
+      <ModeRig activeMode="clarify" onSelect={() => {}} />,
+    );
+    const name = () => container.querySelector("[data-mode-name]")!;
+    expect(name().textContent).toMatch(/clarify/i);
+    // The radio already says it; saying it twice is noise.
+    expect(name()).toHaveAttribute("aria-hidden", "true");
+    rerender(<ModeRig activeMode="target" onSelect={() => {}} />);
+    expect(name().textContent).toMatch(/adapt/i);
+  });
+
+  it("names every icon, since no word is printed under it", () => {
     render(<ModeRig activeMode="clarify" onSelect={() => {}} />);
-    // One Laser fill (the indicator), and no accent ink on any icon: a rail of
-    // six green icons says six things are selected (ADR-0019).
-    const group = screen.getByRole("radiogroup");
-    expect(group.querySelectorAll(".bg-laser")).toHaveLength(1);
-    expect(group.innerHTML).not.toContain("text-accent");
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(6);
+    for (const r of radios) {
+      expect(r).toHaveAccessibleName();
+      expect(r).toHaveAttribute("title");
+    }
+  });
+
+  it("fills one disc, whichever mode is chosen", () => {
+    const { container } = render(<ModeRig activeMode="clarify" onSelect={() => {}} />);
+    expect(container.querySelectorAll("[data-mode-disc]")).toHaveLength(1);
   });
 });

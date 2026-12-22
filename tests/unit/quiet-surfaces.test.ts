@@ -48,11 +48,32 @@ describe("quiet surfaces", () => {
     expect(ring![1]).not.toMatch(/laser-glow/);
   });
 
-  it("keeps the blur where content really scrolls underneath", () => {
-    // The header and bottom nav are translucent over moving text. Without
-    // their blur the text reads straight through them.
-    expect(RULES).toMatch(
-      /\.glass-chrome::before,\s*\.glass-nav::before\s*\{[^}]*backdrop-filter:\s*blur/,
+  it("keeps the bars opaque, so nothing needs blurring behind them", () => {
+    expect(rule(".bar-ground")).toMatch(/background-color:\s*var\(--bg\)/);
+    expect(rule(".laser-panel")).toMatch(/background-color:\s*var\(--laser-fill\)/);
+    expect(RULES).not.toMatch(/glass-chrome|glass-nav|fab-glass|data-scrolling/);
+  });
+});
+
+describe("the green panel", () => {
+  it("turns everything placed on it to ink", () => {
+    // Laser text on Laser is the failure this scope exists to prevent, so
+    // every text role has to be re-pointed, not just the obvious ones.
+    const decls = rule(".laser-panel");
+    for (const role of ["text", "chalk", "silver", "muted", "accent-ink", "ultra-ink"]) {
+      expect(decls, `--${role}`).toMatch(new RegExp(`--${role}:\\s*var\\(--ink-fill\\)`));
+    }
+    expect(decls).toMatch(/--laser:\s*var\(--ink-fill\)/);
+    expect(decls).toMatch(/--on-laser:\s*var\(--laser-fill\)/);
+    // A ring in the panel's own ink needs the green gap to be seen on ink.
+    expect(decls).toMatch(/--focus-ring:/);
+  });
+
+  it("puts ink, not green, behind the iPhone's white clock", () => {
+    // The bar's own ground shows only in the safe-area strip above the row.
+    expect(rule(".laser-bar")).toMatch(/padding-top:\s*env\(safe-area-inset-top/);
+    expect(rule(".laser-bar")).toMatch(
+      /background:\s*linear-gradient\(var\(--ink-fill\)/,
     );
   });
 });

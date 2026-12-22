@@ -440,3 +440,48 @@ describe("the crop dialog behaves like the dialog it declares itself to be", () 
     expect(cropper).toMatch(/tabIndex=\{0\}/);
   });
 });
+
+describe("the quiet fill and the green panel (globals.css, ADR-0021)", () => {
+  const GLOBALS = strip(read("src/styles/globals.css"));
+  const fills = [...GLOBALS.matchAll(/--fill-quiet:\s*(#[0-9a-f]{6})/gi)].map(
+    (m) => parseColor(m[1]!) as RGB,
+  );
+  const lift = Number(
+    /--fill-quiet:\s*color-mix\(in srgb, var\(--text\) (\d+)%, var\(--glass-still\)\)/.exec(
+      GLOBALS,
+    )![1],
+  );
+  const tints = [
+    ...GLOBALS.matchAll(
+      /--glass-still:\s*color-mix\(in srgb, var\(--onyx\) (\d+)%, var\(--void\)\)/g,
+    ),
+  ].map((m) => Number(m[1]) / 100);
+
+  it("declares the fill for dark and both light paths", () => {
+    expect(fills).toHaveLength(3);
+    expect(fills[1]).toEqual(fills[2]);
+    expect(tints).toHaveLength(3);
+  });
+
+  THEMES.forEach(({ name, block }, i) => {
+    const token = (t: string) => parseColor(resolve(block, t)) as RGB;
+    const card = over(token("onyx"), tints[i]!, token("void"));
+    const onCard = over(token("text"), lift / 100, card);
+    for (const role of ["text", "silver", "accent-ink"]) {
+      it(`${name}: --${role} reads on the fill, on a page and on a card`, () => {
+        expect(contrast(token(role), fills[i]!)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrast(token(role), onCard)).toBeGreaterThanOrEqual(AA_TEXT);
+      });
+    }
+    it(`${name}: a control on a card is not the colour of the card`, () => {
+      expect(contrast(onCard, card)).toBeGreaterThan(1.1);
+    });
+  });
+
+  it("ink reads on green, and on the tints controls take there", () => {
+    const ink = parseColor(resolve(DARK_BLOCK, "on-laser")) as RGB;
+    const green = parseColor(resolve(DARK_BLOCK, "laser")) as RGB;
+    expect(contrast(ink, green)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(ink, over(ink, 0.09, green))).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});

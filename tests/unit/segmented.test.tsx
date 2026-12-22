@@ -69,12 +69,12 @@ describe("Segmented", () => {
 
   it("never claims the single-primary-action class", () => {
     // btn-laser marks one primary action per surface and composer-reset counts
-    // it; a segmented control filling with bg-laser must not join that count.
+    // it; a segmented control must not join that count.
     const { container } = render(
       <Segmented label="Test group" options={OPTIONS} value="a" onChange={vi.fn()} />,
     );
     expect(container.querySelectorAll(".btn-laser")).toHaveLength(0);
-    expect(container.querySelectorAll(".bg-laser")).toHaveLength(1);
+    expect(container.querySelectorAll(".is-on")).toHaveLength(1);
   });
 
   it("never lets a label wrap mid-control", () => {

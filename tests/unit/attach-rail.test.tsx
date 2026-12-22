@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -69,9 +71,11 @@ describe("attach rail", () => {
   it("gives the attach control the size of a real button, not a text link", () => {
     renderTray();
     const cls = attachButton().className;
-    expect(cls).toContain("text-sm"); // was text-xs
-    expect(cls).toContain("min-h-[44px]");
-    expect(cls).toContain("pill");
+    // `.tool-word` is where the size lives, shared with Paste and Template.
+    expect(cls).toContain("tool-word");
+    const css = readFileSync(join(__dirname, "../../src/styles/globals.css"), "utf8");
+    const rule = /\.tool-word\s*\{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).toMatch(/min-height:\s*(44px|2\.75rem)/);
     expect(cls).not.toContain("text-xs");
   });
 

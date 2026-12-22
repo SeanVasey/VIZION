@@ -2,13 +2,12 @@
 
 import { memo } from "react";
 import { HoldSliderHint } from "@/components/ui/HoldSlider";
-import { LEVEL_TONE, TONE_INK_CLASS } from "@/components/models/dial-detents";
+import { LEVEL_TONE } from "@/components/models/dial-detents";
 import { useUIStore } from "@/stores/ui";
 import {
   THINKING_LADDER,
   THINKING_LEVEL_LABEL,
   type ThinkingLadderLevel,
-  type ThinkingLevel,
 } from "@/lib/constants";
 
 /**
@@ -24,12 +23,10 @@ import {
  *
  * So the pill IS the slider now, in three senses at once:
  *
- *  - VISUALLY it is a button that states the current level in that level's
- *    own ink, with the meter glyph filled to match and, where the chevron
- *    used to be, a MINIATURE of the track it opens — filled to this level, in
- *    this level's colour. A control that expands, not one that drops down,
- *    and one that shows what it expands into (owner's second pass,
- *    2026-08-11; HoldSliderHint's header carries the full rationale).
+ *  - VISUALLY it is the track it opens: the level in words, then a line with
+ *    a thumb at that level, across the rest of the row (ADR-0021). A control
+ *    that expands, not one that drops down, and one that shows what it
+ *    expands into.
  *  - BY POINTER, through the HoldSliderTrigger the composer wraps it in: a
  *    tap opens the capsule latched over this exact button, a hold or a
  *    sideways slide scrubs it directly.
@@ -130,15 +127,14 @@ function ThinkingDialImpl({
       onKeyDown={onKeyDown}
       className={triggerClassName ?? PICKER_TRIGGER_FALLBACK_CLASS}
     >
-      <DepthGlyph level={value ?? null} className="h-4 w-4 shrink-0" />
-      {/* The level in the level's own ink — the colour-coding the ladder
-          already uses inside the capsule, brought out to rest so the rail
-          states the tier at a glance rather than only while open. `grow`
-          mirrors the target trigger so a full-width variant pushes the grip
-          to the edge; in the composer's content-width pill it is a no-op. */}
-      <span className={`grow truncate text-left ${TONE_INK_CLASS[tone]}`}>{text}</span>
+      {/* The word, then the line it sits on. "Thinking:" gives way first where
+          there is no room; the button's own name already says it. */}
+      <span className="shrink-0 whitespace-nowrap text-left">
+        <span className="hidden min-[360px]:inline">Thinking: </span>
+        <span data-dial-level="">{text}</span>
+      </span>
       {holdHint && (
-        <HoldSliderHint value={index} max={max} tone={tone} pulse={!dialTipSeen} />
+        <HoldSliderHint value={index} max={max} tone={tone} pulse={!dialTipSeen} fluid />
       )}
     </button>
   );
@@ -149,57 +145,3 @@ function ThinkingDialImpl({
  *  chevron's trailing room — this control has no chevron. */
 const PICKER_TRIGGER_FALLBACK_CLASS =
   "font-body inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm text-text";
-
-/** Depth's category mark — a rising three-bar meter that is also a readout:
- *  bars fill to the chosen effort, and the two tiers above High (xhigh · max)
- *  trade Silver for the ultra-violet ink. `level` null/omitted renders the
- *  neutral mark (the dial under Auto). Keyed to the level id, not ladder
- *  position, so the same id renders identically for every model's ladder.
- *  Max's tall bar overshoots the meter's top line: effort past the marked
- *  scale. */
-const BAR_PATHS = ["M6 19v-4", "M12 19v-8", "M18 19V7"] as const;
-const MAX_TALL_PATH = "M18 19V4";
-const STRONG_BARS: Record<ThinkingLevel, 0 | 1 | 2 | 3> = {
-  minimal: 0,
-  low: 1,
-  medium: 2,
-  high: 3,
-  xhigh: 3,
-  max: 3,
-};
-/** Faint enough to read as "empty slots", strong enough to keep the meter's
- *  silhouette — the filled count is decoration over the label, never the
- *  only signal. */
-const FAINT = 0.28;
-
-export function DepthGlyph({
-  level = null,
-  className,
-}: {
-  level?: ThinkingLevel | null;
-  className?: string;
-}) {
-  const strong = level ? STRONG_BARS[level] : 3;
-  const ultra = level === "xhigh" || level === "max";
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className={[className, ultra ? "text-ultra" : "text-silver"]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {BAR_PATHS.map((d, i) => (
-        <path
-          key={d}
-          d={i === 2 && level === "max" ? MAX_TALL_PATH : d}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          opacity={i < strong ? 1 : FAINT}
-        />
-      ))}
-    </svg>
-  );
-}

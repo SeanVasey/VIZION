@@ -6,11 +6,9 @@ import { useUIStore } from "@/stores/ui";
 import { useEnhanceViewStore, type EnhanceView } from "@/stores/enhance-view";
 
 /**
- * The composer's order (ADR-0019): the prompt first, then what to do with it.
- *
- * The field used to open under a header, an ornament, the mode grid and two
- * settings rails, two thirds of the way down a phone. DOM order is the thing
- * pinned, because it is what the eye, the tab key and a screen reader share.
+ * The composer's order (ADR-0021): what to do on top, the prompt under it, the
+ * button at the thumb. DOM order is the thing pinned, because it is what the
+ * eye, the tab key and a screen reader share.
  */
 const mockMutation = {
   isPending: false,
@@ -32,7 +30,11 @@ vi.mock("@/components/media/AttachmentTray", () => ({
   AttachmentTray: () => <button type="button">Attach media</button>,
 }));
 vi.mock("@/components/diff/TransformationDiff", () => ({
-  TransformationDiff: () => null,
+  TransformationDiff: ({ onEdit }: { onEdit?: () => void }) => (
+    <button type="button" data-testid="result-view" onClick={onEdit}>
+      result
+    </button>
+  ),
 }));
 
 import { EnhanceComposer } from "@/components/editor/EnhanceComposer";
@@ -73,18 +75,27 @@ beforeEach(() => {
   });
 });
 
+function seedResult(input: string) {
+  useEnhanceViewStore.setState({
+    view: {
+      submitted: { input, mode: "polish", target: "opus_5_6" },
+      result: { output: "y" },
+    } as unknown as EnhanceView,
+  });
+}
+
 describe("composer order", () => {
-  it("runs prompt, ways in, modes, model and thinking, ENHANCE", () => {
+  it("runs modes, model and thinking, prompt, ways in, ENHANCE", () => {
     render(tree());
     expect(
       inOrder(
+        screen.getByRole("radiogroup", { name: "Enhancement mode" }),
+        screen.getByRole("button", { name: /^Target model:/ }),
+        screen.getByRole("slider", { name: "Thinking depth" }),
         field(),
         screen.getByRole("button", { name: "Paste from clipboard" }),
         screen.getByRole("button", { name: "Try a template" }),
         screen.getByRole("button", { name: "Attach media" }),
-        screen.getByRole("radiogroup", { name: "Enhancement mode" }),
-        screen.getByRole("button", { name: /^Target model:/ }),
-        screen.getByRole("slider", { name: "Thinking depth" }),
         enhance(),
       ),
     ).toBe(true);
@@ -141,13 +152,9 @@ describe("Clear", () => {
     expect(screen.getByText(/≈3 tokens/)).toBeInTheDocument();
   });
 
-  it("stays for a finished result after the draft was emptied by hand", () => {
-    useEnhanceViewStore.setState({
-      view: {
-        submitted: { input: "x", mode: "polish", target: "opus_5_6" },
-        result: { output: "y" },
-      } as unknown as EnhanceView,
-    });
+  it("stays while a finished result is waiting behind the composer", () => {
+    seedResult("x");
+    useUIStore.setState({ editorDraft: "something new" });
     render(tree());
     expect(clear()).not.toBeNull();
   });
@@ -159,5 +166,36 @@ describe("Clear", () => {
     fireEvent.click(clear()!, { detail: 0 });
     expect(clear()).toBeNull();
     expect(field()).toHaveFocus();
+  });
+});
+
+describe("composer and result are two screens", () => {
+  it("shows the result alone while the draft is what produced it", () => {
+    seedResult("same words");
+    useUIStore.setState({ editorDraft: "same words" });
+    render(tree());
+    expect(screen.getByTestId("result-view")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Prompt input")).toBeNull();
+  });
+
+  it("opens on the composer when the draft has moved on", () => {
+    // A prompt resumed from the library, or typed before leaving, must not
+    // open hidden behind an old result.
+    seedResult("old words");
+    useUIStore.setState({ editorDraft: "new words" });
+    render(tree());
+    expect(field()).toHaveValue("new words");
+    expect(screen.queryByTestId("result-view")).toBeNull();
+  });
+
+  it("goes back and forth without losing either", () => {
+    seedResult("same words");
+    useUIStore.setState({ editorDraft: "same words" });
+    render(tree());
+    fireEvent.click(screen.getByTestId("result-view")); // Edit prompt
+    fireEvent.change(field(), { target: { value: "same words, more" } });
+    fireEvent.click(screen.getByRole("button", { name: "Back to your result" }));
+    expect(screen.getByTestId("result-view")).toBeInTheDocument();
+    expect(useUIStore.getState().editorDraft).toBe("same words, more");
   });
 });

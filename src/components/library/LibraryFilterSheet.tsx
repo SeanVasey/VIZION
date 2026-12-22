@@ -34,8 +34,8 @@ const countClass = (active: boolean) => (active ? "opacity-80" : undefined);
 /** Module scope so the chip renderer below can share it with the sheet. */
 const chipClass = (active: boolean) =>
   [
-    "tap-44 font-body inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors",
-    active ? "selected-ink bg-laser text-on-laser" : "glass text-silver hover:text-chalk",
+    "font-body inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
+    active ? "is-on" : "bg-[var(--fill-quiet)] text-silver hover:text-chalk",
   ].join(" ");
 
 /** Decorate a bare facet for the flat (ungrouped) path, so both paths render
@@ -124,7 +124,7 @@ export function LibraryFilterSheet({
     setPending({ view: "all", sort: "updated", ...(filter.q ? { q: filter.q } : {}) });
   }
 
-  const section = "font-body text-xs uppercase tracking-wider text-silver";
+  const section = "font-body text-sm font-medium text-silver";
   const chip = chipClass;
 
   const modelGroups = useMemo(() => groupModelFacets(facets.models), [facets.models]);
@@ -141,14 +141,14 @@ export function LibraryFilterSheet({
           <button
             type="button"
             onClick={clearAll}
-            className="btn-secondary flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-secondary flex min-h-[44px] items-center justify-center px-4 text-sm"
           >
             Clear all
           </button>
           <button
             type="button"
             onClick={apply}
-            className="btn-laser flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] items-center justify-center px-4 text-sm"
           >
             Apply
           </button>
@@ -213,9 +213,7 @@ export function LibraryFilterSheet({
               twice. groupModelFacets owns that rule; null means "stay flat". */}
           {modelGroups?.map((group) => (
             <div key={group.label} className="flex flex-col gap-1.5">
-              <p className="font-body px-0.5 text-[0.625rem] uppercase tracking-[0.18em] text-silver">
-                {group.label}
-              </p>
+              <p className="font-body px-0.5 text-xs text-silver">{group.label}</p>
               <div className="flex flex-wrap gap-2">
                 {group.models.map((m) => (
                   <ModelChip

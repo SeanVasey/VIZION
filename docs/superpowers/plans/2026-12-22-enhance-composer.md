@@ -1,5 +1,10 @@
 # Enhance Composer Implementation Plan
 
+> **Superseded in part, 2026-12-22.** The owner turned the prompt-first order down
+> after seeing it. The shipped design is
+> [ADR-0021](../../decisions/0021-green-top.md); this file is kept as the record of
+> what was tried.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Put the prompt first on Enhance, fit the composer on one phone screen, and make the app's surfaces quiet.

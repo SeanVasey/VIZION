@@ -82,7 +82,7 @@ export function FieldStatus({ status }: { status: SettingStatus | undefined }) {
   );
 }
 
-/** Section wrapper: uppercase caption + glass card. */
+/** Section wrapper: heading + card. */
 export function SettingsSection({
   title,
   children,
@@ -91,13 +91,11 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-2">
+    <section aria-label={title} className="flex flex-col gap-3">
       {/* h2, not h3 (A11Y-009): the page h1 is the ScreenHeader title and
           nothing sits between — the visual is entirely class-driven. */}
-      <h2 className="font-body px-1 text-xs uppercase tracking-wider text-silver">
-        {title}
-      </h2>
-      <div className="glass flex flex-col gap-4 rounded-2xl p-5">{children}</div>
+      <h2 className="font-body px-1 text-lg font-semibold text-text">{title}</h2>
+      <div className="glass flex flex-col gap-4 rounded-3xl p-5">{children}</div>
     </section>
   );
 }

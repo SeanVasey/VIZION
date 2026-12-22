@@ -18,11 +18,10 @@ import type { DiffSegment } from "@/lib/enhance/diff";
  * "removed", the fade only said it more quietly.
  */
 export const REMOVED_CLASS = "text-flare line-through";
-/** Added tokens carry an underline as the non-color channel (A11Y-006):
- *  dark-theme accent vs chalk is a 1.09:1 luminance pair — hue is the ONLY
- *  difference, invisible through a grayscale filter — while the removed side
- *  always had its strike. Decoration mirrors the strike's weight. */
-const ADDED_CLASS = "text-accent underline decoration-1 underline-offset-2";
+/** Added text is marked with a highlighter (`.mark-added`, globals.css), and
+ *  carries an underline as the channel that is not colour (A11Y-006): on the
+ *  light canvas the fill alone is within 1.2:1 of the page. */
+const ADDED_CLASS = "mark-added";
 
 /** Input-side render: equal + removed (struck) reconstructs the input
  *  losslessly — nothing the author typed is hidden. */
@@ -87,11 +86,15 @@ export function OutputSegments({
   segments,
   hunkOf,
   rejected,
+  plain = false,
 }: {
   segments: DiffSegment[];
   /** Per-segment hunk id (assignHunks) — required only when rejecting. */
   hunkOf?: (number | null)[];
   rejected?: ReadonlySet<number>;
+  /** Render additions unmarked. For a result that is mostly new text, where
+   *  marking everything says nothing. */
+  plain?: boolean;
 }) {
   return (
     <>
@@ -102,7 +105,7 @@ export function OutputSegments({
           id !== null && id !== undefined && (rejected?.has(id) ?? false);
         if (seg.op === "added") {
           return isRejected ? null : (
-            <span key={i} className={ADDED_CLASS}>
+            <span key={i} className={plain ? undefined : ADDED_CLASS}>
               {seg.text}
             </span>
           );

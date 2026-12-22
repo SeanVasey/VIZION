@@ -24,26 +24,25 @@ All notable changes to VIZION are documented here. The format follows
   It adds three model labels and changes no rows. Without it, saves and runs on
   the three new versions fail.
 
-### Enhance puts the prompt first, and the app goes quiet (ADR-0019)
+### A new look, with the choices on top (ADR-0021)
 
-Step 1 of 3 in the simplification pass
-(`docs/superpowers/specs/2026-12-22-vizion-simplification-design.md`).
-
-- **The prompt is the first thing on Enhance.** The field used to open 446px
-  down the page, under the mode grid and two settings rails. It now opens just
-  below the header, with Paste, Template and Attach directly beneath it.
-- **One screen.** Field, modes, model, thinking dial and ENHANCE all fit at
-  393×660 without scrolling, in every mode.
-- **Model and thinking share one line**, and ENHANCE is full width.
+- **Every signed-in screen opens on a panel of the brand green** with one word at
+  full size: the mode you picked on Enhance, the screen's name on Library and
+  Settings.
+- **Mode, model and thinking are on top**, the prompt is under them, and ENHANCE
+  rests on the bottom nav. It all fits 393×660 without scrolling, in every mode.
+- **The result has its own screen.** Original and Enhanced are one switch,
+  additions are highlighted, and Copy, Save, Refine and More sit on one bar.
+  "Edit prompt" goes back with your words intact.
+- **A run can be stopped** without losing the prompt.
+- **"New prompt" moved into the top bar** on Library and Settings. As a floating
+  button it covered "Save changes".
 - **Paste no longer waits for the field to be focused.** Clear and the token
   estimate appear once there is something to clear.
 - **The "Originals stored / not kept" switch moved** behind the `?` beside
   Attach, still reachable before a file is attached.
-- **The moving background is gone**, along with the glow and the glass on
-  panels. Panels are flat and opaque; the header and bottom nav keep their blur
-  because content scrolls beneath them.
-- **Green now marks the main action, the current selection, or a change** on
-  Enhance. Mode and model icons are neutral.
+- **The moving background, the glow and the glass are gone.** Fields and buttons
+  share one quiet fill, and a chosen option looks the same everywhere.
 - Mode descriptions are shorter, so each fits one line on a phone.
 
 ### Fixed

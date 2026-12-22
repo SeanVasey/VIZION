@@ -53,7 +53,7 @@ Taken in an iPhone 14 Pro device context, on a confirmed secure context
 
 Good uses — things where sharing the rendering engine is the whole point:
 
-- cascade-layer resolution (`.glass:focus-visible`, `[data-scrolling] .fab-glass::before`)
+- cascade-layer resolution (`.field:focus-visible`, `.laser-panel` re-pointing the text roles)
 - computed styles, `@supports` in the negative, prefixed-property need
 - layout, safe-area, `dvh`, scroll behaviour
 
@@ -249,12 +249,16 @@ The open questions. The first is no longer depended on; the rest are:
 - whether `persist()` is actually granted for this app once installed
 - the `@supports (-webkit-touch-callout: none)` gate firing, and the 16px
   focus-zoom behaviour it guards against
-- the `backdrop-filter`-on-a-fixed-bar detachment that `.glass-chrome` /
-  `.glass-nav` are architected around (blur on a `::before`, bar promoted to
-  its own layer). That one was found empirically on device — the bottom nav
-  floated mid-screen over the footer — and headless WebKit is unlikely to
-  reproduce it, since it turns on WebKit's _async_ scrolling. Treat the
-  architecture as load-bearing and do not "simplify" it without a device.
+- the green top (ADR-0021, new 2026-12-22 — unverified on device): that the
+  installed app's status bar sits on the ink strip with its white clock
+  readable, that the sticky row holds still under Safari's collapsing toolbar,
+  and that Safari's own bar takes the green `theme-color`
+- a fixed bar with a `backdrop-filter` detaching from the viewport edge. Found
+  on device (the bottom nav floated mid-screen over the footer), and headless
+  WebKit is unlikely to reproduce it, since it turns on WebKit's _async_
+  scrolling. The bars are opaque now (ADR-0021), so nothing depends on it. Put a
+  blur back on one only via a `::before`, with the bar on its own layer, and
+  check it on a device
 - the hold-slider's long-press behaviour (ADR-0012, amended 2026-08-09
   after the first on-device pass failed — the pre-hold window was open to
   a UA pan-steal and the slop rule discarded the press-and-slide gesture).

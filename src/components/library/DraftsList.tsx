@@ -298,7 +298,7 @@ export function DraftsList({
 
   if (unavailable) {
     return (
-      <div className="glass rounded-2xl p-6 text-center">
+      <div className="glass rounded-3xl p-6 text-center">
         <p className="font-display text-balance text-xl tracking-wide text-text">
           Drafts aren&apos;t set up yet
         </p>
@@ -325,7 +325,7 @@ export function DraftsList({
       );
     }
     return (
-      <div className="glass rounded-2xl p-6 text-center">
+      <div className="glass rounded-3xl p-6 text-center">
         <p className="font-display text-balance text-xl tracking-wide text-text">
           No drafts
         </p>
@@ -341,7 +341,7 @@ export function DraftsList({
     <>
       <ul className="flex flex-col gap-3">
         {cards.map((card) => (
-          <li key={card.id} className="glass rounded-2xl">
+          <li key={card.id} className="glass rounded-3xl">
             <div className="flex items-start gap-2 p-4">
               <button
                 type="button"
@@ -505,7 +505,7 @@ export function DraftsList({
               onChange={(e) => setEditBody(e.target.value)}
               readOnly={savingEdit}
               rows={10}
-              className="font-body w-full resize-y rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted read-only:opacity-60 focus:outline-none"
+              className="field font-body w-full resize-y px-4 py-3 text-base text-text placeholder:text-muted read-only:opacity-60 focus:outline-none"
             />
             <p className="font-body text-xs text-silver">
               Editing the text only — target model and mode stay as saved. Open the draft

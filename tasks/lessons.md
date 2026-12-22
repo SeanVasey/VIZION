@@ -4196,3 +4196,21 @@ test:e2e` hard-fails in global-setup until
 - **Stubbing global `fetch` does not stop the OpenAI client.** It keeps its own
   reference, so a unit test sent a real request (dummy key, 401). Mock the
   client module instead, as `tests/unit/vision-request.test.ts` does.
+
+## 2026-12-22 — The green top (ADR-0021)
+
+- **Show the look before building it.** ADR-0019 passed every check it set itself
+  and the owner turned it down on sight. A redesign needs a picture agreed first;
+  a described layout is not one.
+- **Colour a region by re-pointing its variables, not by adding variants.**
+  `.laser-panel` redefines the text roles, so every control on green turned to ink
+  without a prop. Anything that portals out of the region (a sheet, the dial's
+  capsule) leaves the scope, which is usually what you want; check it.
+- **A quiet fill needs a ground to be quiet against.** `--fill-quiet` equals the
+  card colour in dark, so buttons and fields vanished on cards and sheets while
+  light looked right. Look at both themes, on every ground a control can sit on.
+- **A blur samples what is behind the whole box, clipped or not.** The dial's halo
+  pulled the dark page up into the green panel's corners. Clipping the result does
+  not stop that; a wash in the panel's own colour does.
+- **`colorScheme` in a screenshot script is not the app's theme.** The profile's
+  saved theme wins, so a "light" capture was dark. Assert `data-theme` first.

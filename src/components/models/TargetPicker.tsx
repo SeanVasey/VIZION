@@ -86,6 +86,7 @@ function TargetPickerImpl({
   onChange,
   label,
   triggerClassName,
+  plain = false,
   disabled,
   auto,
   onAutoChange,
@@ -99,6 +100,8 @@ function TargetPickerImpl({
   /** Accessible name for the trigger, e.g. "Target model". */
   label: string;
   triggerClassName?: string;
+  /** Drop the leading mark: the green panel's line is words only. */
+  plain?: boolean;
   disabled?: boolean;
   /**
    * The Auto row. Pass BOTH to offer it — omitting them hides the row
@@ -154,7 +157,7 @@ function TargetPickerImpl({
         className={triggerClassName ?? PICKER_TRIGGER_FALLBACK_CLASS}
       >
         <span className="sr-only">{label}: </span>
-        {auto ? (
+        {plain ? null : auto ? (
           <AutoGlyph className="h-4 w-4 shrink-0 text-silver" />
         ) : (
           developer && (

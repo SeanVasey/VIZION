@@ -59,9 +59,7 @@ test.describe("authenticated app", () => {
     // Flatten the chrome to pure black-on-white so a luminance threshold is
     // unambiguous. Colour only — nothing here moves a box.
     await page.addStyleTag({
-      content: `header.glass-chrome::before { display: none !important; }
-                header.glass-chrome { background: #000 !important; }
-                header * { color: #fff !important; }`,
+      content: `header, header * { background: #000 !important; color: #fff !important; }`,
     });
 
     const [rowBox, markBox, headingBox] = await Promise.all([
@@ -189,11 +187,9 @@ test.describe("authenticated app", () => {
     page,
   }) => {
     // The reported defect (2026-08): every library/settings panel visibly
-    // shifted grey the moment a flick started, because the scroll gate
-    // restyled `.glass`. The signed-out spec asserts this on a form input;
-    // this one runs it over a real library card — the panel-dense case where
-    // the shift was reported — and must compute the SAME fill and blur
-    // mid-scroll as at rest.
+    // shifted grey the moment a flick started, because a scroll gate restyled
+    // `.glass`. There is no gate now; a real library card must compute the SAME
+    // fill and blur mid-scroll as at rest.
     await page.getByRole("navigation").getByRole("link", { name: "Library" }).click();
     await page.waitForURL(/\/library/);
 
@@ -208,15 +204,12 @@ test.describe("authenticated app", () => {
     expect(atRest.fill).not.toMatch(/rgba|\/|transparent/);
 
     await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
-    await expect(page.locator("html")).toHaveAttribute("data-scrolling", "");
     expect(
       await card.evaluate((el) => {
         const s = getComputedStyle(el);
         return { blur: s.backdropFilter, fill: s.backgroundColor };
       }),
     ).toEqual(atRest);
-
-    await expect(page.locator("html")).not.toHaveAttribute("data-scrolling", "");
   });
 
   test("reserves nav clearance so content is never trapped under the bar", async ({
@@ -257,7 +250,7 @@ test.describe("authenticated app", () => {
   });
 
   test("the whole composer fits one phone screen, in every mode", async ({ page }) => {
-    // The point of ADR-0019. 393×660 is an iPhone's Safari tab with both bars
+    // Kept from ADR-0019. 393×660 is an iPhone's Safari tab with both bars
     // showing, the tightest common case; installed, the screen is taller. Every
     // control is hit-tested, not just measured: ENHANCE is sticky, so a
     // composer one row too tall still LOOKS complete while the button sits on
@@ -287,8 +280,8 @@ test.describe("authenticated app", () => {
 
     // First visit: empty, with the dial's one-time hint taking its row.
     const field = page.getByLabel("Prompt input");
-    expect((await field.boundingBox())!.y).toBeLessThan(140);
     await reachable([
+      ...(await page.getByRole("radio").all()),
       field,
       page.getByRole("button", { name: "Attach media" }),
       page.getByRole("button", { name: /^Target model:/ }),
@@ -301,6 +294,7 @@ test.describe("authenticated app", () => {
     for (const mode of ["Clarify", "Polish", "Expand", "Condense", "Reformat", "Adapt"]) {
       await page.getByRole("radio", { name: mode }).click();
       await reachable([
+        field,
         page.getByRole("button", { name: "Clear" }),
         page.getByRole("button", { name: /^Target model:/ }),
         page.getByRole("slider", { name: "Thinking depth" }),
@@ -315,7 +309,7 @@ test.describe("authenticated app", () => {
   test("the ways in and the options each hold one line down to 320px", async ({
     page,
   }) => {
-    for (const width of [320, 375, 393]) {
+    for (const width of [320, 360, 374, 375, 393]) {
       await page.setViewportSize({ width, height: 660 });
       const tops = async (names: Array<["button" | "slider", string | RegExp]>) =>
         Promise.all(
@@ -337,32 +331,89 @@ test.describe("authenticated app", () => {
     }
   });
 
-  test("every mode label stays on one line from 320 to 430px", async ({ page }) => {
-    // CMC-06/VAR-01 fixed the mode-rail labels and recorded "all six fit at
-    // 320" — but the label steps UP 10px→11px at ≥360px, and at 11px with
-    // tracking-wide "Condense" wrapped to two lines at 393px (the default
-    // iPhone width) — a fit claim proven only on the branch it measured. This
-    // pins the WHOLE range: no label may wrap at any supported width. Detection
-    // is relative and font-agnostic — a wrapped label is ~2× the single-line
-    // height of its unwrapped siblings, so the tallest must stay near the
-    // shortest. (The `overflow-wrap:anywhere` text-scale valve is untouched;
-    // this only asserts the DEFAULT type never needs it.)
-    const labels = page
-      .getByRole("radiogroup", { name: "Enhancement mode" })
-      .locator('[role="radio"] span');
-    await expect(labels).toHaveCount(6);
-    for (const width of [320, 360, 390, 430]) {
-      await page.setViewportSize({ width, height: 860 });
-      const heights = await labels.evaluateAll((els) =>
-        els.map((e) => Math.round(e.getBoundingClientRect().height)),
-      );
-      const min = Math.min(...heights);
-      const max = Math.max(...heights);
+  test("the mode's name fits its line and every mode is a full target, 320 to 430px", async ({
+    page,
+  }) => {
+    // The name is the largest thing on the screen, so it is the first thing a
+    // narrow phone would cut off.
+    const name = page.locator("[data-mode-name]");
+    for (const [width, height] of [
+      [320, 568],
+      [375, 553],
+      [393, 660],
+      [430, 932],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const mode of await page.getByRole("radio").all()) {
+        await mode.click();
+        const at = `${await mode.getAttribute("aria-label")} at ${width}px`;
+        const box = (await mode.boundingBox())!;
+        expect(Math.min(box.width, box.height), at).toBeGreaterThanOrEqual(43.9);
+        const fit = await name.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const r = range.getBoundingClientRect();
+          return { right: r.right, lines: range.getClientRects().length };
+        });
+        expect(fit.right, at).toBeLessThanOrEqual(width);
+        expect(fit.lines, at).toBe(1);
+      }
       expect(
-        max,
-        `a mode label wraps at ${width}px — heights ${heights.join(",")}`,
-      ).toBeLessThan(min * 1.6);
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
     }
+  });
+
+  test("a run goes from ENHANCE to its result and back to the prompt", async ({
+    page,
+  }) => {
+    const input = "Write a launch email. Keep it short.";
+    const result = {
+      output: "Write a launch email. Keep it under 120 words.",
+      rationale: "Set a word limit.",
+      diff: [
+        { op: "equal", text: "Write a launch email. Keep it " },
+        { op: "removed", text: "short." },
+        { op: "added", text: "under 120 words." },
+      ],
+      modelUsed: "stub-model",
+      tokenIn: 12,
+      tokenOut: 34,
+      costUsd: 0.001,
+      usage: { todayCost: 0.001, capUsd: 5 },
+    };
+    let finish = () => {};
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    await page.route("**/api/enhance", async (route) => {
+      await held;
+      await route.fulfill({
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+        body: `data: ${JSON.stringify({ type: "done", result })}\n\n`,
+      });
+    });
+
+    const field = page.getByLabel("Prompt input");
+    await field.fill(input);
+    await page.getByRole("button", { name: "ENHANCE" }).click();
+    // The run has the screen to itself, with one way out.
+    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(field).toHaveCount(0);
+    finish();
+
+    const shown = page.locator("[data-result-side]");
+    await expect(shown).toHaveText(result.output);
+    await expect(shown.locator(".mark-added")).toHaveText("under 120 words.");
+    const bar = (await page.locator("[data-result-bar]").boundingBox())!;
+    const nav = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
+    expect(bar.y + bar.height).toBeLessThanOrEqual(nav.y + 1);
+
+    await page.getByRole("button", { name: "Original", exact: true }).click();
+    await expect(shown).toHaveText(input);
+    await page.getByRole("button", { name: "Edit prompt" }).click();
+    await expect(field).toHaveValue(input);
+    await page.getByRole("button", { name: "Back to your result" }).click();
+    await expect(shown).toBeVisible();
   });
 
   test("settings renders the signed-in identity", async ({ page }) => {
@@ -374,10 +425,10 @@ test.describe("authenticated app", () => {
 });
 
 /**
- * The floating "New prompt" button and the Drafts view it feeds.
+ * The "New prompt" button and the Drafts view it feeds.
  *
  * Driven through the real app because the parts that can break are not in the
- * component: the button is fixed chrome that has to clear the bottom nav, the
+ * component: the button is in the sticky bar of two server-rendered pages, the
  * save path crosses a server action into PostgREST, and the Drafts view is a
  * different relation reached through the same URL filter grammar.
  */
@@ -387,29 +438,31 @@ test.describe("new prompt + drafts", () => {
   });
 
   test("is on Library and Settings, absent on the composer", async ({ page }) => {
-    const fab = page.getByRole("button", { name: "New prompt" });
-    // /enhance already owns this action through the composer's own Clear.
+    const button = page.getByRole("button", { name: "New prompt" });
+    // /enhance already owns this action.
     await expect(page).toHaveURL(/\/enhance$/);
-    await expect(fab).toHaveCount(0);
+    await expect(button).toHaveCount(0);
 
     await page.getByRole("navigation").getByRole("link", { name: "Library" }).click();
     await page.waitForURL(/\/library$/);
-    await expect(fab).toBeVisible();
+    await expect(button).toBeVisible();
 
     await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
     await page.waitForURL(/\/profile$/);
-    await expect(fab).toBeVisible();
+    await expect(button).toBeVisible();
   });
 
-  test("clears the bottom nav and keeps a 44px target", async ({ page }) => {
-    await page.goto("/library");
-    const fab = page.getByRole("button", { name: "New prompt" });
-    const box = (await fab.boundingBox())!;
-    const nav = (await page.getByRole("navigation").boundingBox())!;
-
-    // Trapped under the nav would make it unreachable — the whole point of
-    // pinning it to --bottom-nav-h rather than a hardcoded offset.
-    expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 1);
+  test("stays in the bar while the page scrolls, never over the content", async ({
+    page,
+  }) => {
+    // As a floating button it covered "Save changes" on this very screen.
+    await page.goto("/profile");
+    const button = page.getByRole("button", { name: "New prompt" });
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+    const box = (await button.boundingBox())!;
+    const bar = (await page.locator("header[data-chrome-bar]").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(bar.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
   });
@@ -439,11 +492,11 @@ test.describe("new prompt + drafts", () => {
    *
    * A test that is green in one project and red in the other is worse than an
    * absent one, so that journey is covered where it is deterministic:
-   * `tests/unit/new-prompt-fab.test.tsx` (save/discard/undo/cancel and the
+   * `tests/unit/new-prompt-button.test.tsx` (save/discard/undo/cancel and the
    * keep-the-draft-on-failure rule) and `tests/unit/drafts-list.test.tsx`
    * (resume restores the whole composer state and drops the server copy).
    * What remains here is what only a real engine can answer — where the button
-   * is, that it clears the nav, and that it is on the right routes.
+   * is, and that it is on the right routes.
    */
 });
 
@@ -456,6 +509,16 @@ test.describe("new prompt + drafts", () => {
  * suppression, mid-drag pointercancel) is on the manual list in
  * docs/runbooks/ios-verification.md.
  */
+/** Where the wash around an open dial starts and ends, in viewport pixels. */
+const dialHalo = (page: import("@playwright/test").Page) =>
+  page.locator("[data-hold-slider-scrim] .hold-slider-scrim").evaluate((el) => {
+    const px = (name: string) => Number.parseFloat(el.style.getPropertyValue(name));
+    return {
+      top: px("--dial-cy") - px("--dial-ry"),
+      bottom: px("--dial-cy") + px("--dial-ry"),
+    };
+  });
+
 test.describe("thinking hold-slider", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -486,48 +549,35 @@ test.describe("thinking hold-slider", () => {
     await expect(page.locator("[data-hold-slider-overlay]")).toBeVisible();
     // The focus pair rides the gesture: up with the capsule, gone on release.
     await expect(page.locator("[data-hold-slider-scrim]")).toBeVisible();
-    await expect(page.locator("[data-hold-slider-blur]")).toBeVisible();
+    // No blur on the green panel: it dragged the page's colour into the
+    // panel's corners. The wash does the hiding there.
+    await expect(page.locator("[data-hold-slider-blur]")).toHaveCount(0);
     // So does the thumb — the moving object the reference control carries.
     await expect(page.locator("[data-hold-slider-thumb]")).toBeVisible();
     // The treatment is LOCAL (owner direction, 2026-08-11: the full-viewport
     // wash is out). Two independent halves, pinned in a real engine because
     // jsdom has no layout to measure and no computed backdrop to read:
     //
-    //  · the blur's BOX is a halo around the capsule, concentric with the
-    //    track and ENDING CLEAR OF THE CHROME BARS on both sides. That last
-    //    property is the whole containment argument and it is deliberately
-    //    stated against the real bars rather than as a fraction of the
-    //    viewport: the box is what makes the treatment local, and the mask
-    //    only softens its edge — which matters because the WebKitGTK build
-    //    this suite also runs paints no backdrop-filter whatsoever, so real
-    //    Safari is unmeasured (docs/runbooks/ios-verification.md). If the halo
-    //    ever grows past a chrome bar, localization starts depending on the
-    //    one property that cannot be verified there.
-    const halo = (await page.locator("[data-hold-slider-blur]").boundingBox())!;
-    const header = (await page.locator(".glass-chrome").first().boundingBox())!;
-    const nav = (await page.locator(".glass-nav").first().boundingBox())!;
-    expect(halo.y).toBeGreaterThanOrEqual(header.y + header.height);
-    expect(halo.y + halo.height).toBeLessThanOrEqual(nav.y + 1);
+    //  · the PAINT ends clear of the chrome bars and inside the panel. It is a
+    //    gradient, so measure the ellipse it was handed.
+    const dim = page.locator("[data-hold-slider-scrim] .hold-slider-scrim");
+    const halo = await dialHalo(page);
+    const header = (await page.locator("header[data-chrome-bar]").boundingBox())!;
+    const nav = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
+    expect(halo.top).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(halo.bottom).toBeLessThanOrEqual(nav.y + 1);
+    const panel = (await page.locator("[data-dial-panel]").boundingBox())!;
+    const painted = (await dim.boundingBox())!;
+    expect(Math.abs(painted.y + painted.height - (panel.y + panel.height))).toBeLessThan(
+      1,
+    );
     const track = (await page.locator("[data-hold-slider-overlay]").boundingBox())!;
     expect(
-      Math.abs(halo.y + halo.height / 2 - (track.y + track.height / 2)),
+      Math.abs((halo.top + halo.bottom) / 2 - (track.y + track.height / 2)),
     ).toBeLessThan(2);
-    // The DIM has to clear the bars too, not just the blur box. Its painted
-    // ellipse is a gradient, so measure the radius it was handed rather than a
-    // bounding box: a vertical spread here put it into the nav while the blur
-    // stayed clear (Codex review, PR #110).
-    const dimReach = await page.locator("[data-hold-slider-scrim]").evaluate((el) => {
-      const s = el.style;
-      return (
-        Number.parseFloat(s.getPropertyValue("--dial-cy")) +
-        Number.parseFloat(s.getPropertyValue("--dial-ry"))
-      );
-    });
-    expect(dimReach).toBeLessThanOrEqual(nav.y + 1);
     //  · the dim keeps the viewport-covering box — it is the shield — and
     //    localizes in its PAINT instead: a radial gradient, never the flat
     //    fill that washed the light theme near-white edge to edge.
-    const dim = page.locator("[data-hold-slider-scrim]");
     await expect
       .poll(() => dim.evaluate((el) => getComputedStyle(el).backgroundImage))
       .toContain("radial-gradient");
@@ -684,24 +734,15 @@ test.describe("thinking hold-slider", () => {
     await dial.click();
     await expect(page.locator("[data-hold-slider-overlay]")).toBeVisible();
 
-    const halo = (await page.locator("[data-hold-slider-blur]").boundingBox())!;
-    const header = (await page.locator(".glass-chrome").first().boundingBox())!;
-    const nav = (await page.locator(".glass-nav").first().boundingBox())!;
-    expect(halo.y).toBeGreaterThanOrEqual(header.y + header.height);
-    expect(halo.y + halo.height).toBeLessThanOrEqual(nav.y + 1);
+    const halo = await dialHalo(page);
+    const header = (await page.locator("header[data-chrome-bar]").boundingBox())!;
+    const nav = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
+    expect(halo.top).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(halo.bottom).toBeLessThanOrEqual(nav.y + 1);
     // Still a halo, not a hairline: the clamp gives way to the region, but it
     // must not collapse the treatment to the capsule itself.
     const track = (await page.locator("[data-hold-slider-overlay]").boundingBox())!;
-    expect(halo.height).toBeGreaterThan(track.height * 2);
-    // …and the dim clears the nav here too, on the viewport that binds hardest.
-    const dimReach = await page.locator("[data-hold-slider-scrim]").evaluate((el) => {
-      const s = el.style;
-      return (
-        Number.parseFloat(s.getPropertyValue("--dial-cy")) +
-        Number.parseFloat(s.getPropertyValue("--dial-ry"))
-      );
-    });
-    expect(dimReach).toBeLessThanOrEqual(nav.y + 1);
+    expect(halo.bottom - halo.top).toBeGreaterThan(track.height * 2);
   });
 
   test("the budget dial opens its capsule INSIDE the model sheet", async ({ page }) => {

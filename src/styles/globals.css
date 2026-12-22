@@ -145,13 +145,24 @@
      a single declaration would leave system-light users on the dark mix. */
   :root {
     --glass-still: color-mix(in srgb, var(--onyx) 72%, var(--void));
+    /* The green panel's two fills, resolved here so `.laser-panel` can swap
+       --laser and --on-laser underneath itself. */
+    --fill-quiet: #24262c;
+    --laser-fill: var(--laser);
+    --ink-fill: var(--on-laser);
+    --on-text: var(--bg);
+    --panel-radius: 30px;
+    /* The sticky logo row, without the safe-area inset above it. */
+    --bar-h: 3.625rem;
   }
   :root[data-theme="light"] {
     --glass-still: color-mix(in srgb, var(--onyx) 82%, var(--void));
+    --fill-quiet: #dfe2e9;
   }
   @media (prefers-color-scheme: light) {
     :root[data-theme="system"] {
       --glass-still: color-mix(in srgb, var(--onyx) 82%, var(--void));
+      --fill-quiet: #dfe2e9;
     }
   }
 
@@ -285,6 +296,27 @@
   .glass-solid {
     background-color: var(--glass-still);
     border: 1px solid var(--hair);
+  }
+  /* Cards on a page are told apart by their fill alone. The border stays,
+     transparent, so hover can draw it without moving anything. */
+  .glass {
+    border-color: transparent;
+  }
+  /* The quiet fill is the card colour in the dark theme, so on a card or a
+     sheet it steps up one shade; so does a card inside a card. */
+  .glass,
+  .glass-solid {
+    --fill-quiet: color-mix(in srgb, var(--text) 9%, var(--glass-still));
+  }
+  .glass .glass {
+    background-color: color-mix(in srgb, var(--text) 5%, var(--glass-still));
+  }
+  /* A text field: the quiet fill, no outline until it has focus. */
+  .field {
+    min-height: 3rem;
+    background-color: var(--fill-quiet);
+    border: 1px solid transparent;
+    border-radius: 16px;
   }
 
   /* The hold-slider's capsule fill (ui/HoldSlider). The eased width snap
@@ -601,7 +633,7 @@
 
      It goes on the rounded box INSIDE the track, never on the track itself —
      the track is `position: fixed`, and a backdrop-filter on fixed chrome is
-     the iOS async-scrolling trap (.glass-chrome's note, lessons.md 777).
+     the iOS async-scrolling trap (lessons.md 777).
      Nothing scrolls under a live capsule (the shield sees to that), so this
      is belt-and-braces rather than a live bug — but the safe shape costs
      nothing here, since the inner box is the one that is actually round and
@@ -647,7 +679,7 @@
      COMPOSED, sheen first — box-shadow is a single property, and so
      the lit top edge has to be restated here to survive.
      Neither node this lands on is focusable — they are aria-hidden overlay
-     decoration — so unlike .glass / .fab-glass there is no :focus-visible
+     decoration — so unlike .glass there is no :focus-visible
      variant to re-compose; that is a property of these two call sites, not a
      licence for the next one.
 
@@ -655,7 +687,7 @@
      fixed black cast under a near-white light-theme capsule was the same
      mistake --scrim-heavy already exists to prevent. No reduced-* gate — a
      static shadow on a control's own surface is not background decoration,
-     the same call .fab-glass's shadow already makes. */
+     the same call the other shadows make. */
   .hold-slider-lift {
     box-shadow:
       var(--glass-sheen),
@@ -846,6 +878,20 @@
     );
     animation: hold-slider-scrim-in var(--motion-quick) ease-out;
   }
+  /* On the green panel there is no blur under this, so it carries the hiding
+     alone: the same falloff, denser. */
+  .hold-slider-scrim.on-panel {
+    background-image: radial-gradient(
+      var(--dial-rx, 260px) var(--dial-ry, 300px) at var(--dial-cx, 50%)
+        var(--dial-cy, 50%),
+      color-mix(in srgb, var(--laser-fill) 94%, transparent) 0%,
+      color-mix(in srgb, var(--laser-fill) 90%, transparent) 45%,
+      color-mix(in srgb, var(--laser-fill) 72%, transparent) 62%,
+      color-mix(in srgb, var(--laser-fill) 44%, transparent) 78%,
+      color-mix(in srgb, var(--laser-fill) 18%, transparent) 90%,
+      transparent 100%
+    );
+  }
   @keyframes hold-slider-scrim-in {
     from {
       opacity: 0;
@@ -906,52 +952,105 @@
      show — and it lives above the halo, not beneath it, so it never
      invalidates the filtered backdrop. */
 
-  /* Translucent chrome — the top header and bottom nav. These two keep their blur when the
-     panels lost theirs (ADR-0019): content scrolls beneath them, and at this
-     alpha it would read straight through. A hairline marks
-     each edge; the soft shadow they used to cast fell across ENHANCE, which now
-     rests directly above the nav.
+  /* The green top (ADR-0021). Every screen opens on a solid Laser panel that
+     holds its name and its choices; the page below it is quiet.
 
-     iOS/WebKit constraint: `backdrop-filter` directly on a fixed/sticky bar
-     makes WebKit's async scrolling detach the bar from the viewport edge —
-     the bottom nav floated mid-screen over the footer. The tint + blur
-     therefore live on a ::before layer, and the bar itself is promoted to its
-     own composited layer, which keeps it glued to the viewport edge and stops
-     the blur re-rasterizing on every scroll frame.
+     `.laser-panel` is a COLOUR SCOPE, not just a fill. It re-points the role
+     variables at ink, so any control placed inside turns to dark-on-green with
+     no variant of its own: text, icons, hairlines and the focus ring go ink,
+     and the one filled state swaps to a Laser mark on an ink fill. Nothing
+     inside may use a raw theme colour, or it will not follow.
 
-     Side effect of transform/will-change: both bars are now CONTAINING BLOCKS
-     for position:fixed descendants — any future overlay (dropdown, menu,
-     tooltip) rendered inside them must be portaled to <body>, or it will
-     anchor to the bar instead of the viewport. */
-  .glass-chrome,
-  .glass-nav {
-    border: none;
-    /* The transform alone would be enough, but the nav's keyboard slide swaps
-       it via Tailwind translate utilities — will-change keeps the promoted
-       layer through that override. */
-    transform: translateZ(0);
-    will-change: transform;
+     The two fills are read from :root (--laser-fill / --ink-fill, declared
+     with the base tokens) because this rule redefines --laser itself. Sheets
+     and the dial's capsule are portaled to <body>, so they stay outside. */
+  .laser-panel {
+    --text: var(--ink-fill);
+    --chalk: var(--ink-fill);
+    --silver: var(--ink-fill);
+    --muted: var(--ink-fill);
+    --accent-ink: var(--ink-fill);
+    --ultra-ink: var(--ink-fill);
+    --laser: var(--ink-fill);
+    --on-laser: var(--laser-fill);
+    --on-text: var(--laser-fill);
+    --hair: color-mix(in srgb, var(--ink-fill) 32%, transparent);
+    --glass-still: color-mix(in srgb, var(--ink-fill) 8%, transparent);
+    --fill-quiet: color-mix(in srgb, var(--ink-fill) 9%, transparent);
+    --focus-ring: 0 0 0 2px var(--laser-fill), 0 0 0 4px var(--ink-fill);
+    background-color: var(--laser-fill);
+    color: var(--ink-fill);
   }
-  .glass-chrome::before,
-  .glass-nav::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--chrome);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+  .laser-panel .glass {
+    border-color: transparent;
   }
-  .glass-chrome {
-    border-bottom-left-radius: 20px;
-    border-bottom-right-radius: 20px;
-    box-shadow: 0 1px 0 var(--hair);
+
+  /* The sticky row at the top of that panel. The strip under the status bar is
+     INK, not Laser: with the `black-translucent` style iOS draws white
+     clock and battery glyphs over the page, and white on Laser is 1.2:1. The
+     strip and the rounded shoulders below it are sized from the inset, so in a
+     browser tab, where the inset is 0, the green simply reaches the top. */
+  .laser-bar {
+    padding-top: env(safe-area-inset-top, 0px);
+    background: linear-gradient(var(--ink-fill), var(--ink-fill)) top / 100%
+      calc(env(safe-area-inset-top, 0px) * 1.5) no-repeat;
   }
-  .glass-nav {
-    border-top-left-radius: 20px;
-    border-top-right-radius: 20px;
-    box-shadow: 0 -1px 0 var(--hair);
+  .laser-bar > .laser-panel {
+    border-radius: min(24px, env(safe-area-inset-top, 0px) * 0.5)
+      min(24px, env(safe-area-inset-top, 0px) * 0.5) var(--panel-radius)
+      var(--panel-radius);
+  }
+  /* The rest of the panel, in normal flow. It starts BEHIND the bar's rounded
+     corners, so the two read as one shape at rest and the bar keeps its own
+     corners once this has scrolled away underneath it. */
+  .laser-drop {
+    margin-top: calc(var(--panel-radius) * -1);
+    padding-top: var(--panel-radius);
+    border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+  }
+
+  /* The screen's name, as large as the longest one allows: CONDENSE and
+     REFORMAT must hold one line at 320px, and a short window must still have
+     room for the prompt. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-size: min(7rem, 27vw, 30vh - 5.9rem);
+    line-height: 0.79;
+    letter-spacing: -0.005em;
+    margin-left: -0.036em;
+    white-space: nowrap;
+  }
+  .display-xl-in {
+    animation: display-xl-in 220ms var(--ease-out);
+  }
+  @keyframes display-xl-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 -5% 0 0);
+    }
+  }
+
+  /* The first screenful of a work surface: everything between the sticky bar
+     and the bottom nav, so the primary action rests on the nav however little
+     is above it. */
+  .stage {
+    margin-top: calc(var(--panel-radius) * -1);
+    min-height: calc(
+      100dvh - var(--bar-h) - var(--bottom-nav-h) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px) + var(--panel-radius)
+    );
+  }
+  .stage > .laser-drop {
+    margin-top: 0;
+  }
+
+  /* The bottom nav, and the keyboard's own action bar. Opaque page ground: the
+     text scrolling under it is simply covered, which needs no blur, no edge
+     line and no backdrop pass per frame. */
+  .bar-ground {
+    background-color: var(--bg);
   }
 
   /* THE app-wide press affordance. Every tappable control that wants one uses
@@ -1042,7 +1141,7 @@
     font-family: var(--font-body);
     font-weight: 600;
     border: none;
-    border-radius: 12px;
+    border-radius: 9999px;
     transition: filter 120ms ease;
   }
   .btn-laser:hover:not(:disabled) {
@@ -1060,97 +1159,23 @@
     opacity: 0.6;
   }
 
-  /* The floating "New prompt" button — the one Laser fill that sits ON TOP of
-     content rather than in the flow, so it is the one that has to stop hiding
-     what it covers.  A frosted Laser lens: the fill drops to 82% and a
-     saturated blur behind it turns the covered card into soft tone instead of
-     a hard occlusion, while the accent stays the loudest thing on the screen.
-
-     82% and not lower, because both limits here are luminance ones:
-       · Ink — --on-laser on the composited fill measures 10.7:1 over the dark
-         canvas and 15.5:1 over the light one (a solid fill is 15.8:1 in
-         both), so §6's contrast law keeps a wide margin.  The curve steepens
-         below ~60% and there is nothing worth buying down there.
-       · Presence — against the dark canvas the disc itself still reads 10.7:1,
-         so it cannot be missed.  On the LIGHT canvas the fill has never been
-         what makes it visible (Laser on chalk is 1.06:1 — that IS the §6 FAIL,
-         and it is equally true of the solid fill this replaces), so depth goes
-         on carrying the boundary there: the drop shadow stays.
-
-     Ambient, but deliberately NOT under the Reduced-effects gate: that switch
-     silences background decoration (card fields), and
-     this is a control's own surface. */
-  .fab-glass {
-    --_fab-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.5);
-    /* The tint moves to the ::before with the blur; see below. */
-    background: transparent;
-    box-shadow: var(--_fab-shadow);
-    /* Its own composited layer, exactly as the chrome bars get one: a FIXED
-       element with a blur behind it detaches from the viewport edge under
-       WebKit's async scrolling otherwise.  `will-change` holds the layer
-       through the press, which swaps the transform out for `.pressable`'s
-       scale. */
-    transform: translateZ(0);
-    will-change: transform;
-  }
-
-  /* box-shadow is a single property, so this layer's resting shadow replaces
-     the base :focus-visible ring outright and leaves a keyboard user with
-     nothing — the trap documented on --focus-ring.  Compose, ring first. */
-  .fab-glass:focus-visible {
-    box-shadow: var(--focus-ring), var(--_fab-shadow);
-  }
-
-  /* Blur AND tint both live here, not just the blur.  A negative-z-index child
-     paints AFTER its parent's own background, so a tint left on the button
-     would land INSIDE this pseudo's backdrop — blurred and re-saturated along
-     with the page instead of composited over it, which is the opposite of a
-     lens. */
-  .fab-glass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--laser) 82%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    backdrop-filter: blur(16px) saturate(1.3);
-  }
-
-  /* `.btn-laser`'s brightness filter cannot run here: a `filter` makes the
-     button a BACKDROP ROOT, which leaves the pseudo's backdrop-filter nothing
-     behind it to sample — the frost would blink off for the length of every
-     press.  The fill answers instead, going denser under a pointer, which is
-     also the moment obscuring matters least.  Touch feedback is unaffected:
-     it comes from `.pressable`, not from `:active`. */
-  .fab-glass:hover:not(:disabled),
-  .fab-glass:active:not(:disabled) {
-    filter: none;
-  }
-  .fab-glass:hover:not(:disabled)::before {
-    background: color-mix(in srgb, var(--laser) 92%, transparent);
-  }
-
-  /* Secondary — surface fill, primary text, hairline.  Content-width/centered
-     at the call site (the balance rule). */
+  /* Secondary — the quiet fill, no outline. Content-width/centered at the call
+     site (the balance rule). */
   .btn-secondary {
-    background: var(--surface);
+    background: var(--fill-quiet);
     color: var(--text);
     font-family: var(--font-body);
     font-weight: 500;
-    border: 1px solid var(--hair);
-    border-radius: 12px;
-    transition: filter 120ms ease;
+    border-radius: 9999px;
   }
-  /* Explicit surface + border shift (DSN-021): brightness() on the light
-     theme's near-white --surface clamps to imperceptible. A color-mix toward
-     --text moves in BOTH themes. */
-  .btn-secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--surface) 90%, var(--text) 10%);
-    border-color: color-mix(in srgb, var(--hair) 60%, var(--text) 40%);
+  /* A mix toward --text moves in BOTH themes; brightness() clamps on light. */
+  @media (hover: hover) {
+    .btn-secondary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--fill-quiet) 90%, var(--text) 10%);
+    }
   }
   .btn-secondary:active:not(:disabled) {
-    background: color-mix(in srgb, var(--surface) 84%, var(--text) 16%);
+    background: color-mix(in srgb, var(--fill-quiet) 84%, var(--text) 16%);
   }
 
   /* Destructive — Flare.  Used for sign-out / delete affordances. */
@@ -1160,7 +1185,7 @@
     font-family: var(--font-body);
     font-weight: 500;
     border: 1px solid var(--hair);
-    border-radius: 12px;
+    border-radius: 9999px;
     transition: border-color 120ms ease;
   }
   .btn-destructive:hover:not(:disabled) {
@@ -1168,6 +1193,65 @@
   }
   .btn-destructive:active:not(:disabled) {
     filter: brightness(0.92);
+  }
+
+  /* The ways into a prompt: a mark and a word, no box. */
+  .tool-word {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 7px;
+    color: var(--silver);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: color 120ms ease;
+  }
+  /* Below 375px the row has room for the words or the icons, not both. */
+  @media (max-width: 374px) {
+    .tool-word svg {
+      display: none;
+    }
+  }
+  /* Real pointers only: iOS leaves :hover stuck on the last thing tapped. */
+  @media (hover: hover) {
+    .tool-word:hover:not(:disabled) {
+      color: var(--chalk);
+    }
+  }
+
+  /* A quiet control: a soft fill, no outline. The secondary half of every
+     action row, and the track of a two-way switch. */
+  .btn-quiet {
+    background-color: var(--fill-quiet);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 500;
+    border-radius: 9999px;
+  }
+  /* Real pointers only: iOS leaves :hover stuck on the last thing tapped. */
+  @media (hover: hover) {
+    .btn-quiet:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--fill-quiet) 88%, var(--text));
+    }
+  }
+  .btn-quiet:disabled {
+    opacity: 0.6;
+  }
+
+  /* The highlighter: what the model added, marked on the text itself. The
+     underline is the channel that is not colour. On dark it hides in the fill,
+     where dark ink on Laser among light text already says "marked" without
+     hue; on the light canvas Laser is within 1.2:1 of the page and the
+     deep-green line is what carries it (A11Y-006). */
+  .mark-added {
+    background-color: var(--laser);
+    color: var(--on-laser);
+    padding: 1px 3px;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    text-decoration: underline 1.5px var(--accent-ink);
+    text-underline-offset: 3px;
   }
 
   /* Pill modifier for the hero CTAs (Enhance, auth buttons). */
@@ -1330,32 +1414,6 @@
   .scroll-row {
     content-visibility: auto;
     contain-intrinsic-size: auto 116px;
-  }
-
-  /* Scroll gate — the FAB ONLY (the rule below).
-
-     `.glass` panels are deliberately NOT restyled while the page moves. Two
-     generations of a scroll stand-down for them were falsified on a production
-     device within a day of each other (2026-08): any two-state rendering is a
-     visible artifact somewhere. They are opaque now and cost nothing to move,
-     so the question is closed — `ui-contracts.test.ts` and both e2e scroll
-     specs still pin that a panel looks the same in motion as at rest.
-
-     `ScrollStateManager` still stamps `data-scrolling` on <html>; its one
-     remaining consumer is the FAB. */
-
-  /* Why the FAB has a stand-down at all: it is the one
-     blurred surface that is FIXED over a list, so its snapshot region is
-     re-blurred on every frame of every scroll rather than only while it is
-     itself on screen — the strongest per-frame cost in the app. And
-     its swap is genuinely invisible: the fill is 82% Laser, so
-     what shows through at rest is a 18% whisper of ground, not the varying
-     grey composite that made the panel stand-down read as a color shift.
-     The device reports that killed the `.glass` gate showed the FAB
-     identical in both states. */
-  [data-scrolling] .fab-glass::before {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   /* Footer entry — a quiet rise-and-fade; neutralized by the reduced-motion
@@ -1551,27 +1609,10 @@
     opacity: 0.6;
   }
 
-  /* Non-color selected-state cue (A11Y-003): active Laser fills measure
-     1.06–1.18:1 against the light chassis — invisible to color-blind and
-     low-vision users in the theme half of users see. The inset accent-ink
-     ring is the BottomNav-dot precedent generalized: on dark the ink IS
-     Laser (no visual change); on light it draws a 5.5:1 boundary. */
-  .selected-ink {
-    box-shadow: inset 0 0 0 1.5px var(--accent-ink);
-  }
-
-  /* The --focus-ring compose contract (see its declaration): this utility
-     sits in a LATER layer than the base :focus-visible ring, so without this
-     rule the selection ink silently replaces the focus ring — a focused
-     active control showed no focus indicator at all on dark, and on light
-     was indistinguishable from its unfocused self. (An earlier comment here
-     claimed the opposite — that :focus-visible would replace the selection
-     cue — but layer order runs base < utilities, so the utility always won.)
-     Compose, ring first, exactly as .glass / .glass-solid / .fab-glass do. */
-  .selected-ink:focus-visible {
-    box-shadow:
-      var(--focus-ring),
-      inset 0 0 0 1.5px var(--accent-ink);
+  /* The chosen option in any row of options. */
+  .is-on {
+    background-color: var(--text);
+    color: var(--on-text);
   }
 
   /* Live-stream progress bar: a Laser sweep gliding along a Hair track.

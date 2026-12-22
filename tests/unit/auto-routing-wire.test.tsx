@@ -76,6 +76,12 @@ beforeEach(() => {
   });
 });
 
+/** The three refinements are one tap behind Refine. */
+function refineWith(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Refine" }));
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 describe("Auto routing on the wire", () => {
   it("sends no auto flag when routing is off", () => {
     renderComposer();
@@ -122,7 +128,7 @@ describe("Auto routing on the wire", () => {
     renderComposer();
     runAndSettle({ ...BASE_RESULT, resolvedTarget: "sonnet_5_6" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Make shorter" }));
+    refineWith("Make shorter");
     const refine = requestAt(1);
     expect(refine.target).toBe("sonnet_5_6");
     expect(refine.auto).toBeUndefined();
@@ -134,7 +140,7 @@ describe("Auto routing on the wire", () => {
   it("falls back to the submitted target when a run reports no routing", () => {
     renderComposer();
     runAndSettle(BASE_RESULT);
-    fireEvent.click(screen.getByRole("button", { name: "Make shorter" }));
+    refineWith("Make shorter");
     expect(requestAt(1).target).toBe("opus_5_6");
   });
 

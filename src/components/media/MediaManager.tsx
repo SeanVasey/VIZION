@@ -182,11 +182,9 @@ export function MediaManager({ onChanged }: { onChanged?: () => void }) {
   }
 
   return (
-    <div className="glass flex flex-col gap-2 rounded-2xl p-4">
+    <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-body text-xs uppercase tracking-wider text-silver">
-          Stored media
-        </p>
+        <p className="font-body text-base text-text">Stored media</p>
         <span
           className={`font-body text-xs tabular-nums ${budget.warn ? "text-amber-ink" : "text-silver"}`}
         >

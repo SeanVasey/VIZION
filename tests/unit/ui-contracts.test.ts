@@ -40,29 +40,14 @@ describe("UI contracts", () => {
     it("has no [data-scrolling] .glass rule — scroll-time panel restyles are banned", () => {
       expect(
         block(/^\[data-scrolling\]\s+\.glass\b/),
-        "a scroll-time .glass restyle is back; read the scroll-gate comment in globals.css",
+        "a scroll-time .glass restyle is back; read this block's header",
       ).toBe("");
     });
 
-    it("stands down the FAB's lens only, with the prefixed property", () => {
-      // The FAB earns the one remaining gate: it is FIXED over the list, so
-      // its snapshot is re-blurred on every frame of every scroll — and its
-      // 82%-Laser fill makes the swap invisible in a way the panels' varying
-      // grey composites never were. Safari still needs the prefixed property.
-      const decls = block(/^\[data-scrolling\]\s+\.fab-glass::before$/);
-      expect(decls, "no [data-scrolling] .fab-glass::before rule").not.toBe("");
-      expect(decls).toMatch(/(^|[\s;])backdrop-filter:\s*none/);
-      expect(decls).toMatch(/-webkit-backdrop-filter:\s*none/);
-    });
-
-    it("scopes the scroll gate to the FAB alone", () => {
-      // An allowlist, not a count: anything else joining the gate — panels,
-      // chrome bars (~0.42-opaque, text would read through them unblurred),
-      // ambient layers — re-introduces a two-state rendering somewhere.
-      const heads = [...RULES.matchAll(/([^{}]+)\{/g)]
-        .map((m) => m[1]!.trim())
-        .filter((h) => h.includes("[data-scrolling]"));
-      expect(new Set(heads)).toEqual(new Set(["[data-scrolling] .fab-glass::before"]));
+    it("has no scroll gate at all", () => {
+      // The last one belonged to the floating button, which is gone. Anything
+      // joining a scroll gate re-introduces a two-state rendering somewhere.
+      expect(RULES).not.toContain("data-scrolling");
     });
 
     it("keeps the chrome bars discoverable to the halo's clamp", () => {
@@ -301,8 +286,7 @@ describe("UI contracts", () => {
      * A `backdrop-filter` makes an element a stacking context and a
      * containing block for `position: fixed` descendants — so a fixed
      * element inside a `.glass` subtree would anchor to the panel, not the
-     * viewport (and the FAB's gate still TOGGLES its filter mid-scroll,
-     * where a contained descendant would visibly re-anchor and jump). Every
+     * viewport. Every
      * fixed overlay in the app is either portaled to <body> or a root-level
      * sibling; this pins that down so a new one has to make the decision
      * consciously.
@@ -313,13 +297,6 @@ describe("UI contracts", () => {
       ["components/editor/KeyboardActionBar.tsx", "portaled to <body>"],
       ["components/ui/HoldSlider.tsx", "portaled to <body>"],
       ["components/nav/BottomNav.tsx", "root-level chrome"],
-      // Rendered in the (app) layout as a SIBLING of {children}, so its
-      // ancestors are SafeAreaProvider's div/main and ToastProvider's
-      // fragment — none of them .glass. It sits outside every page's panels,
-      // so no panel's stacking context can capture it — and its OWN gate
-      // ([data-scrolling] .fab-glass::before) toggles a filter on its pseudo,
-      // not on an ancestor of anything fixed.
-      ["components/nav/NewPromptFab.tsx", "authed-shell chrome, sibling of {children}"],
       ["components/settings/SettingsPanel.tsx", "root-level sibling in the panel"],
     ]);
 

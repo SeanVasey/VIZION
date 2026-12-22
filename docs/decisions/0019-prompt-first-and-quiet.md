@@ -1,7 +1,8 @@
 # 19. The prompt first, on quiet surfaces
 
 Date: 2026-12-22
-Status: accepted (supersedes [0014](./0014-dials.md)'s stacked Target and
+Status: order and blurred bars superseded by [0021](./0021-green-top.md); the flat
+surfaces stand (supersedes [0014](./0014-dials.md)'s stacked Target and
 Thinking rails and its "Balance rule", and the NEBULA+ ambient background; the
 dials themselves, the sticky ENHANCE and the self-sizing field are RETAINED)
 

@@ -530,54 +530,46 @@ function AttachmentTrayImpl({
           e.target.value = "";
         }}
       />
-      <span className="inline-flex items-center">
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          disabled={busy || (!budget.over ? false : mediaStoreByDefault)}
-          className="glass pill font-body inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-left text-sm text-text transition-colors hover-hair disabled:opacity-50"
-        >
-          <UploadGlyph className="hidden h-4 w-4 shrink-0 text-silver min-[375px]:block" />
-          {busy ? (
-            "Working through your files…"
-          ) : budget.over && mediaStoreByDefault ? (
-            "Storage full — remove media below"
-          ) : (
-            <span>
-              Attach <span className="sr-only">media</span>
-            </span>
-          )}
-        </button>
-        <button
-          ref={helpButton}
-          type="button"
-          onClick={() => setHelpOpen((v) => !v)}
-          onKeyDown={closeHelpOnEscape}
-          aria-expanded={helpOpen}
-          aria-controls={helpId}
-          aria-label="What happens to attached media?"
-          // The mark is 18px in a 44px target; the negative margins give the
-          // blank part back to the row without shrinking what a thumb can hit.
-          className="-ml-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-silver transition-colors hover:text-chalk"
-        >
-          <span
-            aria-hidden="true"
-            className="font-body flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-full border border-hair text-[0.625rem] leading-none"
-          >
-            ?
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={busy || (!budget.over ? false : mediaStoreByDefault)}
+        className="tool-word font-body disabled:opacity-60"
+      >
+        <UploadGlyph className="h-5 w-5 shrink-0" />
+        {busy ? (
+          "Working through your files…"
+        ) : budget.over && mediaStoreByDefault ? (
+          "Storage full — remove media below"
+        ) : (
+          <span>
+            Attach <span className="sr-only">media</span>
           </span>
-        </button>
-      </span>
+        )}
+      </button>
+      {/* Pushed to the far end of the row, whatever else the composer has put
+          on it (`order-1` puts it after the composer's own readout). */}
+      <button
+        ref={helpButton}
+        type="button"
+        onClick={() => setHelpOpen((v) => !v)}
+        onKeyDown={closeHelpOnEscape}
+        aria-expanded={helpOpen}
+        aria-controls={helpId}
+        aria-label="What happens to attached media?"
+        className="font-body order-1 -mr-3 ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-medium text-silver transition-colors hover:text-chalk"
+      >
+        <span aria-hidden="true">?</span>
+      </button>
       {/* What happens to a file, and the switch that decides whether we keep it.
           The switch lives here rather than in the attachment list because it
           applies at upload time: it has to be reachable BEFORE the first file
-          goes up, not after. In flow — the prompt card clips, and a floating
-          panel would be cut by it. */}
+          goes up, not after. In flow, under the row it explains. */}
       {helpOpen && (
         <div
           id={helpId}
           onKeyDown={closeHelpOnEscape}
-          className="font-body flex basis-full flex-col items-start gap-2 rounded-xl border border-hair px-3 py-2.5 text-xs leading-snug text-silver"
+          className="font-body order-2 flex basis-full flex-col items-start gap-2 pb-3 text-sm leading-snug text-silver"
         >
           <p>
             Images are analyzed; video contributes its first frame; audio contributes file
@@ -590,7 +582,7 @@ function AttachmentTrayImpl({
             type="button"
             onClick={() => setMediaStoreByDefault(!mediaStoreByDefault)}
             aria-pressed={mediaStoreByDefault}
-            className="glass pill inline-flex min-h-[44px] items-center gap-2 px-3.5 text-sm text-silver transition-colors hover-hair"
+            className="btn-quiet inline-flex min-h-[44px] items-center gap-2 px-4 text-sm"
           >
             <span
               aria-hidden="true"
@@ -608,7 +600,7 @@ function AttachmentTrayImpl({
 
       {/* Attachment rows. */}
       {items.length > 0 && (
-        <ul className="flex basis-full flex-col divide-y divide-hair px-1">
+        <ul className="order-2 flex basis-full flex-col divide-y divide-hair">
           {items.map((item) => (
             <li key={item.id} className="flex flex-col gap-1.5 py-2.5">
               <div className="flex items-center gap-2.5">
@@ -639,7 +631,7 @@ function AttachmentTrayImpl({
                 <button
                   type="button"
                   onClick={() => setRoleFor(item.id)}
-                  className="tap-44 font-body shrink-0 rounded-full border border-hair bg-surface px-2.5 py-1 text-xs text-text transition-colors hover-hair"
+                  className="tap-44 btn-quiet shrink-0 px-3 py-1 text-xs"
                 >
                   {ROLE_META[item.role].label} <span aria-hidden="true">▾</span>
                 </button>
@@ -719,13 +711,13 @@ function AttachmentTrayImpl({
       )}
 
       {notice && (
-        <p className="font-body basis-full px-1 text-xs text-flare" role="alert">
+        <p className="font-body order-2 basis-full pb-2 text-sm text-flare" role="alert">
           {notice}
         </p>
       )}
       {capUsage && capUsage.todayCost >= capUsage.capUsd * 0.8 && (
         <p
-          className="font-body basis-full text-center text-xs tabular-nums text-amber-ink"
+          className="font-body order-2 basis-full pb-2 text-sm tabular-nums text-amber-ink"
           role="status"
         >
           <WarningMark className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />$
@@ -736,7 +728,7 @@ function AttachmentTrayImpl({
       {/* Storage manager surfaces here as the budget tightens (it is always
           available in Settings → Data & privacy). */}
       {budget.warn && (
-        <div className="basis-full">
+        <div className="order-2 basis-full">
           <MediaManager onChanged={loadUsage} />
         </div>
       )}
@@ -760,9 +752,7 @@ function AttachmentTrayImpl({
                     aria-pressed={active}
                     onClick={() => changeRole(roleItem, role)}
                     className={`flex w-full flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                      active
-                        ? "selected-ink bg-laser text-on-laser"
-                        : "glass text-text hover-hair"
+                      active ? "is-on" : "glass text-text hover-hair"
                     } disabled:opacity-40`}
                   >
                     <span className="font-body text-sm font-medium">

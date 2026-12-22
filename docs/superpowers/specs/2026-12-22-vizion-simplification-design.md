@@ -1,5 +1,10 @@
 # VIZION simplification — design
 
+> **Superseded in part, 2026-12-22.** The owner turned the prompt-first order down
+> after seeing it. The shipped design is
+> [ADR-0021](../../decisions/0021-green-top.md); this file is kept as the record of
+> what was tried.
+
 Date: 2026-12-22
 Status: approved by the owner
 

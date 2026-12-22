@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useUIStore } from "@/stores/ui";
 import { registerServiceWorker } from "@/lib/pwa/register-sw";
 import { resolvePolarity } from "@/lib/pwa/safe-area";
+import { showsBottomNav } from "@/components/nav/visibility";
 import type { Theme } from "@/lib/constants";
 
 /** Locked surface colors per theme (tokens.css). */
@@ -11,6 +13,10 @@ const SURFACE: Record<"dark" | "light", string> = {
   dark: "#0F1012", // Void (dark)
   light: "#EEF0F4", // Void (light canvas) — matches tokens.css --void on light
 };
+
+/** The green panel every signed-in screen opens on (ADR-0021). Browser chrome
+ *  that takes a tint continues it instead of capping it with a dark band. */
+const PANEL = "#C7FD26"; // --laser, both themes
 
 /** Collapse `system` to a concrete dark/light using the OS preference. */
 function effectiveScheme(theme: Theme): "dark" | "light" {
@@ -30,6 +36,7 @@ function effectiveScheme(theme: Theme): "dark" | "light" {
  * whichever surface is behind it.  Also registers the service worker once.
  */
 export function ThemeManager() {
+  const onPanel = showsBottomNav(usePathname());
   const theme = useUIStore((s) => s.theme);
 
   // Register the service worker exactly once, on mount.
@@ -46,7 +53,9 @@ export function ThemeManager() {
       const surface = SURFACE[scheme];
       const { statusBarStyle } = resolvePolarity(surface);
 
-      setMeta("theme-color", surface);
+      setMeta("theme-color", onPanel ? PANEL : surface);
+      // Still keyed to the PAGE, not the panel. This one decides the installed
+      // app's clock colour, and under it ScreenHeader paints an ink strip.
       setMeta("apple-mobile-web-app-status-bar-style", statusBarStyle);
     };
 
@@ -58,7 +67,7 @@ export function ThemeManager() {
       mq.addEventListener("change", apply);
       return () => mq.removeEventListener("change", apply);
     }
-  }, [theme]);
+  }, [theme, onPanel]);
 
   return null;
 }

@@ -28,8 +28,24 @@ vi.mock("@/lib/enhance/use-enhance", () => ({
 // TransformationDiff pulls in server actions (next/headers) — stub it with a
 // marker that proves which submitted input the result view renders.
 vi.mock("@/components/diff/TransformationDiff", () => ({
-  TransformationDiff: ({ input }: { input: string }) => (
-    <div data-testid="result-view">{input}</div>
+  TransformationDiff: ({
+    input,
+    onEdit,
+    onNew,
+  }: {
+    input: string;
+    onEdit?: () => void;
+    onNew?: () => void;
+  }) => (
+    <div>
+      <div data-testid="result-view">{input}</div>
+      <button type="button" onClick={onEdit}>
+        Edit prompt
+      </button>
+      <button type="button" onClick={onNew}>
+        New prompt
+      </button>
+    </div>
   ),
 }));
 // The tray hits Supabase at mount — out of scope for composer tests.
@@ -120,18 +136,23 @@ describe("composer Clear (was RESET)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /enhance/i }));
     expect(screen.getByTestId("result-view")).toHaveTextContent("enhance me");
-    fireEvent.click(screen.getByRole("button", { name: /clear/i }));
+    fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
     expect(screen.queryByTestId("result-view")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByTestId("result-view")).toHaveTextContent("enhance me");
   });
 
   it("asks for confirmation before clearing an in-flight run", () => {
+    // A refine is running behind the composer: Clear would cancel it.
     mockMutation.isPending = true;
-    renderComposer();
-    fireEvent.change(screen.getByLabelText("Prompt input"), {
-      target: { value: "streaming…" },
+    useEnhanceViewStore.setState({
+      view: {
+        submitted: { input: "before", mode: "clarify", target: "opus_5_6" },
+        result: FAKE_RESPONSE,
+      },
     });
+    useUIStore.setState({ editorDraft: "streaming…" });
+    renderComposer();
     fireEvent.click(screen.getByRole("button", { name: /clear/i }));
     // Nothing cleared yet — the confirm sheet is up instead.
     expect((screen.getByLabelText("Prompt input") as HTMLTextAreaElement).value).toBe(
@@ -139,6 +160,9 @@ describe("composer Clear (was RESET)", () => {
     );
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAccessibleName("Stop this run?");
+    mockMutation.reset.mockImplementationOnce(() => {
+      mockMutation.isPending = false;
+    });
     fireEvent.click(screen.getByRole("button", { name: "Stop & clear" }));
     expect(mockMutation.reset).toHaveBeenCalled();
     expect((screen.getByLabelText("Prompt input") as HTMLTextAreaElement).value).toBe("");
@@ -166,9 +190,11 @@ describe("composer Clear (was RESET)", () => {
       target: { value: "original input" },
     });
     fireEvent.click(screen.getByRole("button", { name: /enhance/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit prompt" }));
     fireEvent.change(screen.getByLabelText("Prompt input"), {
       target: { value: "edited afterwards" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Back to your result" }));
     expect(screen.getByTestId("result-view")).toHaveTextContent("original input");
   });
 });

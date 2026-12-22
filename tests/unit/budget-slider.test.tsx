@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useUIStore } from "@/stores/ui";
+import { useEnhanceViewStore, type EnhanceView } from "@/stores/enhance-view";
 import { DETENT_SPACING_PX, HOLD_MS, SLOP_PX } from "@/components/ui/use-hold-drag";
 
 /**
@@ -88,6 +89,7 @@ function holdAndDrag(steps: number) {
 }
 
 beforeEach(() => {
+  useEnhanceViewStore.setState({ view: null });
   vi.clearAllMocks();
   vi.useFakeTimers();
   // Reset here, not at the end of the test that sets it: a failing assertion
@@ -245,7 +247,16 @@ describe("the capsule opens inside its own sheet", () => {
     // repaint, the trap ADR-0012's eighth pass identified. The composer's own
     // wrapper carried this state until the dial moved into the sheet, where
     // the move simply dropped it (Codex review, PR #109).
+    // Reached by editing the prompt while a refine runs: a first run shows the
+    // stream instead of the composer.
     mockMutation.isPending = true;
+    useEnhanceViewStore.setState({
+      view: {
+        submitted: { input: "before", mode: "polish", target: "opus_5_6" },
+        result: { output: "y" },
+      } as unknown as EnhanceView,
+    });
+    useUIStore.setState({ editorDraft: "after" });
     renderComposer();
     openSheet();
     fireEvent.pointerDown(tuningDial(), {

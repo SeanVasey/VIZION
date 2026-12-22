@@ -54,7 +54,7 @@ export function ConfirmSheet({
           <PressableButton
             subtle
             onClick={onClose}
-            className="btn-secondary flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-secondary flex min-h-[44px] items-center justify-center px-4 text-sm"
           >
             Cancel
           </PressableButton>

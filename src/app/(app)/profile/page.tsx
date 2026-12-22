@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { NewPromptButton } from "@/components/nav/NewPromptButton";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { getAppSettings, isOwnerUser } from "@/lib/owner/settings";
@@ -42,7 +43,7 @@ export default async function SettingsPage({
 
   return (
     <>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="Settings" action={<NewPromptButton />} />
       <div className="mx-auto max-w-screen-sm px-4 py-5">
         {profile ? (
           <SettingsPanel
@@ -53,7 +54,7 @@ export default async function SettingsPage({
             owner={owner}
           />
         ) : (
-          <p className="glass rounded-2xl p-5 text-center text-sm text-muted">
+          <p className="glass rounded-3xl p-5 text-center text-sm text-muted">
             We couldn&apos;t load your settings. Try refreshing.
           </p>
         )}

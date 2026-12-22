@@ -198,7 +198,7 @@ export function LibraryBrowser({
             }
           }}
           placeholder="Search titles…"
-          className="glass font-body min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-base text-text placeholder:text-muted focus:outline-none"
+          className="field font-body min-w-0 flex-1 px-4 py-3 text-base text-text placeholder:text-muted focus:outline-none"
         />
         {/* Visible commit affordance matching the drafts toolbar's (audit
             VAR-11): Enter still works, but the sibling view's recorded
@@ -206,7 +206,7 @@ export function LibraryBrowser({
         <button
           type="button"
           onClick={submitSearch}
-          className="btn-secondary flex min-h-[44px] shrink-0 items-center justify-center px-4 text-sm"
+          className="btn-secondary flex min-h-[48px] shrink-0 items-center justify-center px-5 text-sm"
         >
           Search
         </button>
@@ -214,7 +214,7 @@ export function LibraryBrowser({
           type="button"
           onClick={() => setSheetOpen(true)}
           aria-label={`Filters${activeFilters ? ` (${activeFilters} active)` : ""}`}
-          className="glass relative flex min-h-[44px] w-12 shrink-0 items-center justify-center rounded-xl text-silver transition-colors hover-hair hover:text-chalk"
+          className="btn-secondary relative flex h-12 w-12 shrink-0 items-center justify-center"
         >
           {/* Funnel icon (1.5px stroke, style-guide §1.4). */}
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
@@ -266,7 +266,7 @@ export function LibraryBrowser({
       {/* Cards. */}
       {cards.length === 0 ? (
         isDefaultView ? (
-          <div className="glass rounded-2xl p-6 text-center">
+          <div className="glass rounded-3xl p-6 text-center">
             <p className="font-display text-balance text-xl tracking-wide text-text">
               Nothing saved yet
             </p>
@@ -394,7 +394,7 @@ function CardActionsSheet({
   }
 
   const itemClass =
-    "glass font-body flex min-h-[44px] w-full items-center justify-between rounded-xl px-4 text-sm text-text hover-hair transition-colors disabled:opacity-60";
+    "btn-secondary flex min-h-[48px] w-full items-center justify-between px-5 text-base disabled:opacity-60";
 
   // Recently-deleted prompts get the recovery sheet (Q9): restore is the
   // headline, permanent deletion is the explicit, confirmed alternative —
@@ -416,7 +416,7 @@ function CardActionsSheet({
             type="button"
             disabled={pending}
             onClick={() => setConfirmPurge(true)}
-            className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between rounded-xl px-4 text-sm disabled:opacity-60"
+            className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between px-4 text-sm disabled:opacity-60"
           >
             Delete permanently
             <XMark className="h-4 w-4 shrink-0" />
@@ -453,13 +453,13 @@ function CardActionsSheet({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
-            className="glass font-body min-w-0 flex-1 rounded-xl bg-transparent px-4 py-2.5 text-base text-text focus:outline-none"
+            className="field font-body min-w-0 flex-1 px-4 py-2.5 text-base text-text focus:outline-none"
           />
           <button
             type="button"
             disabled={pending || title.trim() === "" || title.trim() === prompt.title}
             onClick={() => run(() => updatePromptTitleAction(prompt.id, title))}
-            className="btn-laser min-h-[44px] shrink-0 rounded-xl px-4 text-sm"
+            className="btn-laser min-h-[44px] shrink-0 px-4 text-sm"
           >
             Rename
           </button>
@@ -497,7 +497,7 @@ function CardActionsSheet({
             type="button"
             disabled={pending}
             onClick={softDelete}
-            className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between rounded-xl px-4 text-sm disabled:opacity-60"
+            className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between px-4 text-sm disabled:opacity-60"
           >
             Delete
             <XMark className="h-4 w-4 shrink-0" />
@@ -507,7 +507,7 @@ function CardActionsSheet({
               type="button"
               disabled={pending}
               onClick={() => setConfirmPurge(true)}
-              className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between rounded-xl px-4 text-sm disabled:opacity-60"
+              className="btn-destructive font-body flex min-h-[44px] w-full items-center justify-between px-4 text-sm disabled:opacity-60"
             >
               Delete permanently
               {/* XMark, matching the trash view's identical action — the two
@@ -669,7 +669,7 @@ const PromptRow = memo(function PromptRow({
             wrapping title column, so the net cost is 16px. The title has no
             truncate and no line-clamp, so nothing is lost — it reflows. */}
           <div className="flex items-start justify-between gap-2">
-            <p className="font-body min-w-0 break-words text-base text-text">
+            <p className="font-body min-w-0 break-words text-lg font-medium leading-6 text-text">
               {p.favorite && (
                 // --silver, not the Laser accent: the star is already redundant
                 // with the Favorites chip and the swipe action, and it was the
@@ -757,10 +757,8 @@ function QuickChip({
       onClick={onClick}
       aria-pressed={active}
       className={[
-        "tap-44 font-body inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors",
-        active
-          ? "selected-ink bg-laser text-on-laser"
-          : "glass text-silver hover:text-chalk",
+        "font-body inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
+        active ? "is-on" : "bg-[var(--fill-quiet)] text-silver hover:text-chalk",
       ].join(" ")}
     >
       {label}

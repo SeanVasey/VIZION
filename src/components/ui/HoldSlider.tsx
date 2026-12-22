@@ -147,6 +147,8 @@ const HINT_H_PX = 12;
 const HINT_RAIL_H_PX = 5;
 const HINT_THUMB_PX = 12;
 const HINT_INSET_PX = 10;
+/** The fluid dial's thumb. */
+const FLUID_THUMB_PX = 18;
 
 /**
  * Resting affordance for the slider — a MINIATURE of the track it opens: a
@@ -176,6 +178,7 @@ export function HoldSliderHint({
   max,
   tone,
   pulse = false,
+  fluid = false,
 }: {
   /** The committed detent index. */
   value: number;
@@ -188,9 +191,40 @@ export function HoldSliderHint({
    *  first commit through the host's `dialTipSeen` flag — the same one the
    *  coach line uses, so the two hints appear and leave together. */
   pulse?: boolean;
+  /** Fill the space the host gives it instead of the 40px miniature. This is
+   *  the green panel's dial, where the line is the control's whole face. */
+  fluid?: boolean;
 }) {
   const fraction = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const x = HINT_INSET_PX + (HINT_W_PX - HINT_INSET_PX * 2) * fraction;
+  if (fluid) {
+    // One solid line up to the thumb, a faint one after it: the panel is a
+    // single ink, so the tone ramp has nothing to say here. Travel is inset by
+    // half the thumb, in CSS, because the width is the layout's to decide.
+    const at = `calc(${FLUID_THUMB_PX / 2}px + (100% - ${FLUID_THUMB_PX}px) * ${fraction})`;
+    return (
+      <span
+        aria-hidden="true"
+        data-hold-hint=""
+        className="relative block min-w-8 flex-1"
+        style={{ height: FLUID_THUMB_PX }}
+      >
+        <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[color-mix(in_srgb,currentColor_32%,transparent)]" />
+        <span
+          data-hold-hint-fill=""
+          className="hold-hint-fill absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-current"
+          style={{ width: at }}
+        />
+        <span
+          data-hold-hint-thumb=""
+          className={`hold-hint-thumb absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chalk ${
+            pulse ? "hold-hint-pulse" : ""
+          }`}
+          style={{ left: at, width: FLUID_THUMB_PX, height: FLUID_THUMB_PX }}
+        />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -232,6 +266,7 @@ export function HoldSliderTrigger({
   detentMarker = "dot",
   dynamicBackdrop = false,
   compactHalo = false,
+  onPanel = false,
   latchOnTap = false,
   scrollableHost = false,
   peakCaption,
@@ -270,6 +305,9 @@ export function HoldSliderTrigger({
   /** True when this trigger sits inside a SHEET rather than on a full page —
    *  halves the halo's reach. See COMPACT_HALO_SCALE. */
   compactHalo?: boolean;
+  /** This dial sits on the green panel (`data-dial-panel`), so its halo is
+   *  tinted to match and stops at the panel's edge. */
+  onPanel?: boolean;
   /** True when this trigger sits on a scrollable surface it must not trap —
    *  see useHoldDrag's own note. Pairs with `className="flex w-full"`: a
    *  full-width control in an overflowing pane needs both. */
@@ -350,6 +388,7 @@ export function HoldSliderTrigger({
           marker={detentMarker}
           dynamicBackdrop={dynamicBackdrop}
           compactHalo={compactHalo}
+          onPanel={onPanel}
           peakCaption={peakCaption ?? null}
           latched={latched}
         />
@@ -524,6 +563,7 @@ function HoldSliderOverlay({
   marker,
   dynamicBackdrop,
   compactHalo,
+  onPanel,
   peakCaption,
   latched,
 }: {
@@ -532,6 +572,7 @@ function HoldSliderOverlay({
   marker: DetentMarker;
   dynamicBackdrop: boolean;
   compactHalo: boolean;
+  onPanel: boolean;
   peakCaption: string | null;
   latched: {
     scrubTo: (clientX: number) => void;
@@ -650,7 +691,15 @@ function HoldSliderOverlay({
   const haloHeight = geometry.height + haloY * 2;
   const haloLeft = geometry.left - haloX;
   const haloTop = geometry.top - haloY;
+  // On the green panel the halo is a wash in the panel's own colour, cut to the
+  // panel's shape: a dark one smears Laser to olive, and a blur drags the page's
+  // colour up into the panel's corners. The dim element still covers the
+  // viewport, because it is also the shield; its PAINT moves to a child.
+  const panelBottom = onPanel
+    ? document.querySelector("[data-dial-panel]")?.getBoundingClientRect().bottom
+    : undefined;
   const haloVars = {
+    ...(panelBottom ? { height: panelBottom } : {}),
     "--dial-cx": `${geometry.left + geometry.width / 2}px`,
     "--dial-cy": `${geometry.top + geometry.height / 2}px`,
     "--dial-rx": `${(haloWidth / 2) * DIM_SPREAD_X}px`,
@@ -716,7 +765,7 @@ function HoldSliderOverlay({
           mounts unconditionally and the one holding the dismiss handler, so
           shrinking the blur's box costs it nothing. (Masking does not clip
           hit-testing in either engine — measured alongside the above.) */}
-      {!dynamicBackdrop && (
+      {!dynamicBackdrop && !panelBottom && (
         <div
           aria-hidden="true"
           data-hold-slider-blur=""
@@ -732,8 +781,8 @@ function HoldSliderOverlay({
       <div
         aria-hidden="true"
         data-hold-slider-scrim=""
-        className="hold-slider-scrim pointer-events-auto fixed inset-0 z-[84]"
-        style={haloVars}
+        className={`${panelBottom ? "" : "hold-slider-scrim "}pointer-events-auto fixed inset-0 z-[84]`}
+        style={panelBottom ? undefined : haloVars}
         onPointerDown={
           isLatched
             ? (e) => {
@@ -742,7 +791,14 @@ function HoldSliderOverlay({
               }
             : undefined
         }
-      />
+      >
+        {panelBottom && (
+          <div
+            className="hold-slider-scrim on-panel pointer-events-none absolute inset-x-0 top-0 rounded-b-[var(--panel-radius)]"
+            style={haloVars}
+          />
+        )}
+      </div>
       <div
         aria-hidden="true"
         data-hold-slider-overlay=""

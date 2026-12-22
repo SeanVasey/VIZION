@@ -9,6 +9,7 @@ import {
   TARGET_MODELS,
   type ModeId,
   type TargetModelId,
+  type ThinkingLadderLevel,
 } from "@/lib/constants";
 import type { EnhanceResult } from "@/lib/enhance/stream-events";
 import { FORMATS, type FormatId } from "@/lib/enhance/formats";
@@ -30,6 +31,9 @@ export interface EnhanceView {
      *  regaining the "whichever fits" latitude. */
     format?: FormatId;
     length?: LengthId;
+    /** The depth chosen for this run, for the result's own caption. Absent =
+     *  Auto. Display only: a refine reads the live dial. */
+    thinkingLevel?: ThinkingLadderLevel;
   };
   result: EnhanceResult;
   /** True once a refinement pass replaced the result — the diff's input
@@ -115,6 +119,8 @@ function isPersistableView(v: unknown): v is EnhanceView {
     (s.length === undefined ||
       (typeof s.length === "string" &&
         (LENGTHS as readonly string[]).includes(s.length))) &&
+    // Display-only: an unknown level renders as nothing.
+    (s.thinkingLevel === undefined || typeof s.thinkingLevel === "string") &&
     typeof r.output === "string" &&
     typeof r.rationale === "string" &&
     (r.diff === null || Array.isArray(r.diff)) &&

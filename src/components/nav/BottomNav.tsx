@@ -164,7 +164,7 @@ export function BottomNav() {
         // data-chrome-bar — see ScreenHeader. `pb-safe` makes this bar
         // 4rem + env(safe-area-inset-bottom) tall, ~98px on a notched phone
         // against the 64px the token alone suggests.
-        "glass-nav fixed inset-x-0 bottom-0 z-50 pb-safe",
+        "bar-ground fixed inset-x-0 bottom-0 z-50 pb-safe",
         "transition-transform duration-200",
         keyboardVisible ? "pointer-events-none translate-y-full" : "translate-y-0",
       ].join(" ")}

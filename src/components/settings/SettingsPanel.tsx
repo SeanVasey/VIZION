@@ -218,15 +218,15 @@ export function SettingsPanel({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {/* Identity header */}
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex items-center gap-4">
         <button
           ref={avatarButton}
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={avatarBusy}
-          className="glass relative h-24 w-24 overflow-hidden rounded-full disabled:opacity-60"
+          className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--fill-quiet)] disabled:opacity-60"
           aria-label="Change avatar"
         >
           {profile.avatar_url && !avatarError ? (
@@ -234,7 +234,7 @@ export function SettingsPanel({
               src={profile.avatar_url}
               alt=""
               fill
-              sizes="96px"
+              sizes="80px"
               className="object-cover"
               unoptimized
               onError={() => setAvatarError(true)}
@@ -256,8 +256,8 @@ export function SettingsPanel({
             e.target.value = "";
           }}
         />
-        <div className="flex flex-col items-center gap-1">
-          <p className="font-display text-2xl tracking-wide text-text">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="font-display break-words text-3xl leading-none tracking-wide text-text">
             {profile.full_name || profile.display_name || "Your name"}
           </p>
           <p className="font-body text-sm text-silver">
@@ -279,7 +279,7 @@ export function SettingsPanel({
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full name"
             autoComplete="name"
-            className="font-body w-full rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:outline-none"
+            className="field font-body w-full px-4 py-2 text-base text-text placeholder:text-muted focus:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -297,8 +297,8 @@ export function SettingsPanel({
             spellCheck={false}
             aria-invalid={showDisplayNameError}
             aria-describedby="display-name-rule"
-            className={`font-body w-full rounded-lg border bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:outline-none ${
-              showDisplayNameError ? "border-flare" : "border-hair"
+            className={`field font-body w-full px-4 py-2 text-base text-text placeholder:text-muted focus:outline-none ${
+              showDisplayNameError ? "border-flare" : ""
             }`}
           />
           {/* Name the two symbols and keep the glyph in parentheses. Written as
@@ -325,7 +325,7 @@ export function SettingsPanel({
             disabled={
               !identityDirty || !displayNameValid || status.identity?.state === "saving"
             }
-            className="btn-laser ml-auto flex min-h-[44px] items-center justify-center rounded-xl px-5 text-sm"
+            className="btn-laser ml-auto flex min-h-[44px] items-center justify-center px-5 text-sm"
           >
             {status.identity?.state === "saving" ? "Saving…" : "Save changes"}
           </button>
@@ -408,7 +408,7 @@ export function SettingsPanel({
               if (on) changeDefaultModel(null);
             }}
             autoDescription="No default — each session starts on Auto"
-            triggerClassName="glass font-body flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-sm text-text hover-hair transition-colors"
+            triggerClassName="btn-secondary flex min-h-[48px] w-full items-center gap-2 px-4 text-sm"
           />
         </Field>
         <FieldStatus status={status.default_model} />
@@ -481,7 +481,7 @@ export function SettingsPanel({
             type="button"
             onClick={submitEmailChange}
             disabled={newEmail.trim() === ""}
-            className="btn-laser flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] w-full items-center justify-center px-4 text-sm"
           >
             Send confirmation
           </button>
@@ -502,7 +502,7 @@ export function SettingsPanel({
             onChange={(e) => setNewEmail(e.target.value)}
             placeholder="new@address.com"
             autoComplete="email"
-            className="font-body w-full rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:outline-none"
+            className="field font-body w-full px-4 py-2 text-base text-text placeholder:text-muted focus:outline-none"
           />
         </div>
       </Sheet>
@@ -570,7 +570,7 @@ function ChangePassword({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="glass min-h-[44px] rounded-xl px-5 text-sm text-text"
+          className="btn-secondary min-h-[44px] px-5 text-sm"
         >
           Change password
         </button>
@@ -592,7 +592,7 @@ function ChangePassword({
         required
         minLength={MIN_PASSWORD_LENGTH}
         placeholder="New password"
-        className="font-body w-full rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:outline-none"
+        className="field font-body w-full px-4 py-2 text-base text-text placeholder:text-muted focus:outline-none"
       />
       <label htmlFor="change-password-confirm" className="sr-only">
         Confirm password
@@ -605,7 +605,7 @@ function ChangePassword({
         required
         minLength={MIN_PASSWORD_LENGTH}
         placeholder="Confirm password"
-        className="font-body w-full rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:outline-none"
+        className="field font-body w-full px-4 py-2 text-base text-text placeholder:text-muted focus:outline-none"
       />
       {/* State the rule up front. Discovering it by rejection is the worst way
           to learn a password policy, and `minLength` alone says nothing about
@@ -615,14 +615,14 @@ function ChangePassword({
         <button
           type="submit"
           disabled={status?.state === "saving"}
-          className="btn-laser min-h-[44px] flex-1 rounded-xl px-5 text-sm"
+          className="btn-laser min-h-[44px] flex-1 px-5 text-sm"
         >
           {status?.state === "saving" ? "Saving…" : "Update"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="glass min-h-[44px] rounded-xl px-5 text-sm text-silver"
+          className="btn-secondary min-h-[44px] px-5 text-sm"
         >
           Cancel
         </button>

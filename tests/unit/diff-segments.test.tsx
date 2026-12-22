@@ -30,7 +30,7 @@ describe("removed text reads as removal, everywhere it is shown", () => {
   it("styles removals in a two-sided comparison", () => {
     const { container } = render(<ComparisonSegments segments={SEGMENTS} />);
     expect(container.querySelector(".text-flare")?.textContent).toBe("quick ");
-    expect(container.querySelector(".text-accent")?.textContent).toBe("concise ");
+    expect(container.querySelector(".mark-added")?.textContent).toBe("concise ");
   });
 });
 
@@ -45,7 +45,7 @@ describe("ComparisonSegments reconstructs both sides losslessly", () => {
       <ComparisonSegments segments={[{ op: "equal", text: "plain" }]} />,
     );
     expect(container.querySelector(".text-flare")).toBeNull();
-    expect(container.querySelector(".text-accent")).toBeNull();
+    expect(container.querySelector(".mark-added")).toBeNull();
   });
 });
 

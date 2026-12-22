@@ -17,44 +17,39 @@ export default function EnhanceLoading() {
   return (
     <>
       <ScreenHeader brand />
-      {/* Same order and heights as EnhanceComposer, so nothing jumps when the
-          real one paints (audit VAR-09: this had drifted once before). */}
-      <div
-        className="mx-auto flex max-w-screen-sm flex-col gap-3 px-4 py-3"
-        role="status"
-        aria-live="polite"
-      >
+      {/* The composer's own geometry, so nothing jumps when the real one paints
+          (audit VAR-09: this had drifted once before). The name is a blank of
+          the right height rather than a guess at which mode is stored. */}
+      <div className="stage flex flex-col" role="status" aria-live="polite">
         <span className="sr-only">Loading the composer…</span>
-        {/* Prompt card: the field, then the ways in. */}
-        <div className="glass-solid flex flex-col rounded-2xl">
-          <div className="min-h-[120px] px-4 py-4">
-            <Skeleton className="h-4 w-3/5 rounded" />
-          </div>
-          <div className="flex gap-2 px-3 pb-3 pt-1">
-            <Skeleton className="h-11 w-28 rounded-full" />
-            <Skeleton className="h-11 w-24 rounded-full" />
+        <div className="laser-panel laser-drop" aria-hidden="true">
+          <div className="mx-auto max-w-screen-sm px-5 pb-2 pt-2.5">
+            <p className="display-xl invisible">M</p>
+            <p className="font-body invisible mt-1.5 text-[0.9375rem] leading-snug min-[390px]:text-base">
+              M
+            </p>
+            <div className="mt-2.5 flex justify-between">
+              {MODES.map((m) => (
+                <span
+                  key={m.id}
+                  className="h-11 w-11 rounded-full bg-[color-mix(in_srgb,currentColor_9%,transparent)] min-[360px]:h-12 min-[360px]:w-12"
+                />
+              ))}
+            </div>
+            <div className="mt-1 h-[46px]" />
           </div>
         </div>
-        {/* Mode rig plus its helper line. Geometry matches the real ModeRig
-            (DSN-008): gap-0 and the live mode count. */}
-        <div className="flex flex-col gap-2">
-          <div
-            style={{ gridTemplateColumns: `repeat(${MODES.length}, minmax(0, 1fr))` }}
-            className="glass grid gap-0 rounded-2xl p-1"
-          >
-            {MODES.map((m) => (
-              <Skeleton key={m.id} className="min-h-[56px] rounded-xl" />
-            ))}
+        <div
+          className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col"
+          aria-hidden="true"
+        >
+          <div className="flex-1 px-5 pt-5">
+            <Skeleton className="h-5 w-3/5 rounded" />
           </div>
-          <Skeleton className="mx-auto h-4 w-3/5 rounded" />
+          <div className="px-3.5 pb-1 pt-1">
+            <Skeleton className="h-14 rounded-full" />
+          </div>
         </div>
-        {/* Model and thinking. */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <Skeleton className="h-11 rounded-full" />
-          <Skeleton className="h-11 w-36 rounded-full" />
-        </div>
-        {/* ENHANCE. */}
-        <Skeleton className="my-2 h-[52px] rounded-full" />
       </div>
     </>
   );

@@ -452,18 +452,16 @@ test.describe("VIZION shell + auth gate", () => {
     await expect(page.getByRole("link", { name: "Skip to content" })).toBeAttached();
   });
 
-  test("a keyboard-focused glass control still shows the focus ring", async ({
-    page,
-  }) => {
+  test("a keyboard-focused field still shows the focus ring", async ({ page }) => {
     // WCAG 2.4.7, pinned in a real browser because the failure mode is a
     // cascade-LAYER win rather than a specificity one: a components-layer
-    // `box-shadow` on `.glass` silently replaced the base-layer
+    // `box-shadow` on the field once silently replaced the base-layer
     // :focus-visible ring, and these inputs also carry `focus:outline-none`,
     // so a keyboard user got no focus indicator at all. Only a real engine
     // resolves layers, so this cannot be a unit test.
     await page.goto("/sign-in");
     const email = page.locator("input#email");
-    await expect(email).toHaveClass(/\bglass\b/); // the fix is about .glass
+    await expect(email).toHaveClass(/\bfield\b/);
     await email.focus();
 
     const ring = await email.evaluate((el) => ({
@@ -475,84 +473,6 @@ test.describe("VIZION shell + auth gate", () => {
     const layers = ring.boxShadow.split(/,(?![^(]*\))/);
     expect(layers.some((l) => !l.includes("inset"))).toBe(true);
     expect(ring.boxShadow).not.toBe("none");
-  });
-
-  test("the floating action button is a frosted lens, and keeps its ring", async ({
-    page,
-  }) => {
-    // The FAB is behind auth, so this pins the STYLESHEET contract the same
-    // way the nav test below does — and for the same reason: every claim here
-    // is a cascade-layer or paint-order outcome that no unit test can answer.
-    //
-    // Three of them, all previously wrong or absent on this button:
-    //   1. the Laser fill is TRANSLUCENT and lives on the ::before, because a
-    //      backdrop-filter on the fixed button itself detaches it from the
-    //      viewport edge in WebKit;
-    //   2. the blur is on that pseudo and NOT on the button;
-    //   3. focusing it still produces a ring. It used to carry the depth
-    //      shadow as a `shadow-[…]` utility, and a utility-layer box-shadow
-    //      beats the base-layer `:focus-visible` rule at equal specificity —
-    //      so a keyboard user got no indicator at all.
-    await page.goto("/sign-in");
-    await page.evaluate(() => {
-      document.body.insertAdjacentHTML(
-        "beforeend",
-        `<a id="probe-before" href="#">a</a>
-         <button id="probe-fab" class="pressable btn-laser fab-glass rounded-full">+</button>`,
-      );
-    });
-
-    const surface = await page.evaluate(() => {
-      const el = document.querySelector("#probe-fab")!;
-      const own = getComputedStyle(el);
-      const lens = getComputedStyle(el, "::before");
-      // color-mix serializes as `rgba(r, g, b, a)` in some engines and
-      // `color(srgb r g b / a)` in others; both omit alpha entirely when it
-      // is 1, which is the case this has to be able to fail on.
-      const alpha = (v: string) =>
-        Number(
-          /\/\s*([\d.]+)\s*\)/.exec(v)?.[1] ?? /,\s*([\d.]+)\s*\)$/.exec(v)?.[1] ?? 1,
-        );
-      // WebKit only answers to the prefixed name, and it is not on the
-      // CSSStyleDeclaration type either — read both by property name.
-      const backdrop = (s: CSSStyleDeclaration) =>
-        s.backdropFilter || s.getPropertyValue("-webkit-backdrop-filter");
-      return {
-        ownBackdrop: backdrop(own),
-        ownBackgroundAlpha: alpha(own.backgroundColor),
-        lensBackdrop: backdrop(lens),
-        lensAlpha: alpha(lens.backgroundColor),
-        restLayers: own.boxShadow.split(/,(?![^(]*\))/).length,
-      };
-    });
-
-    // Blur on the pseudo, never on the fixed button.
-    expect(surface.lensBackdrop).toContain("blur");
-    expect(surface.ownBackdrop === "none" || surface.ownBackdrop === "").toBe(true);
-    // The tint moved to the pseudo with it — a tint left on the button would
-    // be inside the pseudo's own backdrop and get blurred instead of layered.
-    expect(surface.ownBackgroundAlpha).toBe(0);
-    // Frosted, not solid, and not so thin the accent stops carrying.
-    expect(surface.lensAlpha).toBeGreaterThanOrEqual(0.7);
-    expect(surface.lensAlpha).toBeLessThan(1);
-
-    // Arrive by keyboard: buttons only match :focus-visible after a keyboard
-    // interaction, so a bare .focus() would prove nothing.
-    await page.locator("#probe-before").focus();
-    await page.keyboard.press("Tab");
-    const focused = await page.evaluate(() => {
-      const el = document.querySelector("#probe-fab")!;
-      return {
-        isFocusVisible: el.matches(":focus-visible"),
-        boxShadow: getComputedStyle(el).boxShadow,
-      };
-    });
-    expect(focused.isFocusVisible).toBe(true);
-    // The ring is COMPOSED in front of the resting shadow rather than
-    // replacing it, so focusing adds layers instead of swapping them.
-    expect(focused.boxShadow.split(/,(?![^(]*\))/).length).toBeGreaterThan(
-      surface.restLayers,
-    );
   });
 
   test("the nav's press affordance is instant down and eased up", async ({ page }) => {
@@ -618,38 +538,6 @@ test.describe("VIZION shell + auth gate", () => {
         () => getComputedStyle(document.documentElement).scrollBehavior,
       ),
     ).toBe("smooth");
-  });
-
-  test("glass keeps its appearance while the page is moving", async ({ page }) => {
-    // The scroll gate must not touch `.glass`. Two stand-down generations
-    // were falsified on device (2026-08): any two-state rendering of a panel
-    // reads as a shift. Panels are flat and opaque now (ADR-0019), so at rest
-    // there is no blur to drop, and only a real engine can prove the cascade
-    // leaves the fill alone mid-scroll. (The FAB keeps its own gate;
-    // unit-tested.)
-    await page.goto("/sign-in");
-    const email = page.locator("input#email");
-    await expect(email).toHaveClass(/\bglass\b/);
-
-    const atRest = await email.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { blur: s.backdropFilter, fill: s.backgroundColor };
-    });
-    expect(atRest.blur).toBe("none");
-
-    // Drive the real listener rather than stamping the attribute by hand.
-    await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
-    await expect(page.locator("html")).toHaveAttribute("data-scrolling", "");
-    expect(
-      await email.evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { blur: s.backdropFilter, fill: s.backgroundColor };
-      }),
-    ).toEqual(atRest);
-
-    // ...and the attribute still clears once the page settles (the FAB's gate
-    // depends on the stamp lifecycle staying alive).
-    await expect(page.locator("html")).not.toHaveAttribute("data-scrolling", "");
   });
 
   test("the service worker is served with a no-store cache policy", async ({

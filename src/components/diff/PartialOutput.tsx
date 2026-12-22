@@ -19,17 +19,16 @@ export function PartialOutput({
   const { copied, copy } = useCopy();
 
   return (
-    <div className="glass rounded-2xl p-4">
-      <p className="font-body mb-2 text-xs uppercase tracking-wider text-silver">
-        Partial output
+    <div className="flex flex-col gap-2">
+      <p className="font-body text-base font-medium text-text">Partial output</p>
+      <p className="font-body whitespace-pre-wrap break-words text-base text-chalk">
+        {text}
       </p>
-      {/* OUTPUT REGION: streamed result text renders in mono (JetBrains). */}
-      <p className="mono whitespace-pre-wrap break-words text-sm text-chalk">{text}</p>
-      <div className={`mt-3 grid gap-2 ${onUse ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`mt-1 grid gap-2 ${onUse ? "grid-cols-2" : "grid-cols-1"}`}>
         <button
           type="button"
           onClick={() => void copy(text)}
-          className="btn-secondary flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
+          className="btn-quiet flex min-h-[48px] items-center justify-center whitespace-nowrap px-2 text-[0.9375rem]"
         >
           {copied ? (
             <span className="inline-flex items-center gap-1">
@@ -44,7 +43,7 @@ export function PartialOutput({
           <button
             type="button"
             onClick={() => onUse(text)}
-            className="btn-secondary flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
+            className="btn-quiet flex min-h-[48px] items-center justify-center whitespace-nowrap px-2 text-[0.9375rem]"
           >
             Use as draft
           </button>

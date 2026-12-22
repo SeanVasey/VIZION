@@ -32,9 +32,9 @@ _Clarify · Polish · Expand · Condense · Reformat · Adapt — the same idea,
 
 <br /><br />
 
-<img src="./docs/shot-enhance.png" alt="VIZION composer — the six-mode rail, target-model and thinking-depth selectors, and the prompt field" width="264" />
+<img src="./docs/shot-enhance.png" alt="VIZION composer — a green panel with the chosen mode in large type, the six modes, model and thinking depth, above the prompt field" width="264" />
 &nbsp;&nbsp;
-<img src="./docs/shot-library.png" alt="VIZION library — saved prompts with per-model badges, version counts, tags, and the activity feed" width="264" />
+<img src="./docs/shot-library.png" alt="VIZION library — a green title panel above search, filters, and saved prompts with their model, version count and tags" width="264" />
 
 </div>
 

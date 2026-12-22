@@ -31,6 +31,8 @@ import { useCopy } from "@/components/ui/use-copy";
 import { CheckMark } from "@/components/ui/glyphs";
 import { InputSegments, OutputSegments, REMOVED_CLASS } from "@/components/diff/segments";
 import { CompareSheet } from "@/components/diff/CompareSheet";
+import { resultTextClass } from "@/components/diff/result-text";
+import { Sheet } from "@/components/ui/Sheet";
 
 /** Result-meta copy for Auto's routing reason. Keyed by the wire value; an
  *  unknown value (older/newer server) looks up to undefined and renders as
@@ -42,10 +44,10 @@ const AUTO_REASON_LABEL: Record<string, string> = {
   "media-context": "visual context",
 };
 
-/** The original always starts collapsed (2026-07 product review): the improved
- *  prompt is the primary object, and on a phone even a short original pushes
- *  the rationale and actions down a screen. One tap reveals it. */
-const ORIGINAL_STARTS_OPEN = false;
+/** Past this share of new text, marking the additions marks nearly everything
+ *  and the highlighter stops pointing at anything. The result then reads plain
+ *  and says so; Compare still shows every change. */
+const MOSTLY_NEW = 0.85;
 
 const REFINE_CHIPS: { kind: RefineKind; label: string }[] = [
   { kind: "shorter", label: "Make shorter" },
@@ -53,11 +55,19 @@ const REFINE_CHIPS: { kind: RefineKind; label: string }[] = [
   { kind: "tone", label: "Keep my tone" },
 ];
 
+/** A quiet button on the bottom bar. */
+const BAR_BUTTON =
+  "btn-quiet flex h-14 min-w-0 items-center justify-center whitespace-nowrap px-1 text-[0.9375rem]";
+/** A row in the Refine and More sheets. */
+const SHEET_ROW =
+  "font-body flex min-h-[52px] w-full items-center text-left text-base font-medium text-text disabled:opacity-60";
+
 /**
- * The enhance result view (product-spec §1.1, §4.1), mobile-first: Enhanced
- * leads, Copy + Use are the primary actions, the original collapses for long
- * prompts, the full diff read lives in the Compare sheet, and Polish offers
- * per-change accept/reject. `onUse`/`onRefine` are wired by the composer.
+ * The result (ADR-0021): the text, at reading size, on the bare page, with what
+ * changed marked on it. Original and Enhanced are two sides of one switch. The
+ * four things people do next sit on the bottom bar, and everything rarer is one
+ * tap behind More. What the model had to say about the rewrite follows the text
+ * for whoever scrolls.
  */
 function TransformationDiffImpl({
   input,
@@ -69,6 +79,8 @@ function TransformationDiffImpl({
   onUse,
   onRefine,
   onAnswer,
+  onEdit,
+  onNew,
   initialRejected,
   onRejectedChange,
 }: {
@@ -85,6 +97,10 @@ function TransformationDiffImpl({
   /** Clarify's answered re-run. Absent = the questions card isn't offered
    *  (the library's re-enhance has no follow-up loop). */
   onAnswer?: (questions: string[], answers: string[]) => void;
+  /** Back to the composer with the prompt as it was sent. */
+  onEdit?: () => void;
+  /** Clear the draft and this result, undoably. */
+  onNew?: () => void;
   /** Seed for the Polish revert set, read ONCE on mount. The composer passes
    *  the persisted decisions back in after a navigation remount — without
    *  this, the restored result would quietly forget which edits the user had
@@ -111,23 +127,8 @@ function TransformationDiffImpl({
   const [saving, startSave] = useTransition();
   const [compareOpen, setCompareOpen] = useState(false);
 
-  // Sticky-actions gate: once the real Copy/Use row has scrolled out of view,
-  // a compact copy of it rides the bottom of the viewport so the two primary
-  // actions never require scrolling back up a long result (P0).
-  const primaryActionsRef = useRef<HTMLDivElement | null>(null);
-  const [primaryOffscreen, setPrimaryOffscreen] = useState(false);
-  useEffect(() => {
-    const row = primaryActionsRef.current;
-    // IntersectionObserver is absent in jsdom; without it the sticky bar
-    // simply never arms, which is the correct degradation.
-    if (!row || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setPrimaryOffscreen(!entry?.isIntersecting),
-      { threshold: 0 },
-    );
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, []);
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // Per-change decisions (Polish only): hunk ids the user reverted. Seeded
   // from the persisted view on mount; every change is reported back through
@@ -202,7 +203,7 @@ function TransformationDiffImpl({
         .join(""),
     [result],
   );
-  const [showOriginal, setShowOriginal] = useState(ORIGINAL_STARTS_OPEN);
+  const [showOriginal, setShowOriginal] = useState(false);
 
   // A new result (fresh run or refine) resets every per-result decision.
   // NOT on mount: mount is not a new result, and clearing there would
@@ -229,12 +230,29 @@ function TransformationDiffImpl({
     setDuplicate(null);
     // `copied` self-clears on its own timer inside useCopy.
     setCompareOpen(false);
-    setShowOriginal(ORIGINAL_STARTS_OPEN);
+    setRefineOpen(false);
+    setMoreOpen(false);
+    setShowOriginal(false);
   }, [result]);
 
   const changes = result.diff ? countChangedSections(result.diff) : null;
   const keptCount = hunks.length - rejected.size;
-  const originalLabel = refined ? "previous result" : "original";
+  // Share of the output that is new. See MOSTLY_NEW.
+  const mostlyNew = useMemo(() => {
+    if (!result.diff || reviewable) return false;
+    const added = result.diff
+      .filter((seg) => seg.op === "added")
+      .reduce((n, seg) => n + seg.text.length, 0);
+    return added > result.output.length * MOSTLY_NEW;
+  }, [result, reviewable]);
+  const caption =
+    reviewable && rejected.size > 0
+      ? `${keptCount}/${hunks.length} changes kept`
+      : changes === null
+        ? "Too long to mark the changes."
+        : mostlyNew
+          ? "Mostly rewritten, so changes aren't marked. Compare shows them all."
+          : `${changes} changed section${changes === 1 ? "" : "s"}`;
   const originalWords =
     diffInput.trim() === "" ? 0 : diffInput.trim().split(/\s+/).length;
 
@@ -336,551 +354,528 @@ function TransformationDiffImpl({
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Enhance result">
-      {/* 1 · Enhanced — the primary object, first. */}
-      <div className="glass result-shimmer rounded-2xl p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="font-body text-xs uppercase tracking-wider text-silver">
-            Enhanced
-          </p>
-          <div className="flex items-center gap-2.5">
-            <p className="font-body text-xs text-accent">
-              {reviewable && rejected.size > 0
-                ? `${keptCount}/${hunks.length} changes kept`
-                : changes === null
-                  ? "too long to diff — showing plain text"
-                  : `${changes} changed section${changes === 1 ? "" : "s"}`}
-            </p>
-            {/* Quick copy — a 44px tap target that doesn't inflate the header row. */}
-            <PressableButton
-              onClick={copyOutput}
-              aria-label={copied ? "Copied" : "Copy enhanced prompt"}
-              className="-my-2 -mr-1.5 flex h-11 w-11 items-center justify-center rounded-full text-silver hover:text-chalk focus-visible:text-chalk"
-            >
-              {copied ? (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 text-accent"
-                >
-                  <path
-                    d="M20 6L9 17l-5-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              ) : (
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
-                  <rect
-                    x="9"
-                    y="9"
-                    width="12"
-                    height="12"
-                    rx="2.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                  />
-                  <path
-                    d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
-            </PressableButton>
-          </div>
-        </div>
-        {/* OUTPUT REGION: result text + diff tokens render in mono (JetBrains). */}
-        <p className="mono whitespace-pre-wrap break-words text-sm text-chalk">
-          {result.diff ? (
-            <OutputSegments segments={result.diff} hunkOf={hunkOf} rejected={rejected} />
-          ) : (
-            effectiveOutput
-          )}
-        </p>
-      </div>
-
-      {/* 2 · Primary actions — Copy + Use, directly under the result. */}
-      <div
-        ref={primaryActionsRef}
-        className={`grid gap-2 ${onUse ? "grid-cols-2" : "grid-cols-1"}`}
-      >
-        <button
-          type="button"
-          onClick={copyOutput}
-          className="btn-laser flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
+    <section className="flex flex-1 flex-col" aria-label="Enhance result">
+      <div className="flex items-center gap-2 px-3.5 pt-3.5">
+        <div
+          role="group"
+          aria-label="Show"
+          className="grid h-11 flex-1 grid-cols-2 rounded-full bg-[var(--fill-quiet)] p-1"
         >
-          {copied ? (
-            <span className="inline-flex items-center gap-1">
-              Copied
-              <CheckMark />
-            </span>
-          ) : (
-            "Copy"
-          )}
-        </button>
-        {onUse && (
+          {[
+            { on: showOriginal, label: refined ? "Previous" : "Original", to: true },
+            { on: !showOriginal, label: "Enhanced", to: false },
+          ].map((side) => (
+            <button
+              key={side.label}
+              type="button"
+              aria-pressed={side.on}
+              onClick={() => setShowOriginal(side.to)}
+              className={`tap-44 font-body rounded-full text-[0.9375rem] font-medium transition-colors ${
+                side.on ? "bg-chalk text-bg" : "text-silver"
+              }`}
+            >
+              {side.label}
+            </button>
+          ))}
+        </div>
+        {onNew && (
           <button
             type="button"
-            onClick={() => onUse(effectiveOutput)}
-            className="btn-secondary flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
+            onClick={onNew}
+            aria-label="New prompt"
+            title="New prompt"
+            className="btn-quiet flex h-11 w-11 shrink-0 items-center justify-center"
           >
-            Use as draft
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-6 w-6">
+              <path
+                d="M12 5v14M5 12h14"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         )}
       </div>
 
-      {/* 3 · Refinement chips — follow-up passes seeded from this output. */}
-      {onRefine && (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {REFINE_CHIPS.map((chip) => (
-            <button
-              key={chip.kind}
-              type="button"
-              disabled={refinePending}
-              onClick={() => onRefine(chip.kind, effectiveOutput)}
-              className="tap-44 glass font-body rounded-full px-3.5 py-1.5 text-xs text-text hover-hair transition-colors disabled:opacity-50"
+      <div className="flex flex-col gap-7 px-5 pb-6 pt-4">
+        {showOriginal ? (
+          <div>
+            {/* Removed text is struck; equal + removed gives back exactly what
+                was sent. */}
+            <p
+              data-result-side="original"
+              className={`${resultTextClass(false)} text-chalk`}
             >
-              {chip.label}
-            </button>
-          ))}
-          {refinePending && (
-            <span className="font-body text-xs text-silver" role="status">
-              Refining…
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* 4 · Per-change review — Polish only: accept/reject each edit. */}
-      {reviewable && (
-        <section
-          aria-label="Review changes"
-          className="rounded-2xl border border-hair p-4"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="font-body text-xs uppercase tracking-wider text-silver">
-              Review changes ({hunks.length})
+              {result.diff ? <InputSegments segments={result.diff} /> : input}
             </p>
-            <div className="flex items-center gap-3">
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <p className="font-body text-sm text-silver">
+                {originalWords} word{originalWords === 1 ? "" : "s"}
+              </p>
+              {onEdit && !refined && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="btn-quiet min-h-[44px] px-5 text-[0.9375rem]"
+                >
+                  Edit prompt
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p
+              data-result-side="enhanced"
+              className={`${resultTextClass(mode === "reformat")} text-chalk`}
+            >
+              {result.diff ? (
+                <OutputSegments
+                  segments={result.diff}
+                  hunkOf={hunkOf}
+                  rejected={rejected}
+                  plain={mostlyNew}
+                />
+              ) : (
+                effectiveOutput
+              )}
+            </p>
+            <p className="font-body mt-3 text-sm text-silver">{caption}</p>
+          </div>
+        )}
+
+        {/* Per-change review — Polish only: accept/reject each edit. */}
+        {reviewable && (
+          <section aria-label="Review changes" className="flex flex-col">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="font-body text-base font-medium text-text">
+                Review changes ({hunks.length})
+              </p>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => updateRejected(new Set())}
+                  disabled={rejected.size === 0}
+                  className="tap-44 font-body text-sm font-medium text-silver transition-colors hover:text-chalk disabled:opacity-50"
+                >
+                  Keep all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateRejected(new Set(hunks.map((h) => h.index)))}
+                  disabled={rejected.size === hunks.length}
+                  className="tap-44 font-body text-sm font-medium text-silver transition-colors hover:text-chalk disabled:opacity-50"
+                >
+                  Revert all
+                </button>
+              </div>
+            </div>
+            <ul className="flex flex-col divide-y divide-hair">
+              {hunks.map((h) => {
+                const isRejected = rejected.has(h.index);
+                return (
+                  <li
+                    key={h.index}
+                    className="flex items-center justify-between gap-3 py-2"
+                  >
+                    <p className="font-body min-w-0 break-words text-base text-chalk">
+                      <span className={REMOVED_CLASS}>
+                        {h.removed.trim() === "" ? "∅" : h.removed}
+                      </span>
+                      <span aria-hidden="true" className="font-body px-1.5 text-silver">
+                        →
+                      </span>
+                      {/* The rejected dim lands HERE, on the one span it is about
+                          — the edit that will not apply — instead of on the <li>.
+                          Row-wide it multiplied into every child: the struck
+                          original fell to 1.85:1 (0.6 × the removed span's own
+                          0.7), and the live Keep/Revert button was dimmed like a
+                          disabled control while still being the row's only
+                          action. --chalk survives 60% at 5.91:1 dark / 4.95:1
+                          light, which --flare and --silver do not. */}
+                      <span className={isRejected ? "opacity-60" : "text-accent"}>
+                        {h.added.trim() === "" ? "∅" : h.added}
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      aria-pressed={!isRejected}
+                      onClick={() => {
+                        // Direct compute (not the functional-update form):
+                        // updateRejected must see the concrete next set to
+                        // report it, and one click is one event — there is no
+                        // batching window for `rejected` to be stale in.
+                        const next = new Set(rejected);
+                        if (next.has(h.index)) next.delete(h.index);
+                        else next.add(h.index);
+                        updateRejected(next);
+                      }}
+                      className="btn-quiet min-h-[44px] shrink-0 px-4 text-sm"
+                    >
+                      {isRejected ? "Keep" : "Revert"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {/* Clarify's questions. The enhancement above is already the
+            model's best effort — these are what it would ask to do better, not
+            a blocker. Answering re-runs the ORIGINAL request with the answers
+            attached, which is a second billed run, so the card says so rather
+            than letting the button imply it's free.
+
+            Deliberately no role="status": the result view already has exactly
+            one and result-view.test.tsx queries it singular. */}
+        {onAnswer && result.questions && result.questions.length > 0 && (
+          <div className="flex flex-col">
+            <p className="font-body mb-1 text-base font-medium text-text">
+              Questions that would sharpen this
+            </p>
+            <ul className="flex flex-col gap-4 pt-1">
+              {result.questions.map((q, i) => (
+                <li key={i} className="flex flex-col gap-1">
+                  <label
+                    htmlFor={`clarify-answer-${i}`}
+                    className="font-body text-base text-silver"
+                  >
+                    {q}
+                  </label>
+                  <input
+                    id={`clarify-answer-${i}`}
+                    type="text"
+                    value={answers[i] ?? ""}
+                    onChange={(e) =>
+                      setAnswers((prev) => {
+                        const next = [...prev];
+                        next[i] = e.target.value;
+                        return next;
+                      })
+                    }
+                    placeholder="Your answer (optional)"
+                    className="font-body min-h-[48px] w-full rounded-2xl bg-[var(--fill-quiet)] px-4 text-base text-text placeholder:text-muted focus:outline-none"
+                  />
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              disabled={refinePending || answeredCount === 0}
+              onClick={() => onAnswer(result.questions!, answers)}
+              className="btn-quiet mt-4 flex min-h-[48px] w-full items-center justify-center px-4 text-[0.9375rem]"
+            >
+              {refinePending ? "Re-running…" : "Answer & re-run"}
+            </button>
+            <p className="font-body mt-2 text-xs text-silver">
+              {answeredCount === 0
+                ? "Answer at least one question to re-run."
+                : "Re-runs the original prompt with your answers — a second billed run."}
+            </p>
+          </div>
+        )}
+
+        {/* Plain-language rationale — only when the model gave one. A
+            salvaged run (recovered from a malformed envelope tail) says so
+            honestly instead of rendering an empty card. */}
+        <div className="flex flex-col">
+          {result.rationale.trim() !== "" ? (
+            <>
+              <p className="font-body mb-1 text-base font-medium text-text">
+                What changed
+              </p>
+              <p className="font-body break-words text-base text-silver">
+                {result.rationale}
+              </p>
+            </>
+          ) : result.salvaged ? (
+            <p className="font-body text-base text-silver" role="status">
+              The model&apos;s explanation was cut off — the prompt above is complete.
+            </p>
+          ) : null}
+          {/* A truncated run is NOT a salvaged one and must not borrow its
+              wording: salvage promises a complete prompt, truncation cannot.
+              Shown independently of the rationale branch above, because a
+              truncated run can still carry a rationale. */}
+          {result.truncated && (
+            <p className="font-body mt-1 text-sm text-amber-ink" role="status">
+              The model hit its output limit — the prompt above is incomplete. It&apos;s
+              kept because you were charged for it. Try a lower thinking level or a
+              shorter input to get a full one.
+            </p>
+          )}
+          <p className="font-body mt-3 flex items-center gap-1.5 text-sm tabular-nums text-silver">
+            <DeveloperIcon
+              developer={TARGET_DEVELOPER[effectiveTarget]}
+              className="h-4 w-4 shrink-0"
+            />
+            {/* ONE text span beside the icon: a flex parent blockifies each
+                child, so a second span here becomes its own column and the line
+                wraps as two side-by-side stacks with interleaved reading order.
+                All text lives in this single flex item and wraps as normal
+                inline flow (the FolderMark inline-icon idiom). */}
+            <span className="min-w-0">
+              {/* Routing provenance: an auto-routed run says which model it
+                  chose — and, when the server explains itself, why — because
+                  "Auto" alone tells the user nothing about what they just paid
+                  for. */}
+              {result.resolvedTarget && (
+                <>
+                  Auto → {TARGET_LABEL[result.resolvedTarget]}
+                  {result.resolvedReason && AUTO_REASON_LABEL[result.resolvedReason]
+                    ? ` (${AUTO_REASON_LABEL[result.resolvedReason]})`
+                    : ""}{" "}
+                  ·{" "}
+                </>
+              )}
+              {result.modelUsed}
+              {/* Depth provenance, the dial's half of the same sentence: an
+                  Auto dial says which level it resolved to. Looked up, so a
+                  level this build has never heard of renders as nothing. */}
+              {autoThinkingLabel ? ` · ${autoThinkingLabel} thinking (auto)` : ""} ·{" "}
+              {result.tokenIn}→{result.tokenOut} tok · {result.usageEstimated ? "≈" : ""}$
+              {result.costUsd.toFixed(4)}
+            </span>
+          </p>
+        </div>
+
+        {/* Assumptions — separated from the rationale (audit A4). */}
+        {result.assumptions && result.assumptions.length > 0 && (
+          <div className="flex flex-col">
+            <p className="font-body mb-1 text-base font-medium text-text">
+              Assumptions made
+            </p>
+            <ul className="flex flex-col gap-2">
+              {result.assumptions.map((a, i) => (
+                <li key={i} className="font-body break-words text-base text-silver">
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Destination-specific changes — or the honest line for the
+            shape-preserving modes, where the destination affects routing/cost
+            only and nothing in the output is destination-formatted. */}
+        {result.targetNotes ? (
+          <div className="flex flex-col">
+            <p className="font-body mb-1 text-base font-medium text-text">
+              For {TARGET_LABEL[effectiveTarget]}
+            </p>
+            <p className="font-body text-base text-silver">{result.targetNotes}</p>
+          </div>
+        ) : isShapePreserving(mode) ? (
+          <p className="font-body text-sm text-silver">
+            {MODE_LABEL[mode]} keeps your prompt&apos;s shape —{" "}
+            {TARGET_LABEL[effectiveTarget]} ran the rewrite, but no{" "}
+            {TARGET_LABEL[effectiveTarget]}-specific formatting was applied.
+          </p>
+        ) : null}
+      </div>
+
+      {/* The four things people do next, resting on the nav. Whatever a tap here
+          produces (a duplicate, a failed save) is said right above it, where
+          the thumb already is. */}
+      <div
+        data-result-bar=""
+        className="bar-ground sticky z-30 mt-auto px-3.5 pb-1 pt-2"
+        style={{
+          bottom: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px))",
+        }}
+      >
+        {/* Duplicate resolution — this exact content is already saved. */}
+        {duplicate && !savedId && (
+          <div className="pb-3" role="status" aria-label="Duplicate detected">
+            <p className="font-body text-sm text-text">
+              Already in your library as{" "}
+              <span className="text-chalk">&ldquo;{duplicate.title}&rdquo;</span>.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link
+                href={`/library/${duplicate.promptId}`}
+                className="btn-quiet flex min-h-[48px] items-center justify-center px-3 text-[0.9375rem]"
+              >
+                Open
+              </Link>
               <button
                 type="button"
-                onClick={() => updateRejected(new Set())}
-                disabled={rejected.size === 0}
-                className="tap-44 font-body text-xs text-silver transition-colors hover:text-chalk disabled:opacity-50"
+                onClick={saveAsNewVersion}
+                disabled={saving}
+                className="btn-laser pill flex min-h-[48px] items-center justify-center px-3 text-[0.9375rem]"
               >
-                Keep all
-              </button>
-              <button
-                type="button"
-                onClick={() => updateRejected(new Set(hunks.map((h) => h.index)))}
-                disabled={rejected.size === hunks.length}
-                className="tap-44 font-body text-xs text-silver transition-colors hover:text-chalk disabled:opacity-50"
-              >
-                Revert all
+                {saving ? "Saving…" : "Save as new version"}
               </button>
             </div>
           </div>
-          <ul className="flex flex-col divide-y divide-hair">
-            {hunks.map((h) => {
-              const isRejected = rejected.has(h.index);
-              return (
-                <li
-                  key={h.index}
-                  className="flex items-center justify-between gap-3 py-2"
-                >
-                  {/* OUTPUT REGION: the change's before→after in mono. */}
-                  <p className="mono min-w-0 break-words text-xs text-chalk">
-                    <span className={REMOVED_CLASS}>
-                      {h.removed.trim() === "" ? "∅" : h.removed}
-                    </span>
-                    <span aria-hidden="true" className="font-body px-1.5 text-silver">
-                      →
-                    </span>
-                    {/* The rejected dim lands HERE, on the one span it is about
-                        — the edit that will not apply — instead of on the <li>.
-                        Row-wide it multiplied into every child: the struck
-                        original fell to 1.85:1 (0.6 × the removed span's own
-                        0.7), and the live Keep/Revert button was dimmed like a
-                        disabled control while still being the row's only
-                        action. --chalk survives 60% at 5.91:1 dark / 4.95:1
-                        light, which --flare and --silver do not. */}
-                    <span className={isRejected ? "opacity-60" : "text-accent"}>
-                      {h.added.trim() === "" ? "∅" : h.added}
-                    </span>
-                  </p>
-                  <button
-                    type="button"
-                    aria-pressed={!isRejected}
-                    onClick={() => {
-                      // Direct compute (not the functional-update form):
-                      // updateRejected must see the concrete next set to
-                      // report it, and one click is one event — there is no
-                      // batching window for `rejected` to be stale in.
-                      const next = new Set(rejected);
-                      if (next.has(h.index)) next.delete(h.index);
-                      else next.add(h.index);
-                      updateRejected(next);
-                    }}
-                    className="glass font-body min-h-[44px] shrink-0 rounded-xl px-3 text-xs text-text hover-hair transition-colors"
-                  >
-                    {isRejected ? "Keep" : "Revert"}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* 5 · Secondary actions + export. */}
-      <div className="flex flex-col gap-2">
+        )}
+        {saveError && (
+          <p className="font-body pb-2 text-sm text-flare" role="alert">
+            {saveError}
+          </p>
+        )}
+        {refinePending && (
+          <p
+            className="font-body flex items-center gap-2 pb-2 text-sm text-silver"
+            role="status"
+          >
+            <span className="spinner" aria-hidden="true" />
+            Refining…
+          </p>
+        )}
+        {queued && !savedId && (
+          <p className="font-body pb-2 text-sm text-amber-ink">
+            Queued — syncs when online
+          </p>
+        )}
         <div
           className={`grid gap-2 ${
-            // Drop the TRACK with the button, not just the node — otherwise the
-            // row keeps a dead third column and reads ragged against the
-            // full-bleed export strip below it. Same pattern as the Copy/Use
-            // row above, which switches cols on `onUse`.
-            canShare ? "grid-cols-[1.35fr_1fr_1fr]" : "grid-cols-[1.35fr_1fr]"
+            onRefine ? "grid-cols-[1.5fr_1fr_1fr_1fr]" : "grid-cols-[1.5fr_1fr_1fr]"
           }`}
         >
-          {savedId ? (
-            <Link
-              href={`/library/${savedId}`}
-              className="flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl bg-pulse px-2 text-sm text-on-laser"
-            >
-              <span className="inline-flex items-center gap-1">
-                Saved
-                <CheckMark />— open
+          <PressableButton
+            subtle
+            onClick={copyOutput}
+            aria-label={copied ? "Copied" : "Copy"}
+            className="btn-laser pill flex h-14 min-w-0 items-center justify-center"
+          >
+            {copied ? (
+              <CheckMark className="h-7 w-7" />
+            ) : (
+              <span className="font-display pt-0.5 text-xl leading-none tracking-wider">
+                COPY
               </span>
+            )}
+          </PressableButton>
+          {savedId ? (
+            <Link href={`/library/${savedId}`} className={BAR_BUTTON}>
+              <CheckMark className="mr-1 h-[1.1em] w-[1.1em] shrink-0 text-accent" />
+              Saved
+              <span className="sr-only"> — open in library</span>
             </Link>
-          ) : queued ? (
-            <span className="font-body flex min-h-[44px] items-center justify-center rounded-xl bg-amber px-2 text-center text-xs leading-snug text-on-laser">
-              Queued — syncs when online
-            </span>
           ) : (
             <button
               type="button"
               onClick={save}
-              disabled={saving}
-              className="glass flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm text-text hover-hair transition-colors disabled:opacity-60"
+              disabled={saving || queued}
+              aria-label={saving || queued ? undefined : "Save to library"}
+              className={BAR_BUTTON}
             >
-              {saving ? "Saving…" : "Save to library"}
+              {saving ? "Saving…" : queued ? "Queued" : "Save"}
             </button>
           )}
-          {/* Only where the platform actually has a share sheet. Without the
-              gate this silently fell through to a clipboard write — a second
-              button doing exactly what Copy does, one row away, with the
-              "Copied ✓" flash landing on the OTHER button. Same policy the
-              composer's paste pill already applies to its own capability. */}
-          {canShare && (
+          {onRefine && (
             <button
               type="button"
-              onClick={share}
-              className="glass flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm text-text hover-hair transition-colors"
+              onClick={() => setRefineOpen(true)}
+              disabled={refinePending}
+              aria-haspopup="dialog"
+              className={BAR_BUTTON}
             >
-              Share
+              Refine
             </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            className={BAR_BUTTON}
+          >
+            More
+          </button>
+        </div>
+      </div>
+
+      {onRefine && (
+        <Sheet open={refineOpen} onClose={() => setRefineOpen(false)} title="Refine">
+          <p className="font-body pb-2 text-sm text-silver">
+            Runs again on this result, with {TARGET_LABEL[effectiveTarget]}.
+          </p>
+          <ul className="flex flex-col">
+            {REFINE_CHIPS.map((chip) => (
+              <li key={chip.kind}>
+                <button
+                  type="button"
+                  disabled={refinePending}
+                  onClick={() => {
+                    setRefineOpen(false);
+                    onRefine(chip.kind, effectiveOutput);
+                  }}
+                  className={SHEET_ROW}
+                >
+                  {chip.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+        <ul className="flex flex-col">
+          {onUse && (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onUse(effectiveOutput);
+                }}
+                className={SHEET_ROW}
+              >
+                Use as draft
+              </button>
+            </li>
           )}
           {result.diff && (
-            <button
-              type="button"
-              onClick={() => setCompareOpen(true)}
-              className="glass flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm text-text hover-hair transition-colors"
-            >
-              Compare
-            </button>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  setCompareOpen(true);
+                }}
+                className={SHEET_ROW}
+              >
+                Compare
+              </button>
+            </li>
           )}
-        </div>
-
-        {/* Export strip — a micro-label cap plus equal format segments split by
-            hairlines. The focus ring is INSET: the chassis' overflow-hidden
-            (which squares the segment corners) would clip the default outer
-            ring. */}
-        <div className="glass flex items-stretch overflow-hidden rounded-xl">
-          <span className="font-body flex items-center border-r border-hair px-3.5 text-[0.625rem] uppercase tracking-[0.18em] text-silver">
-            Export
-          </span>
+          {/* Only where the platform actually has a share sheet. Without the gate
+              this silently fell through to a clipboard write, a second button
+              doing exactly what Copy does. */}
+          {canShare && (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  void share();
+                }}
+                className={SHEET_ROW}
+              >
+                Share
+              </button>
+            </li>
+          )}
           {(Object.keys(EXPORTERS) as ExportFormat[]).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              onClick={() => download(fmt)}
-              className="font-body min-h-[44px] flex-1 border-r border-hair text-xs uppercase tracking-wide text-silver transition-colors last:border-r-0 hover:text-chalk focus-visible:shadow-[inset_0_0_0_1px_var(--accent-ink)]"
-            >
-              {fmt}
-            </button>
+            <li key={fmt}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  download(fmt);
+                }}
+                className={SHEET_ROW}
+              >
+                Export as {EXPORTERS[fmt].label}
+              </button>
+            </li>
           ))}
-        </div>
-      </div>
-      {/* Duplicate resolution — this exact content is already saved. */}
-      {duplicate && !savedId && (
-        <div
-          className="rounded-2xl border border-hair p-4"
-          role="status"
-          aria-label="Duplicate detected"
-        >
-          <p className="font-body text-sm text-text">
-            Already in your library as{" "}
-            <span className="text-chalk">&ldquo;{duplicate.title}&rdquo;</span>.
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link
-              href={`/library/${duplicate.promptId}`}
-              className="btn-secondary flex min-h-[44px] items-center justify-center rounded-xl px-3 text-sm"
-            >
-              Open
-            </Link>
-            <button
-              type="button"
-              onClick={saveAsNewVersion}
-              disabled={saving}
-              className="btn-laser flex min-h-[44px] items-center justify-center rounded-xl px-3 text-sm"
-            >
-              {saving ? "Saving…" : "Save as new version"}
-            </button>
-          </div>
-        </div>
-      )}
-      {saveError && (
-        <p className="font-body text-sm text-flare" role="alert">
-          {saveError}
-        </p>
-      )}
-
-      {/* 6 · Plain-language rationale — only when the model gave one. A
-          salvaged run (recovered from a malformed envelope tail) says so
-          honestly instead of rendering an empty card. */}
-      <div className="rounded-2xl border border-hair p-4">
-        {result.rationale.trim() !== "" ? (
-          <>
-            <p className="font-body mb-1 text-xs uppercase tracking-wider text-silver">
-              What changed
-            </p>
-            <p className="font-body break-words text-sm text-text">{result.rationale}</p>
-          </>
-        ) : result.salvaged ? (
-          <p className="font-body text-sm text-silver" role="status">
-            The model&apos;s explanation was cut off — the prompt above is complete.
-          </p>
-        ) : null}
-        {/* A truncated run is NOT a salvaged one and must not borrow its
-            wording: salvage promises a complete prompt, truncation cannot.
-            Shown independently of the rationale branch above, because a
-            truncated run can still carry a rationale. */}
-        {result.truncated && (
-          <p className="font-body mt-1 text-sm text-amber-ink" role="status">
-            The model hit its output limit — the prompt above is incomplete. It&apos;s
-            kept because you were charged for it. Try a lower thinking level or a shorter
-            input to get a full one.
-          </p>
-        )}
-        <p className="font-body mt-3 flex items-center gap-1.5 text-xs tabular-nums text-silver">
-          <DeveloperIcon
-            developer={TARGET_DEVELOPER[effectiveTarget]}
-            className="h-3.5 w-3.5 shrink-0 text-accent"
-          />
-          {/* ONE text span beside the icon: a flex parent blockifies each
-              child, so a second span here becomes its own column and the line
-              wraps as two side-by-side stacks with interleaved reading order.
-              All text lives in this single flex item and wraps as normal
-              inline flow (the FolderMark inline-icon idiom). */}
-          <span className="min-w-0">
-            {/* Routing provenance: an auto-routed run says which model it
-                chose — and, when the server explains itself, why — because
-                "Auto" alone tells the user nothing about what they just paid
-                for. */}
-            {result.resolvedTarget && (
-              <>
-                Auto → {TARGET_LABEL[result.resolvedTarget]}
-                {result.resolvedReason && AUTO_REASON_LABEL[result.resolvedReason]
-                  ? ` (${AUTO_REASON_LABEL[result.resolvedReason]})`
-                  : ""}{" "}
-                ·{" "}
-              </>
-            )}
-            {result.modelUsed}
-            {/* Depth provenance, the dial's half of the same sentence: an
-                Auto dial says which level it resolved to. Looked up, so a
-                level this build has never heard of renders as nothing. */}
-            {autoThinkingLabel ? ` · ${autoThinkingLabel} thinking (auto)` : ""} ·{" "}
-            {result.tokenIn}→{result.tokenOut} tok · {result.usageEstimated ? "≈" : ""}$
-            {result.costUsd.toFixed(4)}
-          </span>
-        </p>
-      </div>
-
-      {/* 7 · Assumptions — separated from the rationale (audit A4). */}
-      {result.assumptions && result.assumptions.length > 0 && (
-        <div className="rounded-2xl border border-hair p-4">
-          <p className="font-body mb-1 text-xs uppercase tracking-wider text-silver">
-            Assumptions made
-          </p>
-          <ul className="flex flex-col gap-1">
-            {result.assumptions.map((a, i) => (
-              <li key={i} className="font-body break-words text-sm text-text">
-                <span aria-hidden="true" className="text-accent">
-                  ▸{" "}
-                </span>
-                {a}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* 7b · Clarify's questions. The enhancement above is already the
-          model's best effort — these are what it would ask to do better, not
-          a blocker. Answering re-runs the ORIGINAL request with the answers
-          attached, which is a second billed run, so the card says so rather
-          than letting the button imply it's free.
-
-          Deliberately no role="status": the result view already has exactly
-          one and result-view.test.tsx queries it singular. */}
-      {onAnswer && result.questions && result.questions.length > 0 && (
-        <div className="rounded-2xl border border-hair p-4">
-          <p className="font-body mb-1 text-xs uppercase tracking-wider text-silver">
-            Questions that would sharpen this
-          </p>
-          <ul className="flex flex-col gap-3">
-            {result.questions.map((q, i) => (
-              <li key={i} className="flex flex-col gap-1">
-                <label
-                  htmlFor={`clarify-answer-${i}`}
-                  className="font-body text-sm text-text"
-                >
-                  <span aria-hidden="true" className="text-accent">
-                    ▸{" "}
-                  </span>
-                  {q}
-                </label>
-                <input
-                  id={`clarify-answer-${i}`}
-                  type="text"
-                  value={answers[i] ?? ""}
-                  onChange={(e) =>
-                    setAnswers((prev) => {
-                      const next = [...prev];
-                      next[i] = e.target.value;
-                      return next;
-                    })
-                  }
-                  placeholder="Your answer (optional)"
-                  className="glass font-body w-full rounded-xl bg-transparent px-3 py-2.5 text-base text-text placeholder:text-muted focus:outline-none"
-                />
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            disabled={refinePending || answeredCount === 0}
-            onClick={() => onAnswer(result.questions!, answers)}
-            className="btn-laser font-body mt-3 flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm"
-          >
-            {refinePending ? "Re-running…" : "Answer & re-run"}
-          </button>
-          <p className="font-body mt-2 text-xs text-silver">
-            {answeredCount === 0
-              ? "Answer at least one question to re-run."
-              : "Re-runs the original prompt with your answers — a second billed run."}
-          </p>
-        </div>
-      )}
-
-      {/* 8 · Destination-specific changes — or the honest line for the
-          shape-preserving modes, where the destination affects routing/cost
-          only and nothing in the output is destination-formatted. */}
-      {result.targetNotes ? (
-        <div className="rounded-2xl border border-hair p-4">
-          <p className="font-body mb-1 text-xs uppercase tracking-wider text-silver">
-            For {TARGET_LABEL[effectiveTarget]}
-          </p>
-          <p className="font-body text-sm text-text">{result.targetNotes}</p>
-        </div>
-      ) : isShapePreserving(mode) ? (
-        <p className="font-body text-center text-xs text-silver">
-          {MODE_LABEL[mode]} keeps your prompt&apos;s shape —{" "}
-          {TARGET_LABEL[effectiveTarget]} ran the rewrite, but no{" "}
-          {TARGET_LABEL[effectiveTarget]}-specific formatting was applied.
-        </p>
-      ) : null}
-
-      {/* 9 · Original — collapsed by default for long prompts. */}
-      <div>
-        <button
-          type="button"
-          aria-expanded={showOriginal}
-          onClick={() => setShowOriginal((v) => !v)}
-          className="tap-44 font-body flex items-center gap-1.5 text-xs text-silver transition-colors hover:text-chalk"
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-block transition-transform ${showOriginal ? "rotate-90" : ""}`}
-          >
-            ▸
-          </span>
-          {showOriginal ? `Hide ${originalLabel}` : `Show ${originalLabel}`} (
-          {originalWords} word{originalWords === 1 ? "" : "s"})
-        </button>
-        {showOriginal && (
-          <div className="mt-2 rounded-2xl border border-hair bg-[var(--scrim-panel)] p-4">
-            <p className="font-body mb-2 text-xs uppercase tracking-wider text-silver">
-              {refined ? "Previous result" : "Input"}
-            </p>
-            {/* OUTPUT REGION: the input body renders in mono; removed tokens
-                are dimmed + struck — equal + removed reconstructs it losslessly. */}
-            <p className="mono whitespace-pre-wrap break-words text-sm text-silver">
-              {result.diff ? <InputSegments segments={result.diff} /> : input}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Sticky primary actions — armed only once the real row is off-screen,
-          so short results never grow a second copy of their own buttons.
-          `sticky` (not `fixed`) keeps it inside this result's flow: it can
-          never overlay another screen, and it clears the bottom nav. The
-          entry animation rests at its final frame, so the global
-          reduced-motion collapse leaves it correctly visible. */}
-      {primaryOffscreen && (
-        <div
-          className="sheet-in glass-chrome sticky z-30 -mx-1 flex items-center gap-2 rounded-2xl px-2 py-2"
-          style={{
-            bottom:
-              "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + var(--float-gap))",
-          }}
-        >
-          <button
-            type="button"
-            onClick={copyOutput}
-            className="btn-laser flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
-          >
-            {copied ? (
-              <span className="inline-flex items-center gap-1">
-                Copied
-                <CheckMark />
-              </span>
-            ) : (
-              "Copy"
-            )}
-          </button>
-          {onUse && (
-            <button
-              type="button"
-              onClick={() => onUse(effectiveOutput)}
-              className="btn-secondary flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm"
-            >
-              Use as draft
-            </button>
-          )}
-        </div>
-      )}
+        </ul>
+      </Sheet>
 
       {result.diff && (
         <CompareSheet

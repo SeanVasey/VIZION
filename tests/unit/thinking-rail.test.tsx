@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DETENT_SPACING_PX, HOLD_MS } from "@/components/ui/use-hold-drag";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useUIStore } from "@/stores/ui";
+import { useEnhanceViewStore, type EnhanceView } from "@/stores/enhance-view";
 import type { EnhanceRequest } from "@/lib/enhance/use-enhance";
 
 /**
@@ -76,6 +77,7 @@ const thinkingTrigger = () => screen.getByRole("slider", { name: "Thinking depth
 const targetTrigger = () => screen.getByRole("button", { name: /^Target model:/ });
 
 beforeEach(() => {
+  useEnhanceViewStore.setState({ view: null });
   vi.clearAllMocks();
   // Tests may put the mock mutation in flight; start each one at rest.
   mockMutation.isPending = false;
@@ -92,13 +94,15 @@ beforeEach(() => {
 });
 
 describe("thinking rail sizing", () => {
-  it("gives the Thinking and Target pills the same class string", () => {
+  it("gives the Thinking and Target controls one size", () => {
     renderComposer();
-    // Not "both contain text-sm": identical, so padding, min-height and hover
-    // treatment cannot drift either. One constant, two consumers.
-    expect(thinkingTrigger().className).toBe(targetTrigger().className);
-    expect(thinkingTrigger().className).toContain("text-sm");
-    expect(thinkingTrigger().className).toContain("min-h-[44px]");
+    for (const el of [thinkingTrigger(), targetTrigger()]) {
+      expect(el.className).toContain("min-h-[46px]");
+    }
+    const size = (el: HTMLElement) =>
+      /(?:^|\s)(text-\S*(?:rem\]|sm|base))/.exec(el.className)?.[1];
+    expect(size(thinkingTrigger())).toBeTruthy();
+    expect(size(thinkingTrigger())).toBe(size(targetTrigger()));
   });
 
   it("uses no native form control in the composer rails (the iOS 16px floor)", () => {
@@ -153,9 +157,9 @@ describe("thinking rail sizing", () => {
     const line = container.querySelector("[data-composer-options]")!;
     expect(line.contains(targetTrigger())).toBe(true);
     expect(line.contains(thinkingTrigger())).toBe(true);
-    // The name yields, never the dial: minmax(0,1fr) is what lets a long model
+    // The name yields, never the dial: minmax(0,…) is what lets a long model
     // name truncate instead of pushing the dial off a 320px screen.
-    expect(line.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
+    expect(line.className).toContain("grid-cols-[minmax(0,max-content)_minmax(");
   });
 
   it("wears the hold affordance at rest — decoration only, name untouched", () => {
@@ -177,9 +181,13 @@ describe("thinking rail sizing", () => {
     useUIStore.setState({ thinkingLevel: "high" });
     renderComposer();
     const thumbX = () =>
-      Number.parseFloat(
-        thinkingTrigger().querySelector<HTMLElement>("[data-hold-hint-thumb]")!.style
-          .left,
+      // left: calc(inset + fraction * travel). The width is the layout's, so
+      // the fraction is what there is to compare.
+      Number(
+        /([\d.]+) \*/.exec(
+          thinkingTrigger().querySelector<HTMLElement>("[data-hold-hint-thumb]")!.style
+            .left,
+        )?.[1],
       );
     expect(thinkingTrigger().getAttribute("aria-valuenow")).toBe("3");
     const atHigh = thumbX();
@@ -255,41 +263,15 @@ describe("thinking rail behaviour", () => {
     expect(submit()).not.toHaveProperty("thinkingLevel");
   });
 
-  it("reflects the stored level in the dial glyph and its ink", () => {
+  it("prints the stored level", () => {
     useUIStore.setState({ thinkingLevel: "max" });
-    const { rerender } = renderComposer();
-    // Max breaks the meter (its tall bar overshoots) and carries ultra ink.
-    expect(thinkingTrigger().querySelector('svg path[d="M18 19V4"]')).not.toBeNull();
-    expect(thinkingTrigger().querySelector("svg")!.getAttribute("class")).toContain(
-      "text-ultra",
-    );
-    // The LABEL is colour-coded too, so the tier reads at rest without
-    // opening the capsule — the ultra tier in ultra ink…
-    expect(screen.getByText("Max").className).toContain("text-ultra");
-
-    // …while the middle of the ladder stays in the monochrome silver: the
-    // sub-ultra ramp is one family (2026-08-15), so the tier is carried by
-    // the WORD and the meter's filled bars, and only ultra earns colour…
-    useUIStore.setState({ thinkingLevel: "high" });
-    rerender(
-      <ToastProvider>
-        <EnhanceComposer />
-      </ToastProvider>,
-    );
-    expect(screen.getByText("High").className).toContain("text-silver");
-
-    // …and Auto keeps the neutral full meter in Silver, the original mark.
-    useUIStore.setState({ thinkingLevel: null });
-    rerender(
-      <ToastProvider>
-        <EnhanceComposer />
-      </ToastProvider>,
-    );
-    expect(thinkingTrigger().querySelectorAll('svg path[opacity="1"]')).toHaveLength(3);
-    expect(thinkingTrigger().querySelector("svg")!.getAttribute("class")).toContain(
-      "text-silver",
-    );
-    expect(screen.getByText("Auto").className).toContain("text-silver");
+    const { container } = renderComposer();
+    const level = () => container.querySelector("[data-dial-level]")!.textContent;
+    expect(level()).toBe("Max");
+    act(() => useUIStore.setState({ thinkingLevel: "high" }));
+    expect(level()).toBe("High");
+    act(() => useUIStore.setState({ thinkingLevel: null }));
+    expect(level()).toBe("Auto");
   });
 
   it("offers the SAME ladder for every model", () => {
@@ -386,8 +368,9 @@ describe("the prompt field (2026-09 form pass)", () => {
     const field = screen.getByLabelText("Prompt input") as HTMLTextAreaElement;
     expect(field.className).toContain("resize-none");
     expect(field.className).not.toContain("resize-y");
-    expect(field.style.height).toMatch(/px$/);
-    expect(Number.parseFloat(field.style.height)).toBeGreaterThanOrEqual(120);
+    // A MINIMUM, because the field also stretches to fill the page.
+    expect(Number.parseFloat(field.style.minHeight)).toBeGreaterThanOrEqual(96);
+    expect(field.className).toContain("flex-1");
   });
 
   it("keeps the action rail sticky above the bottom nav, outside any scroll container", () => {
@@ -400,7 +383,7 @@ describe("the prompt field (2026-09 form pass)", () => {
     expect(rail.className).toContain("sticky");
     expect(rail.style.bottom).toContain("--bottom-nav-h");
     // Opaque: it can float over the controls above it.
-    expect(rail.className).toContain("bg-bg");
+    expect(rail.className).toContain("bar-ground");
     for (let el = rail.parentElement; el && el !== container; el = el.parentElement) {
       expect(el.className).not.toMatch(/overflow-(hidden|auto|scroll)/);
     }
@@ -736,7 +719,16 @@ describe("thinking rail hold-slider (ADR-0012)", () => {
     // 2026-08-09 bloom mechanism. Content can't honestly pause the way the
     // idle ornaments do, so the composer declares the backdrop dynamic and
     // the blur stands down for that gesture (Codex review, eighth pass).
+    // Reached by editing the prompt while a refine runs: a first run shows the
+    // stream instead of the composer.
     mockMutation.isPending = true;
+    useEnhanceViewStore.setState({
+      view: {
+        submitted: { input: "before", mode: "polish", target: "opus_5_6" },
+        result: { output: "y" },
+      } as unknown as EnhanceView,
+    });
+    useUIStore.setState({ editorDraft: "after" });
     renderComposer();
     fireEvent.pointerDown(thinkingTrigger(), {
       pointerId: 1,

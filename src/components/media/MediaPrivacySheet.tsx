@@ -31,14 +31,14 @@ export function MediaPrivacySheet({
           <PressableButton
             subtle
             onClick={() => onChoose(true)}
-            className="btn-laser flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] items-center justify-center px-4 text-sm"
           >
             Attach &amp; store
           </PressableButton>
           <PressableButton
             subtle
             onClick={() => onChoose(false)}
-            className="btn-secondary flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-secondary flex min-h-[44px] items-center justify-center px-4 text-sm"
           >
             Analyze without keeping
           </PressableButton>

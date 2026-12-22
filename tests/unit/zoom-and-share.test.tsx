@@ -131,6 +131,7 @@ function renderResult() {
       />
     </ToastProvider>,
   );
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
 }
 
 afterEach(() => {
@@ -143,6 +144,7 @@ describe("Share is offered only where it exists", () => {
     // that fell through to a clipboard write — a second Copy, one row away,
     // with the "Copied ✓" flash landing on the other button.
     renderResult();
+    expect(screen.getByRole("button", { name: "Compare" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 
@@ -161,35 +163,6 @@ describe("Share is offered only where it exists", () => {
     // reason the fallback existed in the first place.
     renderResult();
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
-  });
-});
-
-describe("hiding Share doesn't leave a ragged row", () => {
-  function actionRow(): HTMLElement {
-    const el = screen
-      .getByRole("button", { name: "Compare" })
-      .closest("div") as HTMLElement;
-    return el;
-  }
-
-  it("drops the TRACK with the button, not just the node", () => {
-    // A three-track grid with two children leaves a dead third column against
-    // the full-bleed export strip below. The Copy/Use row above already
-    // switches its column count the same way.
-    renderResult();
-    const row = actionRow();
-    expect(row.className).toContain("grid-cols-[1.35fr_1fr]");
-    expect(row.className).not.toContain("1fr_1fr]");
-  });
-
-  it("keeps three tracks where Share exists", () => {
-    vi.stubGlobal("navigator", {
-      ...window.navigator,
-      share: vi.fn(),
-      clipboard: { writeText: vi.fn() },
-    });
-    renderResult();
-    expect(actionRow().className).toContain("grid-cols-[1.35fr_1fr_1fr]");
   });
 });
 
