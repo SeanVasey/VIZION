@@ -13,7 +13,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { updateProfileAction, updateEmailAction } from "@/lib/profile/actions";
 import { setPasswordAction } from "@/app/(auth)/actions";
 import { MIN_PASSWORD_LENGTH, PASSWORD_RULE_TEXT } from "@/lib/auth/password";
-import { type TargetModelId } from "@/lib/constants";
+import { DEFAULT_TARGET, resolveTargetId, type TargetModelId } from "@/lib/constants";
 import { TargetPicker } from "@/components/models/TargetPicker";
 import {
   Field,
@@ -166,7 +166,8 @@ export function SettingsPanel({
   // what ProfileHydrator will do on the next load: concrete → that model,
   // Auto off; cleared → Auto on, last pick kept as Auto's fallback.
   const [defaultModel, setDefaultModel] = useState<TargetModelId | null>(
-    profile.default_model,
+    // A default saved before its model was retired reads as the successor.
+    resolveTargetId(profile.default_model) ?? null,
   );
   function changeDefaultModel(model: TargetModelId | null) {
     const prev = defaultModel;
@@ -398,7 +399,7 @@ export function SettingsPanel({
               trigger reads "Auto", so the fallback never shows. */}
           <TargetPicker
             label="Default model"
-            value={defaultModel ?? "opus_5_5"}
+            value={defaultModel ?? DEFAULT_TARGET}
             onChange={changeDefaultModel}
             auto={defaultModel === null}
             onAutoChange={(on) => {

@@ -8,14 +8,11 @@ import { describe, expect, it, vi } from "vitest";
  */
 vi.mock("@/lib/providers/anthropic", () => ({ streamAnthropic: vi.fn() }));
 vi.mock("@/lib/providers/openai", () => ({ streamOpenAI: vi.fn() }));
-vi.mock("@/lib/providers/google", () => ({ streamGoogle: vi.fn() }));
-vi.mock("@/lib/providers/mistral", () => ({ streamMistral: vi.fn() }));
-vi.mock("@/lib/providers/xai", () => ({ streamXAI: vi.fn() }));
 
 import { streamAnthropic } from "@/lib/providers/anthropic";
 import type { ProviderStreamChunk } from "@/lib/providers/errors";
 
-const ARGS = { input: "hi", mode: "clarify", target: "sonnet_5_5" } as const;
+const ARGS = { input: "hi", mode: "clarify", target: "sonnet_5_6" } as const;
 
 function feed(...chunks: ProviderStreamChunk[]) {
   vi.mocked(streamAnthropic).mockImplementation(async function* () {

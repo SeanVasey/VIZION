@@ -414,7 +414,7 @@ test.describe("VIZION shell + auth gate", () => {
     request,
   }) => {
     const res = await request.post("/api/enhance", {
-      data: { input: "write a summary", mode: "clarify", target: "opus_5_5" },
+      data: { input: "write a summary", mode: "clarify", target: "opus_5_6" },
     });
     expect(res.status()).toBe(401);
   });

@@ -6,6 +6,24 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Claude and OpenAI only (ADR-0020)
+
+- **Eight models from two developers**, down from twenty-one from twelve:
+  Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5, GPT-6.3 Astra, GPT-6.2 Sol,
+  GPT-6.1 Terra and GPT-6 Luna. Opus 5.6 is the default.
+- **New versions:** Opus 5.5 → 5.6, Sonnet 5.5 → 5.6, GPT-6.2 Astra → 6.3. Prices
+  are unchanged. Opus 5.6 needs 30-day data retention on the Anthropic
+  organization.
+- **Saved prompts keep the model that wrote them.** A prompt made with Grok still
+  says Grok in the Library, in exports and in the model filter. Drafts, a pinned
+  model and an open tab move to a current model instead.
+- **Every model has the full thinking dial.** On GPT-6.3 Astra, Max sends
+  `xhigh`, the highest level OpenAI accepts on the endpoint VIZION uses.
+- **Only two provider keys are read:** `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
+- **Apply `20261222200000_claude_openai_roster_2026_12.sql` before deploying.**
+  It adds three model labels and changes no rows. Without it, saves and runs on
+  the three new versions fail.
+
 ### Enhance puts the prompt first, and the app goes quiet (ADR-0019)
 
 Step 1 of 3 in the simplification pass

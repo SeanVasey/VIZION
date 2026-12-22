@@ -66,7 +66,7 @@ beforeEach(() => {
     editorDraft: "",
     activeMode: "polish",
     autoTarget: false,
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
     thinkingLevel: null,
     reformatFormat: null,
     dialTipSeen: true,
@@ -144,7 +144,7 @@ describe("Clear", () => {
   it("stays for a finished result after the draft was emptied by hand", () => {
     useEnhanceViewStore.setState({
       view: {
-        submitted: { input: "x", mode: "polish", target: "opus_5_5" },
+        submitted: { input: "x", mode: "polish", target: "opus_5_6" },
         result: { output: "y" },
       } as unknown as EnhanceView,
     });

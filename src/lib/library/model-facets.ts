@@ -1,7 +1,7 @@
 import {
   DEVELOPER_LABEL,
   DEVELOPER_ORDER,
-  TARGET_MODELS,
+  STORED_MODELS,
   type Developer,
 } from "@/lib/constants";
 
@@ -18,13 +18,15 @@ export interface FacetModel extends ModelFacet {
 }
 
 interface FacetGroup {
-  /** null for ids no longer in the roster — see the "Other" note below. */
+  /** null for ids this build doesn't know — see the "Other" note below. */
   developer: Developer | null;
   label: string;
   models: FacetModel[];
 }
 
-const META = new Map(TARGET_MODELS.map((m) => [m.id, m]));
+const META = new Map<string, (typeof STORED_MODELS)[number]>(
+  STORED_MODELS.map((m) => [m.id, m]),
+);
 
 /**
  * Group the library's model facets under developer headers.
@@ -39,13 +41,13 @@ const META = new Map(TARGET_MODELS.map((m) => [m.id, m]));
  * grouping is added. Developers are in DEVELOPER_ORDER, the same locked order
  * the roster and the target picker use.
  *
- * An id with no roster entry still gets a chip: a model renamed away leaves
- * real saved prompts behind, and hiding their facet would make them
+ * Retired models keep their name and developer. An id this build doesn't know
+ * at all still gets a chip, because hiding its facet would make those prompts
  * unfilterable. They collect under "Other", last.
  */
 export function groupModelFacets(models: ModelFacet[]): FacetGroup[] | null {
   const decorated: FacetModel[] = models.map((m) => {
-    const meta = META.get(m.id as (typeof TARGET_MODELS)[number]["id"]);
+    const meta = META.get(m.id);
     return {
       ...m,
       label: meta?.label ?? m.id,

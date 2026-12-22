@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { writeErrorLogLine } from "@/lib/supabase/errors";
 import {
   AUTO_PREFERENCES,
+  DEFAULT_TARGET,
   resolveTargetId,
   type AutoPreference,
   type TargetModelId,
@@ -11,7 +12,6 @@ import { resolveAutoVisionTarget } from "@/lib/enhance/auto-target";
 import {
   describeImage,
   isVisionConfigError,
-  supportsVision,
   visionFallbackTarget,
 } from "@/lib/providers/vision";
 import {
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
   if (target !== undefined && !liveTarget) {
     return err(400, "Unknown target model.");
   }
-  const typedTarget: TargetModelId = liveTarget ?? "opus_5_5";
+  const typedTarget: TargetModelId = liveTarget ?? DEFAULT_TARGET;
   // Auto rides BESIDE the target fallback, exactly like the enhance route —
   // a bare "no target" can't signal it, because older clients already send
   // nothing and must keep the Opus default. Same legality-only stance on the
@@ -155,10 +155,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Vision runs on the selected model — or, under auto, on the routing
-  // ladder's best configured vision target. A text-only flagship (DeepSeek,
-  // GLM) can't take an image at all, so a manual pick of one is routed to
-  // the first configured vision-capable provider up front. A config-shaped
-  // failure (missing key, key without permission, unknown model string)
+  // ladder's best configured target. A config-shaped failure (missing key, key without permission, unknown model string)
   // retries once on the first other configured provider — a bad key for one
   // provider shouldn't cost the user the whole feature. Anything else
   // surfaces as-is.
@@ -167,33 +164,21 @@ export async function POST(request: NextRequest) {
   // returns without ever taking a hold it would then have to release.
   let usedTarget = typedTarget;
   if (auto) {
-    // Same ladders as the enhance route, pool narrowed to vision-capable
-    // targets and pinned to the heavy tier — analyzing an image IS the
-    // visual-context job. First configured wins; nothing configured is the
-    // same up-front 503 as the redirect path below.
+    // Same ladders as the enhance route, pinned to the heavy tier — analyzing
+    // an image IS the visual-context job. First configured wins; nothing
+    // configured is an up-front 503.
     usedTarget = resolveAutoVisionTarget(
       (autoPreference as AutoPreference | undefined) ?? "balanced",
-      supportsVision,
     );
     if (!isProviderConfigured(usedTarget)) {
       return err(503, "No vision-capable model is configured on the server.", {
         notConfigured: true,
       });
     }
-  } else if (!supportsVision(typedTarget)) {
-    const redirect = visionFallbackTarget(typedTarget);
-    if (!redirect) {
-      return err(503, "No vision-capable model is configured on the server.", {
-        notConfigured: true,
-      });
-    }
-    usedTarget = redirect;
   }
   // What this request was AIMED at after routing. Under auto that is the
   // resolved pick — routing is a choice, not a fallback, so `fallbackFrom`
-  // must not claim otherwise. Without auto it stays the user's own target,
-  // which keeps the text-only redirect above reporting as the fallback the
-  // client re-labels from.
+  // must not claim otherwise. Without auto it stays the user's own target.
   const aimedTarget = auto ? usedTarget : typedTarget;
 
   // Rate limit + cost cap + the hold, decided together under one lock — the

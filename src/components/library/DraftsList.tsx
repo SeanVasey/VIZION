@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { useUIStore } from "@/stores/ui";
-import { THINKING_LEVELS } from "@/lib/constants";
 import {
+  DEFAULT_TARGET,
+  THINKING_LEVELS,
   normalizeThinkingLevel,
+  resolveTargetId,
   type ModeId,
-  type TargetModelId,
   type ThinkingLevel,
 } from "@/lib/constants";
 import { MODEL_LABELS } from "@/lib/library/model-labels";
@@ -224,7 +225,9 @@ export function DraftsList({
       // Restore the whole composer state, not just the text — the draft was
       // written against a specific target and mode.
       setEditorDraft(got.body);
-      setTargetModel(card.target_model as TargetModelId);
+      // A draft is a run that has not happened yet, so a retired model moves to
+      // its successor.
+      setTargetModel(resolveTargetId(card.target_model) ?? DEFAULT_TARGET);
       setActiveMode(card.mode as ModeId);
       // One dial for every model now (ADR-0018): the draft's level folds
       // onto the ladder (a pre-2026-09 draft may carry `minimal`/`xhigh`).

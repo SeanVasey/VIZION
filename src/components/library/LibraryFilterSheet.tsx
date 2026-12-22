@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/ui/Sheet";
-import { MODES, TARGET_MODELS } from "@/lib/constants";
+import { MODES, STORED_MODELS } from "@/lib/constants";
 import { DeveloperIcon } from "@/components/models/DeveloperIcon";
 import {
   LIBRARY_SORTS,
@@ -16,7 +16,9 @@ import {
 import type { LibraryFacets } from "@/lib/library/queries";
 import { groupModelFacets, type FacetModel } from "@/lib/library/model-facets";
 
-const MODEL_META = new Map(TARGET_MODELS.map((m) => [m.id, m]));
+const MODEL_META = new Map<string, (typeof STORED_MODELS)[number]>(
+  STORED_MODELS.map((m) => [m.id, m]),
+);
 
 /**
  * The trailing count's dim.
@@ -39,7 +41,7 @@ const chipClass = (active: boolean) =>
 /** Decorate a bare facet for the flat (ungrouped) path, so both paths render
  *  through the same chip. */
 function decorate(m: { id: string; count: number }): FacetModel {
-  const meta = MODEL_META.get(m.id as (typeof TARGET_MODELS)[number]["id"]);
+  const meta = MODEL_META.get(m.id);
   return { ...m, label: meta?.label ?? m.id, developer: meta?.developer ?? null };
 }
 
@@ -93,7 +95,7 @@ const SORT_LABEL: Record<LibrarySort, string> = {
 /**
  * The library filter sheet (2026-07 UX audit): model/mode/tag/view/sort in
  * one summoned surface. Models show ONLY what the user's library contains,
- * with counts — never the seventeen-chip global roster wall.
+ * with counts — never the global roster.
  */
 export function LibraryFilterSheet({
   open,

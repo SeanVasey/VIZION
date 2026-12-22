@@ -4,7 +4,7 @@ import { useUIStore } from "@/stores/ui";
 import { ENHANCE_VIEW_STORE_KEY } from "@/lib/constants";
 
 const VALID_VIEW: EnhanceView = {
-  submitted: { input: "make this better", mode: "clarify", target: "opus_5_5" },
+  submitted: { input: "make this better", mode: "clarify", target: "opus_5_6" },
   result: {
     output: "a better prompt",
     rationale: "why",

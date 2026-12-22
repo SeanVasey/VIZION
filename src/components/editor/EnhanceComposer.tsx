@@ -12,7 +12,6 @@ import { useUIStore } from "@/stores/ui";
 import { useEnhanceViewStore } from "@/stores/enhance-view";
 import {
   MAX_INPUT_CHARS,
-  TARGET_HAS_THINKING,
   THINKING_LADDER,
   type AutoPreference,
   type ThinkingLadderLevel,
@@ -117,13 +116,6 @@ export function EnhanceComposer() {
   const editorDraft = useUIStore((s) => s.editorDraft);
   const setEditorDraft = useUIStore((s) => s.setEditorDraft);
 
-  // ONE thinking dial for every model (ADR-0018). The rail shows for any
-  // target whose provider takes a per-request depth — and always under Auto,
-  // because routing may land on one. A target with no knob (Mistral, Sonar…)
-  // gets no rail, and the route sends nothing for it; the stored level is a
-  // preference that simply waits for a model that can honour it.
-  const showThinking = autoTarget || TARGET_HAS_THINKING[targetModel];
-
   // The current mode's length dial, if it has one — and its stored value
   // re-validated against that mode's options, the same discipline the
   // thinking rail applies to a stale persisted level.
@@ -151,7 +143,7 @@ export function EnhanceComposer() {
   } = enhanceMutation;
 
   // A failed run's error line is about the run that failed. Changing the
-  // model, the mode or the routing is the user starting over — "Mistral
+  // model, the mode or the routing is the user starting over — "GPT
   // request failed: 401" must not keep sitting under a composer now aimed at
   // Opus (owner, 2026-09-11: settings "hang around on the page when they
   // should change"). Reset the mutation's error state on any of those
@@ -747,17 +739,13 @@ export function EnhanceComposer() {
 
         {/* Model and thinking, one line. The dial takes the width its own label
             needs and the model name gets the rest, truncating before the line
-            can wrap. The dial is absent only for a pinned model with no depth to
-            set (Mistral, Sonar…); then the picker has the line to itself. */}
+            can wrap. */}
         <div
           data-composer-options=""
-          className={`grid items-center gap-2 ${
-            showThinking ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"
-          }`}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
         >
-          {/* A sheet rather than a native select: twenty-one models across
-              twelve developers need the grouping, and an <option> can't carry
-              the developer mark. Under Auto the pill names the live preference
+          {/* A sheet rather than a native select: an <option> can't carry the
+              developer mark, and the sheet also holds Auto and its dial. Under Auto the pill names the live preference
               ("Auto · Balanced"), whose dial lives inside that sheet. */}
           <TargetPicker
             label="Target model"
@@ -789,32 +777,30 @@ export function EnhanceComposer() {
               repainting beneath the overlay, so the focus BLUR stands down to
               the dim-only presentation. The dial deliberately stays live mid-run
               (dialing the NEXT run), so this state is real. */}
-          {showThinking && (
-            <HoldSliderTrigger
-              detents={THINKING_DETENTS}
-              selectedIndex={thinkingSelectedIndex}
-              liveLabel={thinkingLiveLabel}
-              onCommit={onThinkingCommit}
-              enabled
-              latchOnTap
-              detentMarker="bar"
-              peakCaption={THINKING_PEAK_CAPTION}
-              dynamicBackdrop={isPending || enhanceMutation.stream.active}
-            >
-              <ThinkingDial
-                label="Thinking depth"
-                value={thinkingLevel}
-                onChange={onThinkingChange}
-                triggerClassName={OPTION_PILL_CLASS}
-                holdHint
-              />
-            </HoldSliderTrigger>
-          )}
+          <HoldSliderTrigger
+            detents={THINKING_DETENTS}
+            selectedIndex={thinkingSelectedIndex}
+            liveLabel={thinkingLiveLabel}
+            onCommit={onThinkingCommit}
+            enabled
+            latchOnTap
+            detentMarker="bar"
+            peakCaption={THINKING_PEAK_CAPTION}
+            dynamicBackdrop={isPending || enhanceMutation.stream.active}
+          >
+            <ThinkingDial
+              label="Thinking depth"
+              value={thinkingLevel}
+              onChange={onThinkingChange}
+              triggerClassName={OPTION_PILL_CLASS}
+              holdHint
+            />
+          </HoldSliderTrigger>
         </div>
         {/* The one-time "how do I drive this" line, under the dial it is
             about. The tuning dial inside the model sheet is the same mechanism,
             so learning it once covers both. */}
-        {showThinking && <DialCoachTip />}
+        <DialCoachTip />
 
         {/* STICKY above the bottom nav while the composer is taller than the
             screen: a long draft or a full attachment list must not put ENHANCE a

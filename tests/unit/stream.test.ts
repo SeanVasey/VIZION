@@ -169,14 +169,11 @@ vi.mock("@/lib/providers/anthropic", () => ({
   },
 }));
 vi.mock("@/lib/providers/openai", () => ({ streamOpenAI: vi.fn() }));
-vi.mock("@/lib/providers/google", () => ({ streamGoogle: vi.fn() }));
-vi.mock("@/lib/providers/mistral", () => ({ streamMistral: vi.fn() }));
-vi.mock("@/lib/providers/xai", () => ({ streamXAI: vi.fn() }));
 
 describe("enhanceStream / enhance", () => {
   it("yields decoded deltas + usage, then a done result matching the buffered drain", async () => {
     const { enhanceStream, enhance } = await import("@/lib/providers/adapter");
-    const args = { input: "hi", mode: "clarify", target: "opus_5_5" } as const;
+    const args = { input: "hi", mode: "clarify", target: "opus_5_6" } as const;
 
     const events = [];
     for await (const e of enhanceStream(args)) events.push(e);
@@ -199,8 +196,8 @@ describe("enhanceStream / enhance", () => {
 
   it("forwards the requested thinking level to the provider adapter", async () => {
     const { enhanceStream } = await import("@/lib/providers/adapter");
-    const { streamGoogle } = await import("@/lib/providers/google");
-    vi.mocked(streamGoogle).mockImplementation(async function* () {
+    const { streamOpenAI } = await import("@/lib/providers/openai");
+    vi.mocked(streamOpenAI).mockImplementation(async function* () {
       yield { text: '{"output": "ok", "rationale": "r"}' };
     });
 
@@ -208,7 +205,7 @@ describe("enhanceStream / enhance", () => {
     for await (const e of enhanceStream({
       input: "hi",
       mode: "clarify",
-      target: "gemini_4_hydrogen",
+      target: "gpt_6_3_astra",
       thinkingLevel: "high",
     })) {
       events.push(e);
@@ -217,16 +214,11 @@ describe("enhanceStream / enhance", () => {
     expect(events.at(-1)?.type).toBe("done");
     // The 4th argument is the per-request options object — the only path a
     // thinking selection takes from the route into a provider call.
-    expect(streamGoogle).toHaveBeenCalledWith(
-      expect.any(String),
-      "hi",
-      "gemini-4-hydrogen",
-      {
-        thinkingLevel: "high",
-        // The TARGET's vocabulary rides beside the level: Hydrogen takes
-        // xhigh, Carbon behind the same adapter does not.
-        effortVocabulary: "toXhigh",
-      },
-    );
+    expect(streamOpenAI).toHaveBeenCalledWith(expect.any(String), "hi", "gpt-6.3-astra", {
+      thinkingLevel: "high",
+      // The TARGET's vocabulary rides beside the level: Astra stops at
+      // xhigh, Sol behind the same adapter goes on to max.
+      effortVocabulary: "toXhigh",
+    });
   });
 });

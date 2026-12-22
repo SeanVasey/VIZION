@@ -28,7 +28,11 @@ export const MODE_LABEL: Record<ModeId, string> = Object.fromEntries(
 
 /** Model developers, in locked display order: Anthropic and OpenAI always
  *  first, the rest alphabetical. `DEVELOPER_ORDER` is the single source the
- *  roster (and its ordering test) is checked against. */
+ *  roster (and its ordering test) is checked against.
+ *
+ *  Only the first two have models to pick (2026-12, ADR-0020). The rest stay
+ *  because saved prompts made with their models are still in the library and
+ *  still need a name, a mark and a colour. */
 export const DEVELOPER_ORDER = [
   "anthropic",
   "openai",
@@ -60,74 +64,144 @@ export const DEVELOPER_LABEL: Record<Developer, string> = {
   zai: "Z.ai",
 };
 
-/** The target models (product-spec §4.3, extended). Strings are display
- *  labels; provider model strings live server-side so they can be swapped
- *  freely. IDs are also the DB `model_target` enum values — renaming one
- *  requires a migration (see supabase/migrations). Array order IS display
- *  order everywhere: grouped by developer (per DEVELOPER_ORDER), best model
- *  first within each developer. */
+/** The target models — Claude and OpenAI only (owner direction, 2026-12;
+ *  ADR-0020). Strings are display labels; provider model strings live
+ *  server-side so they can be swapped freely. IDs are also DB `model_target`
+ *  enum values, so a new one needs a migration (see supabase/migrations).
+ *  Array order IS display order everywhere: grouped by developer (per
+ *  DEVELOPER_ORDER), best model first within each developer. */
 export const TARGET_MODELS = [
-  // The 2026-11 frontier re-verify (platform.claude.com, checked 2026-11-28):
-  // every Anthropic slot moved a point release — Fable 5.2 ($8/$40, a price
-  // cut), Opus 5.5 ($4/$20), Sonnet 5.5 — and the small tier joined the
-  // roster as its own slot. Same slot, versioned id — the roster's rule.
   { id: "fable_5_2", label: "Fable 5.2", developer: "anthropic" },
-  { id: "opus_5_5", label: "Opus 5.5", developer: "anthropic" },
-  { id: "sonnet_5_5", label: "Sonnet 5.5", developer: "anthropic" },
-  // Haiku 5.5 is a NEW slot (2026-11): Anthropic's small tier, $0.10/$0.50,
-  // the same five effort words as its siblings.
+  { id: "opus_5_6", label: "Opus 5.6", developer: "anthropic" },
+  { id: "sonnet_5_6", label: "Sonnet 5.6", developer: "anthropic" },
   { id: "haiku_5_5", label: "Haiku 5.5", developer: "anthropic" },
   // Astra > Sol > Terra > Luna is OpenAI's own tiering (frontier / everyday
-  // flagship / balanced mid / small). The tiers version independently now:
-  // Astra and Sol are 6.2, Terra is 6.1, Luna is 6 (developers.openai.com
-  // pricing + model pages, 2026-11-28) — each label carries its own version
-  // rather than a family number that would be wrong for two of the four.
-  { id: "gpt_6_2_astra", label: "GPT-6.2 Astra", developer: "openai" },
+  // flagship / balanced mid / small). The tiers version independently, so
+  // each label carries its own version number.
+  { id: "gpt_6_3_astra", label: "GPT-6.3 Astra", developer: "openai" },
   { id: "gpt_6_2_sol", label: "GPT-6.2 Sol", developer: "openai" },
   { id: "gpt_6_1_terra", label: "GPT-6.1 Terra", developer: "openai" },
   { id: "gpt_6_luna", label: "GPT-6 Luna", developer: "openai" },
-  { id: "deepseek_v4", label: "DeepSeek V4 Pro", developer: "deepseek" },
-  // Gemini 4 is named by element, not by Pro/Flash, and the names do not
-  // sort themselves: Carbon is Google's strongest reasoning model, Neon sits
-  // between (and is the one Google points at complex engineering work),
-  // Hydrogen is the fast general-purpose default (aistudio.google.com/docs/
-  // choosing-a-model, 2026-11-28). Best first, like every other developer.
-  // Hydrogen inherits the old Flash slot (same $1.50/$7.50 rate); Carbon and
-  // Neon are NEW slots.
-  { id: "gemini_4_carbon", label: "Gemini 4 Carbon", developer: "google" },
-  { id: "gemini_4_neon", label: "Gemini 4 Neon", developer: "google" },
-  { id: "gemini_4_hydrogen", label: "Gemini 4 Hydrogen", developer: "google" },
-  // Muse Wonder is "Meta's most capable model" (dev.meta.ai/docs/models,
-  // 2026-11-28) — a NEW slot above Spark, in preview on the pay-as-you-go
-  // Model API at $4/$20. Spark moved 1.1 → 1.3 in the same slot and price.
-  { id: "muse_wonder_1_0", label: "Muse Wonder 1.0", developer: "meta" },
-  { id: "muse_spark_1_3", label: "Muse Spark 1.3", developer: "meta" },
-  // M3.1 Flash is "the latest M-series language model" (platform.minimax.io,
-  // 2026-10-19) and, despite the tier word, the stronger of the two MiniMax
-  // serves: half M3's price and the first M-series with an effort knob.
-  { id: "minimax_m3_1_flash", label: "MiniMax M3.1 Flash", developer: "minimax" },
-  // Mistral Large 4 — the launch post's "le Chonk" is a nickname; the docs,
-  // the pricing page and the model list all say Mistral Large 4.
-  { id: "mistral_large_4", label: "Mistral Large 4", developer: "mistral" },
-  { id: "kimi_k3_1_pro", label: "Kimi K3.1 Pro", developer: "moonshot" },
-  { id: "sonar_pro", label: "Sonar Pro", developer: "perplexity" },
-  { id: "qwen4_max", label: "Qwen4 Max", developer: "qwen" },
-  { id: "grok_4_7", label: "Grok 4.7", developer: "xai" },
-  { id: "glm_5_3", label: "GLM-5.3", developer: "zai" },
 ] as const satisfies readonly { id: string; label: string; developer: Developer }[];
 export type TargetModelId = (typeof TARGET_MODELS)[number]["id"];
 
-/** Every id this roster has ever renamed away from, mapped to its replacement.
- *  One entry per `ALTER TYPE model_target RENAME VALUE` in supabase/migrations —
- *  `tests/unit/model-target-enum.test.ts` pins that correspondence, because a
- *  rename with no entry here leaves a stale persisted selection that 400s on
- *  `/api/enhance`. Order is migration order, oldest first. */
-export const LEGACY_TARGET_IDS: Record<string, TargetModelId> = {
+/** What the app uses when nobody has chosen a model. */
+export const DEFAULT_TARGET: TargetModelId = "opus_5_6";
+
+/**
+ * Models that can no longer be picked but that stored rows still name.
+ *
+ * Retiring is not renaming. A prompt written by Grok was written by Grok, so
+ * its row keeps that id, the library shows that name, and the DB enum keeps
+ * the label. `successor` is only for what happens NEXT: a draft, a pinned
+ * pick or an open tab that still names one of these runs on the successor —
+ * the nearest live model by strength and price, so nobody who chose a cheap
+ * model is moved to a premium one.
+ */
+export const RETIRED_MODELS = [
+  { id: "opus_5_5", label: "Opus 5.5", developer: "anthropic", successor: "opus_5_6" },
+  {
+    id: "sonnet_5_5",
+    label: "Sonnet 5.5",
+    developer: "anthropic",
+    successor: "sonnet_5_6",
+  },
+  {
+    id: "gpt_6_2_astra",
+    label: "GPT-6.2 Astra",
+    developer: "openai",
+    successor: "gpt_6_3_astra",
+  },
+  {
+    id: "deepseek_v4",
+    label: "DeepSeek V4 Pro",
+    developer: "deepseek",
+    successor: "gpt_6_1_terra",
+  },
+  {
+    id: "gemini_4_carbon",
+    label: "Gemini 4 Carbon",
+    developer: "google",
+    successor: "opus_5_6",
+  },
+  {
+    id: "gemini_4_neon",
+    label: "Gemini 4 Neon",
+    developer: "google",
+    successor: "sonnet_5_6",
+  },
+  {
+    id: "gemini_4_hydrogen",
+    label: "Gemini 4 Hydrogen",
+    developer: "google",
+    successor: "sonnet_5_6",
+  },
+  {
+    id: "muse_wonder_1_0",
+    label: "Muse Wonder 1.0",
+    developer: "meta",
+    successor: "opus_5_6",
+  },
+  {
+    id: "muse_spark_1_3",
+    label: "Muse Spark 1.3",
+    developer: "meta",
+    successor: "gpt_6_1_terra",
+  },
+  {
+    id: "minimax_m3_1_flash",
+    label: "MiniMax M3.1 Flash",
+    developer: "minimax",
+    successor: "haiku_5_5",
+  },
+  {
+    id: "mistral_large_4",
+    label: "Mistral Large 4",
+    developer: "mistral",
+    successor: "gpt_6_1_terra",
+  },
+  {
+    id: "kimi_k3_1_pro",
+    label: "Kimi K3.1 Pro",
+    developer: "moonshot",
+    successor: "sonnet_5_6",
+  },
+  {
+    id: "sonar_pro",
+    label: "Sonar Pro",
+    developer: "perplexity",
+    successor: "sonnet_5_6",
+  },
+  { id: "qwen4_max", label: "Qwen4 Max", developer: "qwen", successor: "gpt_6_1_terra" },
+  { id: "grok_4_7", label: "Grok 4.7", developer: "xai", successor: "gpt_6_2_sol" },
+  { id: "glm_5_3", label: "GLM-5.3", developer: "zai", successor: "gpt_6_1_terra" },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  developer: Developer;
+  successor: TargetModelId;
+}[];
+export type RetiredTargetId = (typeof RETIRED_MODELS)[number]["id"];
+
+/** Every id a stored row can hold — exactly the DB `model_target` enum. */
+export type StoredTargetId = TargetModelId | RetiredTargetId;
+
+/** Name and developer for every stored id, live or retired. */
+export const STORED_MODELS: readonly {
+  id: StoredTargetId;
+  label: string;
+  developer: Developer;
+}[] = [...TARGET_MODELS, ...RETIRED_MODELS];
+
+/** Every id the DB enum has ever RENAMED away from, mapped to the label its
+ *  rows carry now. One entry per `ALTER TYPE model_target RENAME VALUE` in
+ *  supabase/migrations — `tests/unit/model-target-enum.test.ts` pins that
+ *  correspondence. Every link in a rename chain points at the CURRENT label,
+ *  not the next hop. That label may itself be retired; `resolveTargetId`
+ *  takes the last step to a live model. */
+export const RENAMED_TARGET_IDS: Record<string, StoredTargetId> = {
   gpt_5_5: "gpt_6_2_sol",
-  // Renamed four times (gemini_pro_3_1 → gemini_3_5_thinking →
-  // gemini_3_6_flash → gemini_3_8_flash → gemini_4_hydrogen). Every link in a
-  // rename chain points at the CURRENT id, not the next hop — a value that is
-  // no longer a live target fails the enum contract test.
+  // Renamed four times on its way to gemini_4_hydrogen.
   gemini_pro_3_1: "gemini_4_hydrogen",
   opus_4_8: "opus_5_5",
   llama_4_maverick: "muse_spark_1_3",
@@ -158,29 +232,42 @@ export const LEGACY_TARGET_IDS: Record<string, TargetModelId> = {
   grok_4_6: "grok_4_7",
 };
 
-/** Developer for a target id (for the model picker + result chips). */
-export const TARGET_DEVELOPER: Record<TargetModelId, Developer> = Object.fromEntries(
-  TARGET_MODELS.map((m) => [m.id, m.developer]),
-) as Record<TargetModelId, Developer>;
+/** Developer for any stored id (the model picker, result chips, library). */
+export const TARGET_DEVELOPER: Record<StoredTargetId, Developer> = Object.fromEntries(
+  STORED_MODELS.map((m) => [m.id, m.developer]),
+) as Record<StoredTargetId, Developer>;
+
+const LIVE_IDS: ReadonlySet<string> = new Set(TARGET_MODELS.map((m) => m.id));
+const SUCCESSOR: ReadonlyMap<string, TargetModelId> = new Map(
+  RETIRED_MODELS.map((m) => [m.id, m.successor]),
+);
+
+/** Resolve an id to the label stored rows carry for it: a live or retired id
+ *  as it is, a renamed one to its current label. For anything that RECORDS
+ *  which model produced a result (saves, library filters), where moving to a
+ *  successor would name the wrong model. Undefined for a non-model. */
+export function resolveStoredTargetId(id: unknown): StoredTargetId | undefined {
+  if (typeof id !== "string") return undefined;
+  if (Object.hasOwn(TARGET_DEVELOPER, id)) return id as StoredTargetId;
+  return Object.hasOwn(RENAMED_TARGET_IDS, id) ? RENAMED_TARGET_IDS[id] : undefined;
+}
 
 /**
- * Resolve a target id that arrived from OUTSIDE this build to a live one.
+ * Resolve a target id that arrived from OUTSIDE this build to a model that
+ * can run.
  *
- * A roster rename and a deploy are not atomic for a client. A tab left open
- * across the deploy still holds the old id in memory (the persisted store's
- * migration only runs on the next load), and a save queued in the offline
- * outbox carries whatever id was current when it was queued. Both then
- * present a retired id to the server — which is not a bad request, it is a
- * request made one roster ago. Fold it forward instead of 400ing: the 2026-11
- * rename moved the DEFAULT target, so without this every open tab's next run
- * would have failed until its owner thought to reload.
+ * A roster change and a deploy are not atomic for a client: a tab left open
+ * across the deploy still holds the old id in memory, and a stored draft or
+ * default names whatever was current when it was written. That is not a bad
+ * request, it is a request made one roster ago — so fold it forward instead
+ * of 400ing.
  *
  * Returns undefined for anything that was never a target.
  */
 export function resolveTargetId(id: unknown): TargetModelId | undefined {
-  if (typeof id !== "string") return undefined;
-  if (Object.hasOwn(TARGET_DEVELOPER, id)) return id as TargetModelId;
-  return Object.hasOwn(LEGACY_TARGET_IDS, id) ? LEGACY_TARGET_IDS[id] : undefined;
+  const stored = resolveStoredTargetId(id);
+  if (stored === undefined) return undefined;
+  return LIVE_IDS.has(stored) ? (stored as TargetModelId) : SUCCESSOR.get(stored);
 }
 
 /**
@@ -244,49 +331,6 @@ export function normalizeThinkingLevel(level: ThinkingLevel): ThinkingLadderLeve
   if (level === "xhigh") return "high";
   return level;
 }
-
-/**
- * Which targets take a per-request reasoning depth at all. A total record, so
- * a new roster entry is a compile error here rather than a silent "no dial".
- * `false` = the provider exposes no knob through our adapters, so the
- * composer shows no Thinking rail for that target (under Auto the rail always
- * shows — routing may land on a knob model, and a level sent toward a
- * knob-less one is advisory there, dropped by the route, never a 400).
- *
- * This is the CLIENT's view. The server's is `TARGETS[id].effort` in
- * providers/config.ts — which vocabulary, not merely whether — and
- * tests/unit/models.test.tsx pins the two to each other, because they are
- * the same fact stated on both sides of the wire.
- *
- * Verified against each vendor's API reference 2026-11-28. Every model on
- * the roster but one now takes an effort word: Mistral (Large 4), Meta (Muse
- * 1.2+) and MiniMax (M3.1) all shipped a knob since the 2026-09 pass.
- */
-export const TARGET_HAS_THINKING: Record<TargetModelId, boolean> = {
-  fable_5_2: true,
-  opus_5_5: true,
-  sonnet_5_5: true,
-  haiku_5_5: true,
-  gpt_6_2_astra: true,
-  gpt_6_2_sol: true,
-  gpt_6_1_terra: true,
-  gpt_6_luna: true,
-  deepseek_v4: true,
-  gemini_4_carbon: true,
-  gemini_4_neon: true,
-  gemini_4_hydrogen: true,
-  muse_wonder_1_0: true,
-  muse_spark_1_3: true,
-  minimax_m3_1_flash: true,
-  mistral_large_4: true,
-  kimi_k3_1_pro: true,
-  // Sonar Pro's reasoning control lives on Perplexity's Agent API; the legacy
-  // chat endpoint this adapter still calls documents none.
-  sonar_pro: false,
-  qwen4_max: true,
-  grok_4_7: true,
-  glm_5_3: true,
-};
 
 /** Auto-routing preferences — how Auto weighs strength against price when it
  *  picks the model. A wire vocabulary like the ids above: the client sends one

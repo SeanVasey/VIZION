@@ -4180,3 +4180,19 @@ test:e2e` hard-fails in global-setup until
 - **jsdom 25 reported inline `<span>`s as separate words in accessible names.**
   jsdom 27 does not, which exposed a count announced as "Drafts4". A margin is
   not a space: put one in the markup when two inline pieces are separate words.
+
+## 2026-12-22 — Claude and OpenAI only (ADR-0020)
+
+- **Replacing a model is not renaming it.** Earlier roster moves used
+  `RENAME VALUE`, which relabelled old prompts with a model that never wrote them
+  and forced a tight apply-then-deploy window. Adding the new label and keeping
+  the old one avoids both. Rename only when the label itself was wrong.
+- **"Which model runs this?" and "which model made this?" need separate
+  functions.** One resolver for both would have refiled a Grok prompt under GPT
+  on its next save. See `resolveTargetId` and `resolveStoredTargetId`.
+- **An effort list is per endpoint as well as per model.** OpenAI documents `max`
+  for GPT-6.3 Astra, but only on the Responses API. Check the page for the
+  endpoint the adapter calls.
+- **Stubbing global `fetch` does not stop the OpenAI client.** It keeps its own
+  reference, so a unit test sent a real request (dummy key, 401). Mock the
+  client module instead, as `tests/unit/vision-request.test.ts` does.

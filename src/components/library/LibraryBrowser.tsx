@@ -10,14 +10,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  LEGACY_TARGET_IDS,
-  MODE_LABEL,
-  TARGET_DEVELOPER,
-  TARGET_MODELS,
-  type Developer,
-  type ModeId,
-} from "@/lib/constants";
+import { MODE_LABEL, STORED_MODELS, type Developer, type ModeId } from "@/lib/constants";
 import { relativeTime } from "@/lib/library/util";
 import { MODEL_LABELS as MODEL_LABEL_MAP } from "@/lib/library/model-labels";
 import {
@@ -57,14 +50,10 @@ export type { PromptCard } from "@/lib/library/queries";
  *  PromptCard.target_model is typed `string`, so a card can hold an id this
  *  build no longer knows, and DeveloperIcon destructures PATHS[developer] —
  *  which throws on an unknown key and would blank-screen the whole library.
- *  LEGACY_TARGET_IDS is folded in so a renamed id keeps its colour rather than
- *  silently losing its mark. */
-const MODEL_DEVELOPER_MAP = new Map<string, Developer>([
-  ...TARGET_MODELS.map((m) => [m.id, m.developer] as const),
-  ...Object.entries(LEGACY_TARGET_IDS).map(
-    ([legacy, current]) => [legacy, TARGET_DEVELOPER[current]] as const,
-  ),
-]);
+ *  Built from every stored id, so a retired model keeps its mark. */
+const MODEL_DEVELOPER_MAP = new Map<string, Developer>(
+  STORED_MODELS.map((m) => [m.id, m.developer]),
+);
 
 /**
  * Saved-prompt browser (2026-07 UX audit): saved work leads; filters are

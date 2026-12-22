@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { RATE_LIMITED_MESSAGE, writeLimited } from "@/lib/security/action-limit";
 import { createClient } from "@/lib/supabase/server";
-import { MODES, resolveTargetId, type ModeId, type TargetModelId } from "@/lib/constants";
+import {
+  MODES,
+  resolveStoredTargetId,
+  type ModeId,
+  type StoredTargetId,
+} from "@/lib/constants";
 import { describeWriteError, writeErrorLogLine } from "@/lib/supabase/errors";
 import { deriveTitle } from "@/lib/library/util";
 import { contentHash } from "@/lib/library/hash";
@@ -59,7 +64,7 @@ interface VersionInput {
   output: string;
   rationale?: string | null;
   mode: ModeId;
-  target: TargetModelId;
+  target: StoredTargetId;
   modelUsed: string;
   tokenIn: number;
   tokenOut: number;
@@ -71,17 +76,17 @@ interface VersionInput {
 function validate(v: VersionInput): string | null {
   if (!v.input.trim() || !v.output.trim()) return "Nothing to save.";
   if (!MODE_IDS.has(v.mode)) return "Unknown mode.";
-  if (!resolveTargetId(v.target)) return "Unknown target model.";
+  if (!resolveStoredTargetId(v.target)) return "Unknown target model.";
   return null;
 }
 
-/** Fold a retired target id forward BEFORE anything reads it. A save can be
- *  queued in the offline outbox under one roster and replayed under the
- *  next; the id it carries is then last roster's. The hash, the insert and
- *  the duplicate check must all see the live id, or the replay either fails
- *  the enum or files a card the dedupe cannot match. Call after validate. */
-function withLiveTarget(v: VersionInput): VersionInput {
-  const target = resolveTargetId(v.target);
+/** Bring a renamed target id up to its current label BEFORE anything reads it.
+ *  A save can be queued in the offline outbox under one roster and replayed
+ *  under the next. The hash, the insert and the duplicate check must all see
+ *  the label the DB has now. A RETIRED id is left alone: that model produced
+ *  this output, and saying otherwise would be false. Call after validate. */
+function withStoredTarget(v: VersionInput): VersionInput {
+  const target = resolveStoredTargetId(v.target);
   return target && target !== v.target ? { ...v, target } : v;
 }
 
@@ -95,7 +100,7 @@ export async function savePromptAction(
 ): Promise<SaveResult> {
   const invalid = validate(v);
   if (invalid) return { ok: false, error: invalid };
-  v = withLiveTarget(v);
+  v = withStoredTarget(v);
 
   const supabase = await createClient();
   const {
@@ -170,7 +175,7 @@ export async function addVersionAction(
 ): Promise<SaveResult> {
   const invalid = validate(v);
   if (invalid) return { ok: false, error: invalid };
-  v = withLiveTarget(v);
+  v = withStoredTarget(v);
 
   const supabase = await createClient();
   const {

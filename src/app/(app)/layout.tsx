@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { needsPasswordOnboarding } from "@/lib/auth/onboarding";
 import { devAccentCss, getAppSettings, isOwnerUser } from "@/lib/owner/settings";
+import { resolveTargetId } from "@/lib/constants";
 import { ProfileHydrator } from "@/components/ProfileHydrator";
 import { OutboxFlusher } from "@/components/pwa/OutboxFlusher";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -65,7 +66,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           Auto — the same reading a freshly-created account gets. */}
       <ProfileHydrator
         theme={profile?.theme ?? "system"}
-        defaultModel={profile?.default_model ?? null}
+        // A default saved before its model was retired loads as the successor.
+        defaultModel={resolveTargetId(profile?.default_model) ?? null}
         userId={user.id}
       />
       <OutboxFlusher userId={user.id} />

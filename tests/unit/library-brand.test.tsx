@@ -22,7 +22,7 @@ import { LibraryBrowser } from "@/components/library/LibraryBrowser";
 const CARD: PromptCard = {
   id: "p1",
   title: "Launch email",
-  target_model: "opus_5_5",
+  target_model: "opus_5_6",
   tags: [],
   created_at: "2026-07-01T00:00:00Z",
   updated_at: "2026-07-27T00:00:00Z",
@@ -177,7 +177,7 @@ describe("the developer mark", () => {
     // DeveloperIcon is aria-hidden; a label or sr-only string added later
     // would break every getByText on the model name.
     renderBrowser();
-    expect(screen.getByText("Opus 5.5")).toBeTruthy();
+    expect(screen.getByText("Opus 5.6")).toBeTruthy();
   });
 
   it("degrades to no mark, and no colour, on an id this build doesn't know", () => {
@@ -190,11 +190,12 @@ describe("the developer mark", () => {
     expect(screen.getByText("some_retired_id")).toBeTruthy();
   });
 
-  it("keeps a renamed id's colour instead of dropping it", () => {
-    // LEGACY_TARGET_IDS exists precisely so a rename doesn't orphan saved
-    // prompts; the accent has to follow the same map.
-    const { container } = renderBrowser([{ ...CARD, target_model: "opus_4_8" }]);
-    expect(row(container).style.getPropertyValue("--dev")).toBe("var(--dev-anthropic)");
+  it("keeps the name and colour of a model that left the roster", () => {
+    // The prompt was written by Grok and stays Grok's, even though Grok can no
+    // longer be picked.
+    const { container } = renderBrowser([{ ...CARD, target_model: "grok_4_7" }]);
+    expect(row(container).style.getPropertyValue("--dev")).toBe("var(--dev-xai)");
+    expect(screen.getByText("Grok 4.7")).toBeTruthy();
   });
 });
 

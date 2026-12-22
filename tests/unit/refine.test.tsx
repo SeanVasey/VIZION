@@ -62,7 +62,7 @@ beforeEach(() => {
   useUIStore.setState({
     editorDraft: "",
     activeMode: "clarify",
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
   });
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText: vi.fn(async () => {}) },
@@ -91,7 +91,7 @@ describe("refinement chips (composer wiring)", () => {
     expect(req).toMatchObject({
       input: "an enhanced prompt",
       mode: "clarify",
-      target: "opus_5_5",
+      target: "opus_5_6",
       refine: { kind: "shorter" },
     });
     expect(req.refine.baseInput).toBeUndefined();
@@ -108,7 +108,7 @@ describe("refinement chips (composer wiring)", () => {
     useUIStore.setState({
       editorDraft: "",
       activeMode: "reformat",
-      targetModel: "opus_5_5",
+      targetModel: "opus_5_6",
       reformatFormat: "xml",
     });
     render(

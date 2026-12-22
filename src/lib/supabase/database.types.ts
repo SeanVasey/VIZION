@@ -550,10 +550,13 @@ export type Database = {
       enhance_mode: "clarify" | "polish" | "expand" | "condense" | "reformat" | "target";
       media_kind: "image" | "video" | "audio";
       model_target:
+        | "opus_5_6"
         | "opus_5_5"
+        | "sonnet_5_6"
         | "sonnet_5_5"
         | "haiku_5_5"
         | "gpt_6_2_sol"
+        | "gpt_6_3_astra"
         | "gpt_6_2_astra"
         | "fable_5_2"
         | "deepseek_v4"

@@ -49,7 +49,7 @@ import { tap } from "@/lib/haptics";
  * scrolling pane — the shape the library's swipe rows have always had, and
  * which they answer by keeping `pan-y`. The budget dial became that shape
  * when it moved into the Target sheet (ADR-0014) and grew full-width across
- * a seventeen-row `overflow-y-auto` list, so `scrollableHost` now carries the
+ * an `overflow-y-auto` list, so `scrollableHost` now carries the
  * same exemption. Only the vertical axis is handed back; horizontal stays
  * the gesture's.
  */
@@ -367,7 +367,7 @@ export function useHoldDrag({
    * cannot hand a pan back after the fact: it stops the SLIDER engaging, but
    * the scroll is already lost. On a content-width pill in a rail that costs
    * a thumb-sized dead spot and is the accepted trade (ADR-0012). Across a
-   * full-width band in a seventeen-row list it is a scroll trap (Codex review,
+   * full-width band in a long list it is a scroll trap (Codex review,
    * PR #109) — the same shape as the library's swipe rows, which have always
    * kept `pan-y` for this reason.
    *

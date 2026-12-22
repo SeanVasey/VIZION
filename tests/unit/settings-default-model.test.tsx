@@ -30,7 +30,7 @@ const PROFILE: Profile = {
   auth_method: "github",
   password_set: true,
   theme: "system",
-  default_model: "opus_5_5",
+  default_model: "opus_5_6",
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
@@ -47,7 +47,7 @@ const trigger = () => screen.getByRole("button", { name: /^default model/i });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useUIStore.setState({ targetModel: "opus_5_5", autoTarget: false });
+  useUIStore.setState({ targetModel: "opus_5_6", autoTarget: false });
 });
 
 /**
@@ -61,16 +61,16 @@ describe("Settings default model", () => {
   it("stores a concrete pick and writes it through to the live store", async () => {
     renderPanel();
     fireEvent.click(trigger());
-    fireEvent.click(screen.getByRole("radio", { name: /grok 4\.7/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /gpt-6\.2 sol/i }));
     await vi.waitFor(() =>
       expect(profileActions.updateProfileAction).toHaveBeenCalledWith({
-        default_model: "grok_4_7",
+        default_model: "gpt_6_2_sol",
       }),
     );
-    expect(useUIStore.getState().targetModel).toBe("grok_4_7");
+    expect(useUIStore.getState().targetModel).toBe("gpt_6_2_sol");
     // A concrete default is also the statement "do not open on Auto".
     expect(useUIStore.getState().autoTarget).toBe(false);
-    expect(trigger().textContent).toContain("Grok 4.7");
+    expect(trigger().textContent).toContain("GPT-6.2 Sol");
   });
 
   it("clears to Auto through the picker's Auto row", async () => {
@@ -84,8 +84,13 @@ describe("Settings default model", () => {
     );
     expect(useUIStore.getState().autoTarget).toBe(true);
     // The last pick survives as Auto's fallback — the store's contract.
-    expect(useUIStore.getState().targetModel).toBe("opus_5_5");
+    expect(useUIStore.getState().targetModel).toBe("opus_5_6");
     expect(trigger().textContent).toContain("Auto");
+  });
+
+  it("shows a default whose model was retired as its successor", () => {
+    renderPanel({ ...PROFILE, default_model: "grok_4_7" });
+    expect(trigger().textContent).toContain("GPT-6.2 Sol");
   });
 
   it("offers the clear WITHOUT the routing dial, in Settings' own words", () => {
@@ -118,17 +123,17 @@ describe("Settings default model", () => {
       ok: false,
       error: "nope",
     } as never);
-    useUIStore.setState({ targetModel: "kimi_k3_1_pro", autoTarget: true });
+    useUIStore.setState({ targetModel: "gpt_6_luna", autoTarget: true });
     renderPanel({ ...PROFILE, default_model: null });
     fireEvent.click(trigger());
-    fireEvent.click(screen.getByRole("radio", { name: /grok 4\.7/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /gpt-6\.2 sol/i }));
     // Optimistic apply moves both knobs…
-    expect(useUIStore.getState().targetModel).toBe("grok_4_7");
+    expect(useUIStore.getState().targetModel).toBe("gpt_6_2_sol");
     expect(useUIStore.getState().autoTarget).toBe(false);
     // …and the failure restores BOTH: Auto back on, fallback back to the
     // device's own pick.
     await vi.waitFor(() => expect(useUIStore.getState().autoTarget).toBe(true));
-    expect(useUIStore.getState().targetModel).toBe("kimi_k3_1_pro");
+    expect(useUIStore.getState().targetModel).toBe("gpt_6_luna");
     expect(trigger().textContent).toContain("Auto");
   });
 
@@ -146,7 +151,7 @@ describe("Settings default model", () => {
     // clear would leave the composer on Auto while the account still holds a
     // concrete default.
     await vi.waitFor(() => expect(useUIStore.getState().autoTarget).toBe(false));
-    expect(trigger().textContent).toContain("Opus 5.5");
-    expect(useUIStore.getState().targetModel).toBe("opus_5_5");
+    expect(trigger().textContent).toContain("Opus 5.6");
+    expect(useUIStore.getState().targetModel).toBe("opus_5_6");
   });
 });

@@ -50,7 +50,7 @@ beforeEach(() => {
   draftActions.saveDraftAction.mockResolvedValue({ ok: true, draftId: "d1" });
   useUIStore.setState({
     editorDraft: "",
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
     activeMode: "clarify",
   });
 });
@@ -103,7 +103,7 @@ describe("New prompt button", () => {
   it("saves the whole composer state, then clears and navigates", async () => {
     useUIStore.setState({
       editorDraft: "keep me",
-      targetModel: "sonnet_5_5",
+      targetModel: "sonnet_5_6",
       activeMode: "expand",
       thinkingLevel: "high",
     });
@@ -114,7 +114,7 @@ describe("New prompt button", () => {
     await vi.waitFor(() =>
       expect(draftActions.saveDraftAction).toHaveBeenCalledWith({
         body: "keep me",
-        target: "sonnet_5_5",
+        target: "sonnet_5_6",
         mode: "expand",
         // Resuming into a different model would change what the user gets
         // back, so the target's dial rides along with the body.

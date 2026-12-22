@@ -19,22 +19,22 @@ describe("contentHash", () => {
   });
 
   it("distinguishes the same content saved for a different target (Q5)", () => {
-    expect(contentHash("a", "b", "clarify", "opus_5_5")).not.toBe(
+    expect(contentHash("a", "b", "clarify", "opus_5_6")).not.toBe(
       contentHash("a", "b", "clarify", "kimi_k3_1_pro"),
     );
   });
 
   it("is order-sensitive and separator-guarded", () => {
-    expect(contentHash("a", "b", "clarify", "opus_5_5")).not.toBe(
-      contentHash("b", "a", "clarify", "opus_5_5"),
+    expect(contentHash("a", "b", "clarify", "opus_5_6")).not.toBe(
+      contentHash("b", "a", "clarify", "opus_5_6"),
     );
     // The 0x1f separator prevents "ab"+"c" colliding with "a"+"bc".
     expect(contentHash("ab", "c", "m", "t")).not.toBe(contentHash("a", "bc", "m", "t"));
   });
 
   it("handles multibyte text as utf8 (same as Postgres)", () => {
-    const h = contentHash("café ☕", "naïve — résumé", "expand", "opus_5_5");
+    const h = contentHash("café ☕", "naïve — résumé", "expand", "opus_5_6");
     expect(h).toMatch(/^[0-9a-f]{64}$/);
-    expect(h).toBe(contentHash("café ☕", "naïve — résumé", "expand", "opus_5_5"));
+    expect(h).toBe(contentHash("café ☕", "naïve — résumé", "expand", "opus_5_6"));
   });
 });

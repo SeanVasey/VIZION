@@ -3,11 +3,11 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import {
-  LEGACY_TARGET_IDS,
-  TARGET_MODELS,
+  DEFAULT_TARGET,
   THINKING_LADDER,
   UI_STORE_KEY,
   normalizeThinkingLevel,
+  resolveTargetId,
   type AutoPreference,
   type ModeId,
   type TargetModelId,
@@ -158,7 +158,7 @@ export const useUIStore = create<UIState>()(
       userId: null,
       theme: "system",
       activeMode: "clarify",
-      targetModel: "opus_5_5",
+      targetModel: DEFAULT_TARGET,
       thinkingLevel: null,
       editorDraft: "",
       mediaNoticeAcknowledged: false,
@@ -206,25 +206,23 @@ export const useUIStore = create<UIState>()(
       // `thinkingLevels` record collapses to ONE `thinkingLevel` (ADR-0018);
       // the pinned target's own entry carries over, folded onto the ladder,
       // and the 2026-09 roster renames (fable_5 → fable_5_1 …) re-key the
-      // target through LEGACY_TARGET_IDS like every rename before them.
+      // target like every rename before them.
       // v8: the 2026-11 roster renames (opus_5 → opus_5_5 and thirteen more).
+      // v9: the 2026-12 cut to Claude and OpenAI; a retired pick moves to its
+      // successor.
       // No new migration LOGIC — the bump is the whole change, and it is not
       // optional: `migrate` runs only when the stored version differs, so a
-      // rename shipped under an unchanged version leaves every device that
+      // roster change shipped under an unchanged version leaves every device that
       // had picked a renamed model holding an id the route 400s on. Every
       // roster rename bumps this (tests/unit/ui-store.test.ts pins it to the
       // legacy map's size so the two cannot move apart).
-      version: 8,
+      version: 9,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as Partial<UIState> & {
           thinkingLevels?: Record<string, unknown>;
         };
-        const valid = new Set<string>(TARGET_MODELS.map((m) => m.id));
-        const t = s.targetModel as string | undefined;
         const targetModel: TargetModelId =
-          t && valid.has(t)
-            ? (t as TargetModelId)
-            : ((t ? LEGACY_TARGET_IDS[t] : undefined) ?? "opus_5_5");
+          resolveTargetId(s.targetModel) ?? DEFAULT_TARGET;
 
         // The single level: a v7 value passes through (re-validated against
         // the ladder); a pre-v7 record contributes the entry for the target
@@ -234,8 +232,7 @@ export const useUIStore = create<UIState>()(
         let level: unknown = s.thinkingLevel;
         if (level === undefined && s.thinkingLevels) {
           for (const [key, value] of Object.entries(s.thinkingLevels)) {
-            const id = valid.has(key) ? key : LEGACY_TARGET_IDS[key];
-            if (id === targetModel) level = value;
+            if (resolveTargetId(key) === targetModel) level = value;
           }
         }
         const ladder = THINKING_LADDER as readonly string[];

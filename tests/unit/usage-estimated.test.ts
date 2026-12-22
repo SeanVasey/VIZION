@@ -8,14 +8,11 @@ import { describe, expect, it, vi } from "vitest";
  */
 vi.mock("@/lib/providers/anthropic", () => ({ streamAnthropic: vi.fn() }));
 vi.mock("@/lib/providers/openai", () => ({ streamOpenAI: vi.fn() }));
-vi.mock("@/lib/providers/google", () => ({ streamGoogle: vi.fn() }));
-vi.mock("@/lib/providers/mistral", () => ({ streamMistral: vi.fn() }));
-vi.mock("@/lib/providers/xai", () => ({ streamXAI: vi.fn() }));
 
 import { streamAnthropic } from "@/lib/providers/anthropic";
 import type { ProviderStreamChunk } from "@/lib/providers/errors";
 
-const ARGS = { input: "hi", mode: "clarify", target: "sonnet_5_5" } as const;
+const ARGS = { input: "hi", mode: "clarify", target: "sonnet_5_6" } as const;
 
 function feed(...chunks: ProviderStreamChunk[]) {
   vi.mocked(streamAnthropic).mockImplementation(async function* () {
@@ -39,25 +36,6 @@ describe("usage estimate marking (INV-04 cost truth)", () => {
     // The fallback still charges the cap — estimates are marked, not zeroed.
     expect(result.tokenIn).toBeGreaterThan(0);
     expect(result.tokenOut).toBeGreaterThan(0);
-  });
-
-  it("adds the provider's reasoning floor to the fallback estimate (PRV-003)", async () => {
-    feed({ text: '{"output":"done","rationale":"why"}' }, { estReasoningTokens: 1000 });
-    const result = await drainDone();
-    expect(result.usageEstimated).toBe(true);
-    // ceil(raw/4) is ~9 tokens here — the floor must dominate.
-    expect(result.tokenOut).toBeGreaterThanOrEqual(1000);
-  });
-
-  it("ignores the reasoning floor when real usage arrives", async () => {
-    feed(
-      { text: '{"output":"done","rationale":"why"}' },
-      { estReasoningTokens: 1000 },
-      { usage: { tokenIn: 12, tokenOut: 9 } },
-    );
-    const result = await drainDone();
-    expect(result.tokenOut).toBe(9);
-    expect(result.usageEstimated).toBeUndefined();
   });
 
   it("never marks provider-reported usage", async () => {

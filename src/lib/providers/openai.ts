@@ -15,9 +15,9 @@ import { providerBudget, withIdleTimeout } from "@/lib/providers/idle-timeout";
 
 /** The SDK's streaming params, widened: this SDK version types
  *  `reasoning_effort` as the low/medium/high trio, while the GPT-6 line
- *  accepts `xhigh` and `max` on the same field (developers.openai.com/api/
- *  docs/guides/reasoning, 2026-11-28). Unknown values pass through to the
- *  wire as-is. `none` is never sent: GPT-6.2 Astra and Sol reject it. */
+ *  accepts `xhigh` (and, except on GPT-6.3 Astra, `max`) on the same field (developers.openai.com/api/
+ *  docs/guides/reasoning, 2026-12-22). Unknown values pass through to the
+ *  wire as-is. `none` is never sent: GPT-6.2 Sol rejects it. */
 type OpenAIStreamParams = Omit<
   OpenAI.ChatCompletionCreateParamsStreaming,
   "reasoning_effort"
@@ -33,7 +33,7 @@ export function buildOpenAIParams(
   system: string,
   input: string,
   level?: ProviderRequestOptions["thinkingLevel"],
-  vocabulary: EffortVocabulary = "openai",
+  vocabulary: EffortVocabulary = "five",
 ): OpenAIStreamParams {
   const reasoningEffort = providerEffort(vocabulary, level);
   return {

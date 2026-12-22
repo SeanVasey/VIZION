@@ -16,7 +16,7 @@ describe("parseLibraryParams", () => {
   it("accepts valid values and takes the first of arrays", () => {
     const f = parseLibraryParams({
       q: " launch ",
-      model: "opus_5_5",
+      model: "opus_5_6",
       mode: "target",
       tag: "marketing",
       view: ["favorites", "archived"],
@@ -24,7 +24,7 @@ describe("parseLibraryParams", () => {
     });
     expect(f).toEqual({
       q: "launch",
-      model: "opus_5_5",
+      model: "opus_5_6",
       mode: "target",
       tag: "marketing",
       view: "favorites",
@@ -89,7 +89,7 @@ describe("countActiveFilters", () => {
       countActiveFilters({
         view: "favorites",
         sort: "title",
-        model: "opus_5_5",
+        model: "opus_5_6",
         mode: "polish",
         tag: "x",
         collection: "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -128,13 +128,23 @@ describe("cursor", () => {
   });
 });
 
-describe("parseLibraryParams — retired model ids", () => {
-  it("folds a bookmarked pre-rename model filter forward instead of dropping it", () => {
+describe("parseLibraryParams — stored model ids", () => {
+  it("filters by the model that WROTE the prompt, retired or not", () => {
+    // Folding a retired id to its successor here would answer "show me my Grok
+    // prompts" with GPT ones, and leave the Grok ones unfilterable.
+    expect(parseLibraryParams({ model: "grok_4_7" }).model).toBe("grok_4_7");
+    expect(parseLibraryParams({ model: "opus_5_5" }).model).toBe("opus_5_5");
+    expect(parseLibraryParams({ model: "opus_5_6" }).model).toBe("opus_5_6");
+  });
+
+  it("brings a renamed id in an old bookmark up to the label its rows carry", () => {
     expect(parseLibraryParams({ model: "opus_5" }).model).toBe("opus_5_5");
     expect(parseLibraryParams({ model: "gemini_3_8_flash" }).model).toBe(
       "gemini_4_hydrogen",
     );
-    expect(parseLibraryParams({ model: "opus_5_5" }).model).toBe("opus_5_5");
+  });
+
+  it("drops anything that was never a model", () => {
     expect(parseLibraryParams({ model: "not-a-model" }).model).toBeUndefined();
   });
 });

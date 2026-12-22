@@ -84,7 +84,7 @@ beforeEach(() => {
     editorDraft: "",
     activeMode: "polish",
     autoTarget: false,
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
     thinkingLevel: null,
     // Default the how-to line OUT of the way; its own block turns it back on.
     dialTipSeen: true,
@@ -156,15 +156,6 @@ describe("thinking rail sizing", () => {
     // The name yields, never the dial: minmax(0,1fr) is what lets a long model
     // name truncate instead of pushing the dial off a 320px screen.
     expect(line.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
-  });
-
-  it("gives the picker the whole line when the model has no depth to set", () => {
-    useUIStore.setState({ targetModel: "sonar_pro" });
-    const { container } = renderComposer();
-    expect(screen.queryByRole("slider", { name: "Thinking depth" })).toBeNull();
-    expect(container.querySelector("[data-composer-options]")!.className).toContain(
-      "grid-cols-1",
-    );
   });
 
   it("wears the hold affordance at rest — decoration only, name untouched", () => {
@@ -301,19 +292,15 @@ describe("thinking rail behaviour", () => {
     expect(screen.getByText("Auto").className).toContain("text-silver");
   });
 
-  it("offers the SAME ladder for every model, and no rail for one with no knob", () => {
-    // ADR-0018: one four-stop ladder, whatever the target. Opus, Gemini and
-    // Grok all top out at Max and start at Low; the ADAPTER translates.
+  it("offers the SAME ladder for every model", () => {
+    // ADR-0018: one four-stop ladder, whatever the target. Every model tops
+    // out at Max and starts at Low; the ADAPTER translates.
     const { rerender } = renderComposer();
     fireEvent.keyDown(thinkingTrigger(), { key: "End" });
     expect(thinkingTrigger()).toHaveTextContent("Max");
     expect(thinkingTrigger().getAttribute("aria-valuemax")).toBe("4");
 
-    for (const targetModel of [
-      "gemini_4_hydrogen",
-      "grok_4_7",
-      "kimi_k3_1_pro",
-    ] as const) {
+    for (const targetModel of ["gpt_6_3_astra", "haiku_5_5", "gpt_6_luna"] as const) {
       useUIStore.setState({ targetModel });
       rerender(
         <ToastProvider>
@@ -325,24 +312,10 @@ describe("thinking rail behaviour", () => {
       expect(thinkingTrigger()).toHaveTextContent("Max");
       expect(submit().thinkingLevel).toBe("max");
     }
-
-    // Sonar Pro takes no per-request level — the whole rail goes away, and
-    // the request carries no level for it (the route would drop it anyway;
-    // the preference is kept in the store for the next model that can use
-    // it). It is the ONLY knob-less model left on the roster: Mistral, the
-    // example this test used until 2026-11, gained one with Large 4.
-    useUIStore.setState({ targetModel: "sonar_pro" });
-    rerender(
-      <ToastProvider>
-        <EnhanceComposer />
-      </ToastProvider>,
-    );
-    expect(screen.queryByText("Thinking")).toBeNull();
-    expect(useUIStore.getState().thinkingLevel).toBe("max");
   });
 
-  it("keeps the rail under Auto — routing may land on a model with a knob", () => {
-    useUIStore.setState({ targetModel: "sonar_pro", autoTarget: true });
+  it("keeps the dial under Auto", () => {
+    useUIStore.setState({ autoTarget: true });
     renderComposer();
     expect(thinkingTrigger()).toBeInTheDocument();
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
@@ -353,16 +326,16 @@ describe("thinking rail behaviour", () => {
   });
 
   it("drops a failed run's error when the model, mode or routing changes", () => {
-    // "Mistral request failed: 401" must not keep sitting under a composer
+    // "GPT request failed: 401" must not keep sitting under a composer
     // now aimed at Opus — a setting that hangs around past its relevance
     // (owner, 2026-09-11). The mutation's error state resets on the change.
     mockMutation.isError = true;
-    mockMutation.error = { message: "Mistral request failed: 401", status: 502 };
-    useUIStore.setState({ targetModel: "mistral_large_4" });
+    mockMutation.error = { message: "GPT request failed: 401", status: 502 };
+    useUIStore.setState({ targetModel: "gpt_6_2_sol" });
     renderComposer();
-    expect(screen.getByRole("alert")).toHaveTextContent("Mistral request failed");
+    expect(screen.getByRole("alert")).toHaveTextContent("GPT request failed");
     expect(mockMutation.reset).not.toHaveBeenCalled();
-    act(() => useUIStore.setState({ targetModel: "opus_5_5" }));
+    act(() => useUIStore.setState({ targetModel: "opus_5_6" }));
     expect(mockMutation.reset).toHaveBeenCalledTimes(1);
     mockMutation.isError = false;
     mockMutation.error = null;
@@ -497,8 +470,8 @@ describe("thinking rail hold-slider (ADR-0012)", () => {
     });
   });
 
-  it("keeps the same five detents on Grok and Gemini — the ladder is not per model", () => {
-    useUIStore.setState({ targetModel: "grok_4_7" });
+  it("keeps the same five detents on Astra and Haiku — the ladder is not per model", () => {
+    useUIStore.setState({ targetModel: "gpt_6_3_astra" });
     const { rerender } = renderComposer();
     fireEvent.pointerDown(thinkingTrigger(), {
       pointerId: 1,
@@ -512,7 +485,7 @@ describe("thinking rail hold-slider (ADR-0012)", () => {
     expect(overlay()!.querySelectorAll("[data-detent-bar]")).toHaveLength(5);
     fireEvent.pointerCancel(thinkingTrigger(), { pointerId: 1 });
 
-    useUIStore.setState({ targetModel: "gemini_4_hydrogen" });
+    useUIStore.setState({ targetModel: "haiku_5_5" });
     rerender(
       <ToastProvider>
         <EnhanceComposer />
@@ -583,11 +556,11 @@ describe("thinking rail hold-slider (ADR-0012)", () => {
       clientY: 400,
     });
     expect(fill().getAttribute("data-tone")).toBe("ultra"); // max
-    // Chip says the level alone — "Opus 5.5" is already on the Target rail
+    // Chip says the level alone — "Opus 5.6" is already on the Target rail
     // and in the commit announcement; the readout must not stack the model
     // name beside itself (owner de-duplication, 2026-08-10).
     expect(overlay()!.textContent).toContain("Max");
-    expect(overlay()!.textContent).not.toContain("Opus 5.5");
+    expect(overlay()!.textContent).not.toContain("Opus 5.6");
     fireEvent.pointerUp(trigger, {
       pointerId: 1,
       clientX: DOWN_X + 4 * DETENT_SPACING_PX,

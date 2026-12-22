@@ -13,7 +13,7 @@
  * burying it in a generic "write failed".
  */
 
-import { TARGET_MODELS } from "@/lib/constants";
+import { STORED_MODELS } from "@/lib/constants";
 
 /** Postgres `invalid_text_representation` — the code an unknown enum label hits. */
 const INVALID_TEXT_REPRESENTATION = "22P02";
@@ -35,7 +35,7 @@ interface EnumMismatch {
 }
 
 const TARGET_LABELS: Record<string, string> = Object.fromEntries(
-  TARGET_MODELS.map((m) => [m.id, m.label]),
+  STORED_MODELS.map((m) => [m.id, m.label]),
 );
 
 /**

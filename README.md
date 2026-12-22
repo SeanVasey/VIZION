@@ -18,11 +18,9 @@ _Clarify · Polish · Expand · Condense · Reformat · Adapt — the same idea,
 </div>
 
 > **Successor to rePROMPTer 2.** Where rePROMPTer _upgraded_ a prompt, VIZION
-> _transforms_ it — across twenty-one target models from twelve developers
-> (Fable 5.2 · Opus 5.5 · Sonnet 5.5 · Haiku 5.5 · GPT-6.2 Astra · GPT-6.2 Sol ·
-> GPT-6.1 Terra · GPT-6 Luna · DeepSeek V4 Pro · Gemini 4 Carbon/Neon/Hydrogen ·
-> Muse Wonder 1.0 · Muse Spark 1.3 · MiniMax M3.1 Flash · Mistral Large 4 ·
-> Kimi K3.1 Pro · Sonar Pro · Qwen4 Max · Grok 4.7 · GLM-5.3),
+> _transforms_ it — across eight target models from Anthropic and OpenAI
+> (Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 · GPT-6.3 Astra · GPT-6.2 Sol ·
+> GPT-6.1 Terra · GPT-6 Luna),
 > one thinking-depth dial for every model, six enhancement modes, and media-aware
 > prompt construction, with accounts and a versioned prompt library.
 
@@ -49,16 +47,10 @@ Client (PWA, Next.js 16 · React 19)
   └─ Service worker: SWR(same-origin static assets) · NetworkOnly navigations → offline.html
         │  HTTPS — no model keys client-side
         ▼
-Next Route Handlers (Node) ── Provider Adapter ──┬─ Anthropic  (fable_5_2 · opus_5_5 · sonnet_5_5 · haiku_5_5)
-  ├─ /api/enhance   (mode + target → formatter)  ├─ OpenAI     (gpt_6_2_astra · gpt_6_2_sol · gpt_6_1_terra · gpt_6_luna)
-  ├─ /api/media     (extract → attributes)        ├─ Google     (gemini_4_carbon · gemini_4_neon · gemini_4_hydrogen)
-  └─ per-user rate limit + cost cap + audit log   ├─ Mistral    (mistral_large_4)
-                                                  ├─ xAI        (grok_4_7)
-                                                  └─ OpenAI-compatible proxy:
-                                                     DeepSeek (deepseek_v4) · Meta (muse_wonder_1_0 · muse_spark_1_3)
-                                                     MiniMax (minimax_m3_1_flash) · Moonshot (kimi_k3_1_pro)
-                                                     Perplexity (sonar_pro) · Qwen (qwen4_max)
-                                                     Z.ai (glm_5_3)
+Next Route Handlers (Node) ── Provider Adapter ──┬─ Anthropic  (fable_5_2 · opus_5_6 · sonnet_5_6 · haiku_5_5)
+  ├─ /api/enhance   (mode + target → formatter)  └─ OpenAI     (gpt_6_3_astra · gpt_6_2_sol · gpt_6_1_terra · gpt_6_luna)
+  ├─ /api/media     (extract → attributes)
+  └─ per-user rate limit + cost cap + audit log
         │
         ▼
 Supabase ── Postgres (RLS) · Auth (magic link · GitHub · Google) · Storage (avatars, media)
