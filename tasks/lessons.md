@@ -4227,3 +4227,7 @@ test:e2e` hard-fails in global-setup until
   only at rest.
 - **Make a control's touch box, not its ink, clear its neighbour.** A 6px negative
   margin looked right and took the bottom of the model button.
+- **A faked reply needs the service worker blocked.** `page.route` does not see
+  requests that go through one, and WebKit sends them there once the worker
+  controls the page. Chromium passed locally; only CI's WebKit run showed it. Use
+  `test.use({ serviceWorkers: "block" })` wherever a spec fakes `/api/*`.

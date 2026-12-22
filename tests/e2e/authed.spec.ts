@@ -364,56 +364,65 @@ test.describe("authenticated app", () => {
     }
   });
 
-  test("a run goes from ENHANCE to its result and back to the prompt", async ({
-    page,
-  }) => {
-    const input = "Write a launch email. Keep it short.";
-    const result = {
-      output: "Write a launch email. Keep it under 120 words.",
-      rationale: "Set a word limit.",
-      diff: [
-        { op: "equal", text: "Write a launch email. Keep it " },
-        { op: "removed", text: "short." },
-        { op: "added", text: "under 120 words." },
-      ],
-      modelUsed: "stub-model",
-      tokenIn: 12,
-      tokenOut: 34,
-      costUsd: 0.001,
-      usage: { todayCost: 0.001, capUsd: 5 },
-    };
-    let finish = () => {};
-    const held = new Promise<void>((resolve) => (finish = resolve));
-    await page.route("**/api/enhance", async (route) => {
-      await held;
-      await route.fulfill({
-        status: 200,
-        headers: { "content-type": "text/event-stream" },
-        body: `data: ${JSON.stringify({ type: "done", result })}\n\n`,
+  test.describe("with the enhance reply faked", () => {
+    // WebKit sends a controlled page's requests through the service worker, where
+    // `page.route` cannot see them: the run reached the real route and got its
+    // "not configured" answer.
+    test.use({ serviceWorkers: "block" });
+
+    test("a run goes from ENHANCE to its result and back to the prompt", async ({
+      page,
+    }) => {
+      const input = "Write a launch email. Keep it short.";
+      const result = {
+        output: "Write a launch email. Keep it under 120 words.",
+        rationale: "Set a word limit.",
+        diff: [
+          { op: "equal", text: "Write a launch email. Keep it " },
+          { op: "removed", text: "short." },
+          { op: "added", text: "under 120 words." },
+        ],
+        modelUsed: "stub-model",
+        tokenIn: 12,
+        tokenOut: 34,
+        costUsd: 0.001,
+        usage: { todayCost: 0.001, capUsd: 5 },
+      };
+      let finish = () => {};
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      await page.route("**/api/enhance", async (route) => {
+        await held;
+        await route.fulfill({
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+          body: `data: ${JSON.stringify({ type: "done", result })}\n\n`,
+        });
       });
+
+      const field = page.getByLabel("Prompt input");
+      await field.fill(input);
+      await page.getByRole("button", { name: "ENHANCE" }).click();
+      // The run has the screen to itself, with one way out.
+      await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+      await expect(field).toHaveCount(0);
+      finish();
+
+      const shown = page.locator("[data-result-side]");
+      await expect(shown).toHaveText(result.output);
+      await expect(shown.locator(".mark-added")).toHaveText("under 120 words.");
+      const bar = (await page.locator("[data-result-bar]").boundingBox())!;
+      const nav = (await page
+        .getByRole("navigation", { name: "Primary" })
+        .boundingBox())!;
+      expect(bar.y + bar.height).toBeLessThanOrEqual(nav.y + 1);
+
+      await page.getByRole("button", { name: "Original", exact: true }).click();
+      await expect(shown).toHaveText(input);
+      await page.getByRole("button", { name: "Edit prompt" }).click();
+      await expect(field).toHaveValue(input);
+      await page.getByRole("button", { name: "Back to your result" }).click();
+      await expect(shown).toBeVisible();
     });
-
-    const field = page.getByLabel("Prompt input");
-    await field.fill(input);
-    await page.getByRole("button", { name: "ENHANCE" }).click();
-    // The run has the screen to itself, with one way out.
-    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
-    await expect(field).toHaveCount(0);
-    finish();
-
-    const shown = page.locator("[data-result-side]");
-    await expect(shown).toHaveText(result.output);
-    await expect(shown.locator(".mark-added")).toHaveText("under 120 words.");
-    const bar = (await page.locator("[data-result-bar]").boundingBox())!;
-    const nav = (await page.getByRole("navigation", { name: "Primary" }).boundingBox())!;
-    expect(bar.y + bar.height).toBeLessThanOrEqual(nav.y + 1);
-
-    await page.getByRole("button", { name: "Original", exact: true }).click();
-    await expect(shown).toHaveText(input);
-    await page.getByRole("button", { name: "Edit prompt" }).click();
-    await expect(field).toHaveValue(input);
-    await page.getByRole("button", { name: "Back to your result" }).click();
-    await expect(shown).toBeVisible();
   });
 
   test("settings renders the signed-in identity", async ({ page }) => {
