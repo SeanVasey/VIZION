@@ -49,13 +49,9 @@ describe("reduced-effects gate covers every ambient layer", () => {
   });
 
   it.each([
-    ".bg-nebula-bloom",
-    ".nebula-canvas",
     ".result-shimmer::before",
-    ".glass",
-    ".glass-solid",
     ".dev-edge",
-    ".horizon-node",
+    ".skeleton",
     // The capsule's frosted ground and the resting dial's pulse ring — both
     // added with the halo redesign, both decorative, both therefore owing the
     // toggle an answer.
@@ -71,12 +67,6 @@ describe("reduced-effects gate covers every ambient layer", () => {
       GATED_SELECTORS.some((s) => s.endsWith(` ${selector}`)),
       `no [data-reduced-effects] rule targets ${selector}`,
     ).toBe(true);
-  });
-
-  it("silences the glass grain specifically, not just some glass property", () => {
-    const glassRule = /\[data-reduced-effects\]\s+\.glass\s*\{([^}]*)\}/.exec(CSS);
-    expect(glassRule).not.toBeNull();
-    expect(glassRule![1]).toMatch(/background-image:\s*none/);
   });
 });
 
@@ -140,8 +130,8 @@ describe("glass depth tokens", () => {
   });
 
   it("composes the capsule's lift shadow over the sheen, never replacing it", () => {
-    // box-shadow is a single property and the level chip also carries
-    // `.glass-solid`, whose sheen this would otherwise wipe. Sheen first.
+    // box-shadow is a single property: the lift has to restate the lit top
+    // edge the capsule still wears, and it draws first.
     const rule = /\n\s*\.hold-slider-lift\s*\{([^}]*)\}/.exec(CSS);
     expect(rule).not.toBeNull();
     const shadow = /box-shadow:\s*([\s\S]*?);/.exec(rule![1]!)![1]!;

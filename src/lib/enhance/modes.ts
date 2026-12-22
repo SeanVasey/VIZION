@@ -25,12 +25,12 @@ export const MODE_INSTRUCTIONS: Record<ModeId, string> = {
  *  pill on hover/focus/selection. Plain language: each line says what the
  *  mode does to the user's prompt. */
 export const MODE_BLURB: Record<ModeId, string> = {
-  polish: "Fixes spelling and grammar only; your wording stays intact.",
-  clarify: "Sharpens what you're asking for — same request, no ambiguity.",
-  expand: "Adds the detail, structure, and constraints your prompt is missing.",
-  condense: "Trims your prompt to the essentials without losing instructions.",
+  polish: "Fixes spelling and grammar; keeps your wording.",
+  clarify: "Same request, with the ambiguity removed.",
+  expand: "Adds the detail and structure it's missing.",
+  condense: "Cuts it to the essentials, keeps instructions.",
   // Reformat is about SHAPE, Adapt is about the engine's IDIOM — the two used
   // to be a sentence apart, which left neither predictable.
-  reformat: "Restructures your prompt into a shape you choose — JSON, steps, XML.",
-  target: "Adapts your prompt to the selected model's preferred style.",
+  reformat: "Restructures it as JSON, steps, XML and more.",
+  target: "Adapts it to the selected model's style.",
 };

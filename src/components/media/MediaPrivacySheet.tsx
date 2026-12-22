@@ -69,8 +69,7 @@ export function MediaPrivacySheet({
         </li>
       </ul>
       <p className="font-body mt-3 text-xs text-silver">
-        You can change the storage default any time from the tray&apos;s
-        &quot;Originals&quot; toggle.
+        You can change this any time: tap the ? beside Attach.
       </p>
     </Sheet>
   );

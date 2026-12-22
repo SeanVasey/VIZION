@@ -139,11 +139,32 @@ describe("thinking rail sizing", () => {
     expect(dial.getAttribute("aria-valuetext")).toBe("High");
   });
 
-  it("labels the rail without a `htmlFor` pointing at nothing", () => {
+  it("names itself, since nothing beside it does", () => {
     renderComposer();
-    // The caption is a span; the dial carries its own accessible name.
-    expect(screen.getByText("Thinking").tagName).toBe("SPAN");
+    // The visible captions left with the stacked rails (ADR-0019): the pill
+    // shows a meter and a level, so the accessible name is the only place the
+    // word "thinking" survives.
     expect(thinkingTrigger()).toHaveAccessibleName("Thinking depth");
+    expect(targetTrigger()).toHaveAccessibleName(/^Target model:/);
+  });
+
+  it("shares one line with the model picker", () => {
+    const { container } = renderComposer();
+    const line = container.querySelector("[data-composer-options]")!;
+    expect(line.contains(targetTrigger())).toBe(true);
+    expect(line.contains(thinkingTrigger())).toBe(true);
+    // The name yields, never the dial: minmax(0,1fr) is what lets a long model
+    // name truncate instead of pushing the dial off a 320px screen.
+    expect(line.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
+  });
+
+  it("gives the picker the whole line when the model has no depth to set", () => {
+    useUIStore.setState({ targetModel: "sonar_pro" });
+    const { container } = renderComposer();
+    expect(screen.queryByRole("slider", { name: "Thinking depth" })).toBeNull();
+    expect(container.querySelector("[data-composer-options]")!.className).toContain(
+      "grid-cols-1",
+    );
   });
 
   it("wears the hold affordance at rest — decoration only, name untouched", () => {
@@ -323,7 +344,7 @@ describe("thinking rail behaviour", () => {
   it("keeps the rail under Auto — routing may land on a model with a knob", () => {
     useUIStore.setState({ targetModel: "sonar_pro", autoTarget: true });
     renderComposer();
-    expect(screen.getByText("Thinking")).toBeInTheDocument();
+    expect(thinkingTrigger()).toBeInTheDocument();
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
     const req = submit();
@@ -398,15 +419,18 @@ describe("the prompt field (2026-09 form pass)", () => {
 
   it("keeps the action rail sticky above the bottom nav, outside any scroll container", () => {
     // A long draft used to push ENHANCE a screen below the field. The rail
-    // sticks to the page scroll — which only works because the chassis clips
-    // with `overflow-clip`, never `overflow-hidden` (a scroll container).
+    // sticks to the page scroll, which only works while no ancestor inside the
+    // composer is a scroll container — `overflow-hidden` makes one, and
+    // `overflow-clip` does not.
     const { container } = renderComposer();
     const rail = container.querySelector<HTMLElement>("[data-composer-rail]")!;
     expect(rail.className).toContain("sticky");
     expect(rail.style.bottom).toContain("--bottom-nav-h");
-    const chassis = rail.closest(".glass-solid")!;
-    expect(chassis.className).toContain("overflow-clip");
-    expect(chassis.className).not.toContain("overflow-hidden");
+    // Opaque: it can float over the controls above it.
+    expect(rail.className).toContain("bg-bg");
+    for (let el = rail.parentElement; el && el !== container; el = el.parentElement) {
+      expect(el.className).not.toMatch(/overflow-(hidden|auto|scroll)/);
+    }
   });
 });
 

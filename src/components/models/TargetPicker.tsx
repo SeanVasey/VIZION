@@ -156,10 +156,13 @@ function TargetPickerImpl({
       >
         <span className="sr-only">{label}: </span>
         {auto ? (
-          <AutoGlyph className="h-4 w-4 text-accent" />
+          <AutoGlyph className="h-4 w-4 shrink-0 text-silver" />
         ) : (
           developer && (
-            <DeveloperIcon developer={developer} className="h-4 w-4 text-accent" />
+            <DeveloperIcon
+              developer={developer}
+              className="h-4 w-4 shrink-0 text-silver"
+            />
           )
         )}
         {/* `grow` so a full-width trigger (Settings) pushes the chevron to the
@@ -301,7 +304,7 @@ function TargetPickerSheet({
                 // borders.
                 className="font-body flex min-h-[44px] w-full items-center gap-3 px-4 py-3 text-left text-sm text-text transition-colors hover-hair"
               >
-                <AutoGlyph className="h-4 w-4 shrink-0 text-accent" />
+                <AutoGlyph className="h-4 w-4 shrink-0 text-silver" />
                 <span className="grow">
                   Auto
                   <span className="block text-xs text-silver">
@@ -363,7 +366,7 @@ function TargetPickerSheet({
                   >
                     <DeveloperIcon
                       developer={group.developer}
-                      className="h-4 w-4 shrink-0 text-accent"
+                      className="h-4 w-4 shrink-0 text-silver"
                     />
                     <span className="grow truncate">{m.label}</span>
                     {active && <CheckGlyph />}

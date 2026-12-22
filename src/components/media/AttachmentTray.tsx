@@ -165,6 +165,7 @@ function AttachmentTrayImpl({
   /** The rail's `?` disclosure — what each media kind actually contributes. */
   const [helpOpen, setHelpOpen] = useState(false);
   const helpId = useId();
+  const helpButton = useRef<HTMLButtonElement>(null);
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const [roleFor, setRoleFor] = useState<string | null>(null);
   const [generateFor, setGenerateFor] = useState<string | null>(null);
@@ -500,15 +501,114 @@ function AttachmentTrayImpl({
     return model;
   }
 
+  /** Escape closes the help panel from the button or from inside it, and leaves
+   *  focus on the button that opened it. */
+  function closeHelpOnEscape(e: React.KeyboardEvent) {
+    if (e.key !== "Escape" || !helpOpen) return;
+    e.stopPropagation();
+    setHelpOpen(false);
+    helpButton.current?.focus();
+  }
+
   const detailsItem = items.find((it) => it.id === detailsFor) ?? null;
   const roleItem = items.find((it) => it.id === roleFor) ?? null;
   const generateItem = items.find((it) => it.id === generateFor) ?? null;
 
+  // A fragment, not a box: these are children of the composer's wrapping action
+  // row, so Attach sits beside Paste and Template, and anything that needs the
+  // full width asks for it with `basis-full` and lands on its own line.
   return (
-    <div className="border-t border-hair">
+    <>
+      <input
+        ref={fileInput}
+        type="file"
+        accept={MEDIA_ACCEPT}
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) onPick(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <span className="inline-flex items-center">
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={busy || (!budget.over ? false : mediaStoreByDefault)}
+          className="glass pill font-body inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-left text-sm text-text transition-colors hover-hair disabled:opacity-50"
+        >
+          <UploadGlyph className="hidden h-4 w-4 shrink-0 text-silver min-[375px]:block" />
+          {busy ? (
+            "Working through your files…"
+          ) : budget.over && mediaStoreByDefault ? (
+            "Storage full — remove media below"
+          ) : (
+            <span>
+              Attach<span className="sr-only"> media</span>
+            </span>
+          )}
+        </button>
+        <button
+          ref={helpButton}
+          type="button"
+          onClick={() => setHelpOpen((v) => !v)}
+          onKeyDown={closeHelpOnEscape}
+          aria-expanded={helpOpen}
+          aria-controls={helpId}
+          aria-label="What happens to attached media?"
+          // The mark is 18px in a 44px target; the negative margins give the
+          // blank part back to the row without shrinking what a thumb can hit.
+          className="-ml-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-silver transition-colors hover:text-chalk"
+        >
+          <span
+            aria-hidden="true"
+            className="font-body flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-full border border-hair text-[0.625rem] leading-none"
+          >
+            ?
+          </span>
+        </button>
+      </span>
+      {/* What happens to a file, and the switch that decides whether we keep it.
+          The switch lives here rather than in the attachment list because it
+          applies at upload time: it has to be reachable BEFORE the first file
+          goes up, not after. In flow — the prompt card clips, and a floating
+          panel would be cut by it. */}
+      {helpOpen && (
+        <div
+          id={helpId}
+          onKeyDown={closeHelpOnEscape}
+          className="font-body flex basis-full flex-col items-start gap-2 rounded-xl border border-hair px-3 py-2.5 text-xs leading-snug text-silver"
+        >
+          <p>
+            Images are analyzed; video contributes its first frame; audio contributes file
+            metadata only.
+          </p>
+          {/* State is carried by the word plus a dot — filled when originals are
+              stored, hollow when not kept — never by colour alone, and never by
+              the Laser fill: it reports a standing preference. */}
+          <button
+            type="button"
+            onClick={() => setMediaStoreByDefault(!mediaStoreByDefault)}
+            aria-pressed={mediaStoreByDefault}
+            className="glass pill inline-flex min-h-[44px] items-center gap-2 px-3.5 text-sm text-silver transition-colors hover-hair"
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                mediaStoreByDefault ? "bg-pulse" : "border border-silver"
+              }`}
+            />
+            <span>Originals</span>
+            <span className="text-text">
+              {mediaStoreByDefault ? "stored" : "not kept"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Attachment rows. */}
       {items.length > 0 && (
-        <ul className="flex flex-col divide-y divide-hair px-3">
+        <ul className="flex basis-full flex-col divide-y divide-hair px-1">
           {items.map((item) => (
             <li key={item.id} className="flex flex-col gap-1.5 py-2.5">
               <div className="flex items-center gap-2.5">
@@ -592,7 +692,7 @@ function AttachmentTrayImpl({
                   <button
                     type="button"
                     onClick={() => setDetailsFor(item.id)}
-                    className="tap-44 font-body text-xs text-accent transition-colors hover:text-chalk"
+                    className="tap-44 font-body text-xs text-text underline decoration-hair underline-offset-4 transition-colors hover:text-chalk"
                   >
                     Details
                   </button>
@@ -600,7 +700,7 @@ function AttachmentTrayImpl({
                     <button
                       type="button"
                       onClick={() => setGenerateFor(item.id)}
-                      className="tap-44 font-body text-xs text-accent transition-colors hover:text-chalk"
+                      className="tap-44 font-body text-xs text-text underline decoration-hair underline-offset-4 transition-colors hover:text-chalk"
                     >
                       Generation prompt
                     </button>
@@ -619,13 +719,13 @@ function AttachmentTrayImpl({
       )}
 
       {notice && (
-        <p className="font-body px-3 pt-2 text-xs text-flare" role="alert">
+        <p className="font-body basis-full px-1 text-xs text-flare" role="alert">
           {notice}
         </p>
       )}
       {capUsage && capUsage.todayCost >= capUsage.capUsd * 0.8 && (
         <p
-          className="font-body px-3 pt-2 text-center text-xs tabular-nums text-amber-ink"
+          className="font-body basis-full text-center text-xs tabular-nums text-amber-ink"
           role="status"
         >
           <WarningMark className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />$
@@ -633,105 +733,10 @@ function AttachmentTrayImpl({
         </p>
       )}
 
-      {/* Attach rail — the upload affordance, its help, and the storage dial.
-          The capability blurb used to sit under the rail as a permanent
-          two-line paragraph, which forced the attach control down to a bare
-          12px text link that no longer read as "upload a file". The words now
-          live behind the rail's `?`, which buys the button back its size: a
-          real bordered pill with an upload mark at the rails' `text-sm`. The
-          panel is IN FLOW rather than floating — the composer chassis is
-          `overflow-hidden`, and an absolutely-positioned tooltip would be
-          clipped by it (the same constraint the paste affordance is under). */}
-      <input
-        ref={fileInput}
-        type="file"
-        accept={MEDIA_ACCEPT}
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files?.length) onPick(e.target.files);
-          e.target.value = "";
-        }}
-      />
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={busy || (!budget.over ? false : mediaStoreByDefault)}
-            className="glass pill font-body inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 text-left text-sm text-text transition-colors hover-hair disabled:opacity-50"
-          >
-            <UploadGlyph className="h-4 w-4 shrink-0 text-accent" />
-            {busy
-              ? "Working through your files…"
-              : budget.over && mediaStoreByDefault
-                ? "Storage full — remove media below"
-                : "Attach media"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setHelpOpen((v) => !v)}
-            // Escape closes it from the button that opened it — focus never
-            // leaves here, since the panel holds no controls of its own.
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && helpOpen) {
-                e.stopPropagation();
-                setHelpOpen(false);
-              }
-            }}
-            aria-expanded={helpOpen}
-            aria-controls={helpId}
-            aria-label="What happens to attached media?"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-silver transition-colors hover:text-chalk"
-          >
-            <span
-              aria-hidden="true"
-              className="font-body flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-full border border-hair text-[0.625rem] leading-none"
-            >
-              ?
-            </span>
-          </button>
-        </div>
-        {/* The storage dial is a real chip again — reversing the 2026-07
-            "smaller and quieter" ruling: on-device feedback read the bare 10px
-            text as a caption, not a control. It borrows the app chip recipe
-            (LibraryFilterSheet/DraftsToolbar's quiet arm) but deliberately
-            NEVER the bg-laser active fill — it reports a standing preference
-            and must not compete with Attach or ENHANCE beside it. State is
-            carried by the word plus an 8px dot, pulse-filled when originals
-            are stored and hollow when not kept (never color alone). Sentence
-            case, NOT the rails' micro-caps, for the same register reason as
-            before: micro-caps belong to the captions (TARGET · THINKING). */}
-        <button
-          type="button"
-          onClick={() => setMediaStoreByDefault(!mediaStoreByDefault)}
-          aria-pressed={mediaStoreByDefault}
-          className="tap-44 font-body glass inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-silver transition-colors hover:text-chalk"
-        >
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              mediaStoreByDefault ? "bg-pulse" : "border border-hair"
-            }`}
-          />
-          <span>Originals</span>
-          <span className="text-text">{mediaStoreByDefault ? "stored" : "not kept"}</span>
-        </button>
-      </div>
-      {helpOpen && (
-        <p
-          id={helpId}
-          className="font-body mx-3 mb-2 rounded-xl border border-hair bg-surface px-3 py-2 text-[0.6875rem] leading-snug text-silver"
-        >
-          Images are analyzed; video contributes its first frame; audio contributes file
-          metadata only.
-        </p>
-      )}
-
       {/* Storage manager surfaces here as the budget tightens (it is always
           available in Settings → Data & privacy). */}
       {budget.warn && (
-        <div className="px-3 pb-3">
+        <div className="basis-full">
           <MediaManager onChanged={loadUsage} />
         </div>
       )}
@@ -822,6 +827,6 @@ function AttachmentTrayImpl({
           if (files) void proceed(files, !store);
         }}
       />
-    </div>
+    </>
   );
 }

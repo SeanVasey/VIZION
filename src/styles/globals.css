@@ -197,12 +197,8 @@
   }
 
   body {
-    /* NO background here. A body background paints ABOVE negative-z-index
-       fixed layers (only the ROOT element's background sits beneath them), so
-       the P1-era gradient was silently occluding the entire ambient layer
-       (nebula canvas + blooms + .bg-nebula-ground) in both themes. The
-       ambient layer owns the canvas; html's background-color guards
-       overscroll. */
+    /* No background here: html carries the token ground, and it guards
+       overscroll too. */
     color: var(--text);
     font-family: var(--font-body);
     line-height: 1.55;
@@ -213,11 +209,10 @@
     min-height: 100dvh;
   }
 
-  /* Visible focus everywhere — accent edge-ring + Laser glow (style-guide
-     §1.4). The ring is a literal: Tailwind's universal defaults define
+  /* Visible focus everywhere — a solid accent ring, no glow (ADR-0019). The ring is a literal: Tailwind's universal defaults define
      --tw-shadow (0 0 #0000) on every element, so a var(--tw-shadow, ring)
      fallback never renders. The ring color is --accent-ink, NOT raw --laser:
-     laser as a 1px stroke on a light surface is the 1.09:1 contrast-law FAIL
+     laser as a thin stroke on a light surface is the 1.09:1 contrast-law FAIL
      (§6) — accent-ink keeps it Laser on dark and deep green on light.
      Utilities like focus-visible:shadow-none still override this by cascade
      (utilities layer + higher specificity).
@@ -231,7 +226,7 @@
      (The vars inside resolve at the point of USE, so a composed ring still
      picks up the focused element's own theme.) */
   :root {
-    --focus-ring: 0 0 0 1px var(--accent-ink), 0 0 24px var(--laser-glow);
+    --focus-ring: 0 0 0 2px var(--accent-ink);
   }
   :focus-visible {
     /* 2px TRANSPARENT outline, not `none` (A11Y-001): forced-colors mode
@@ -273,61 +268,23 @@
 }
 
 @layer components {
-  /* Frosted Onyx glass panel — the "raised" elevation tier.
-     Three things make it read as glass rather than flat tint: the blur is
-     saturated (colour behind a real pane intensifies, it doesn't just go
-     soft), an INSET top-edge sheen catches the light, and a fine grain
-     breaks up the otherwise perfectly smooth fill.
+  /* The panel — a flat, opaque fill with a hairline edge (ADR-0019).
 
-     The grain is a background-IMAGE, not a ::after — `.glass` sits on
-     dozens of elements and giving them all a new positioning context would
-     silently re-anchor absolutely-positioned descendants. A background
-     layer has no such reach, can't be clipped, and costs no extra node. */
-  .glass {
-    background-color: var(--glass);
-    background-image: var(--grain, none);
-    /* Every backdrop-filter pair in this file is written prefixed FIRST.
-       Turbopack minifies with Lightning CSS, which treats the two as one
-       property: with the unprefixed line first it kept only the -webkit-
-       one, and Chromium, which reads only the unprefixed property, painted
-       no blur at all (caught by the e2e glass tests). */
-    -webkit-backdrop-filter: blur(16px) saturate(1.25);
-    backdrop-filter: blur(16px) saturate(1.25);
-    border: 1px solid var(--hair);
-    box-shadow: var(--glass-sheen);
-  }
+     The class is still called `.glass` because ninety-odd call sites and the
+     whole card vocabulary hang off the name; the material is not glass any
+     more. It used to be a 72% tint over a saturated blur with grain and a lit
+     top edge, there to catch the moving background. That background is gone,
+     and over a flat page the treatment only cost a backdrop pass per panel per
+     frame. `--glass-still` is the same tint pre-composited over the ground, so
+     panels keep the colour every contrast test was measured on.
 
-  /* The sheen must not cost a keyboard user their focus ring. `.glass` sits on
-     buttons, links and inputs — several of which also carry
-     `focus:outline-none` — and a components-layer box-shadow beats the
-     base-layer :focus-visible ring on layer order alone, so focusing them
-     showed the sheen and nothing else (WCAG 2.4.7). Compose instead of
-     replace: ring first so it draws outside the sheen. Utilities still win
-     over this, so `focus-visible:shadow-none` (Sheet) keeps working. */
-  .glass:focus-visible {
-    box-shadow: var(--focus-ring), var(--glass-sheen);
-  }
-
-  /* Opaque tier of the glass family — for the primary WORK surfaces (the
-     composer chassis) where content behind the panel must never read through.
-     The translucent tier cannot promise that: a bright ambient-mesh node
-     bleeds visibly through 72% alpha even under the blur (reported from a
-     production device, 2026-08).  Same hairline, sheen and grain as .glass;
-     the fill is --glass-still (the tint pre-composited over the ground), so
-     it sits flush with the translucent panels around it — and it carries NO
-     backdrop-filter, so it costs nothing to move and must stay out of the
-     FAB-only [data-scrolling] gate (see the scroll-gate comment below). */
+     No box-shadow either, which is what lets the base-layer :focus-visible
+     ring show on a focusable panel without a compose rule. Adding one back
+     means composing var(--focus-ring) again (see its declaration). */
+  .glass,
   .glass-solid {
     background-color: var(--glass-still);
-    background-image: var(--grain, none);
     border: 1px solid var(--hair);
-    box-shadow: var(--glass-sheen);
-  }
-
-  /* Same composition trap as .glass: ring first, or focusing shows the sheen
-     and nothing else (WCAG 2.4.7). */
-  .glass-solid:focus-visible {
-    box-shadow: var(--focus-ring), var(--glass-sheen);
   }
 
   /* The hold-slider's capsule fill (ui/HoldSlider). The eased width snap
@@ -687,10 +644,8 @@
      a tight contact shadow that seats the object, and a wide soft one that
      puts real distance between it and the blurred region.
 
-     COMPOSED, sheen first — box-shadow is a single property, and the chip
-     carries `.glass-solid`, whose own box-shadow this would otherwise replace
-     outright (the trap on --focus-ring above, and lessons.md 2243). Declared
-     after .glass-solid so source order settles the tie at equal specificity.
+     COMPOSED, sheen first — box-shadow is a single property, and so
+     the lit top edge has to be restated here to survive.
      Neither node this lands on is focusable — they are aria-hidden overlay
      decoration — so unlike .glass / .fab-glass there is no :focus-visible
      variant to re-compose; that is a property of these two call sites, not a
@@ -700,7 +655,7 @@
      fixed black cast under a near-white light-theme capsule was the same
      mistake --scrim-heavy already exists to prevent. No reduced-* gate — a
      static shadow on a control's own surface is not background decoration,
-     the same call .glass's blur and .fab-glass's shadow already make. */
+     the same call .fab-glass's shadow already makes. */
   .hold-slider-lift {
     box-shadow:
       var(--glass-sheen),
@@ -774,8 +729,8 @@
      Two layers, on purpose. The BLUR layer is static — it mounts complete,
      carries no transition or animation, and nothing beneath it moves while
      the gesture lives: use-hold-drag stamps [data-hold-gesture] on <html>
-     for the gesture's lifetime, which freezes the ambient field (the
-     nebula canvas gate in AmbientNebula and the bloom pause below) — so
+     for the gesture's lifetime, which holds every idle animation (the
+     play-state list below) — so
      the backdrop is genuinely filtered once, not re-filtered per frame
      behind an animating background (Codex review, PR #103 sixth pass).
      That distinction is the whole 2026-08-09 lesson ("the ambient blur no
@@ -905,21 +860,12 @@
     animation: none;
   }
 
-  /* The world pauses under the gesture: the bloom drifts and the Horizon's
-     idle breathe hold their frame while [data-hold-gesture] is up (the
-     canvas half of the freeze lives in AmbientNebula's loop gate). This
-     pause covers the ORNAMENTS that animate at rest beneath the focus blur
-     — the full idle inventory, so the filtered backdrop is genuinely
-     static. Stream-time motion (sweep, beacon, caret, spinner, the arriving
-     tokens themselves) is content, not ornament: it is not paused, and the
-     blur stands down instead (HoldSlider's dynamicBackdrop). Resuming is
-     free — play-state, not a restart, so the drift continues where it
-     stood. The horizon selector carries the `.horizon[data-state]` prefix
-     for the same reason the reduced-effects gate below does: the breathe's
-     SHORTHAND at (0,3,0) resets play-state to running, so a (0,2,0) pause
-     parses, reads correctly, and silently loses. */
-  [data-hold-gesture] .bg-nebula-bloom,
-  [data-hold-gesture] .horizon[data-state] .horizon-node,
+  /* The world pauses under the gesture: everything that animates at rest
+     beneath the focus blur holds its frame while [data-hold-gesture] is up, so
+     the filtered backdrop is genuinely static. Stream-time motion (sweep,
+     beacon, caret, spinner, the arriving tokens themselves) is content, not
+     ornament: it is not paused, and the blur stands down instead (HoldSlider's
+     dynamicBackdrop). Resuming is free — play-state, not a restart. */
   [data-hold-gesture] .footer-fade-in,
   [data-hold-gesture] .sheet-in,
   [data-hold-gesture] .hold-hint-pulse::after {
@@ -960,31 +906,11 @@
      show — and it lives above the halo, not beneath it, so it never
      invalidates the filtered backdrop. */
 
-  /* Ambient scrim — a FILL, deliberately NOT a member of the glass family.
-     Secondary copy that sits directly on the ambient background, with no glass
-     tier anywhere beneath it, still needs the NEBULA+ bloom and mote tint
-     diluted under the words: unshielded, a bloom drifting behind light-theme
-     --silver text spends most of that pair's contrast headroom, and the
-     particle canvas can add a local glow on top of it. But the glass tiers
-     are the wrong instrument here — their hairline, sheen and blur turn a
-     one-line caption into a panel, and a caption that reads as heavy as the
-     control it describes is a worse answer than the contrast problem.
-     So: fill only. No border, no sheen, no grain, no backdrop-filter.
-     The fill is the DSN-010 scrim wash, which is --void-based and therefore
-     inverts with the theme on its own (no tri-block needed — unlike
-     --glass-still above, its percentage does not vary by theme). Over plain
-     ground it is all but invisible; it only asserts itself where a bloom or a
-     mote actually drifts behind the text, which is exactly when it is needed.
-     Callers bring their own radius and padding, as they do for .glass. */
-  .ambient-scrim {
-    background-color: var(--scrim-panel);
-  }
-
-  /* Translucent chrome — the top header and bottom nav. Thinner fill + a touch
-     of saturation so the ambient aurora glow blooms through the bar (the glass
-     panels stay on the denser --glass tier).  No hard hairline edge; a gentle
-     shadow lifts each bar off the canvas so it reads as a floating sheet
-     rather than a bordered strip.
+  /* Translucent chrome — the top header and bottom nav. These two keep their blur when the
+     panels lost theirs (ADR-0019): content scrolls beneath them, and at this
+     alpha it would read straight through. A hairline marks
+     each edge; the soft shadow they used to cast fell across ENHANCE, which now
+     rests directly above the nav.
 
      iOS/WebKit constraint: `backdrop-filter` directly on a fixed/sticky bar
      makes WebKit's async scrolling detach the bar from the viewport edge —
@@ -1020,12 +946,12 @@
   .glass-chrome {
     border-bottom-left-radius: 20px;
     border-bottom-right-radius: 20px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 1px 0 var(--hair);
   }
   .glass-nav {
     border-top-left-radius: 20px;
     border-top-right-radius: 20px;
-    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 -1px 0 var(--hair);
   }
 
   /* THE app-wide press affordance. Every tappable control that wants one uses
@@ -1149,15 +1075,13 @@
          so it cannot be missed.  On the LIGHT canvas the fill has never been
          what makes it visible (Laser on chalk is 1.06:1 — that IS the §6 FAIL,
          and it is equally true of the solid fill this replaces), so depth goes
-         on carrying the boundary there: the drop shadow stays, with a Laser
-         bloom beside it.
+         on carrying the boundary there: the drop shadow stays.
 
      Ambient, but deliberately NOT under the Reduced-effects gate: that switch
-     silences background decoration (aurora, mesh, grain, card fields), and
-     this is a control's own surface — the same call `.glass`'s blur and the
-     focus ring's glow already make. */
+     silences background decoration (card fields), and
+     this is a control's own surface. */
   .fab-glass {
-    --_fab-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.5), 0 0 24px var(--laser-glow);
+    --_fab-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.5);
     /* The tint moves to the ::before with the blur; see below. */
     background: transparent;
     box-shadow: var(--_fab-shadow);
@@ -1266,9 +1190,8 @@
      and cannot work in both themes at one alpha.  inset:1px keeps it inside
      the card's own --hair border, so the field is never the page background's
      neighbour.  It owns NO property .glass owns — no background-color, no
-     border, no box-shadow at rest — so the grain, .hover-hair and
-     .glass:focus-visible are untouched, and [data-reduced-effects] .glass
-     cannot reach it. */
+     border, no box-shadow at rest — so .hover-hair and
+     .glass:focus-visible are untouched. */
   .dev-edge {
     /* transparent, NOT --silver: a target id this build no longer knows must
        not draw the LOUDEST edge in the list.  It matches the mark, which is
@@ -1411,34 +1334,21 @@
 
   /* Scroll gate — the FAB ONLY (the rule below).
 
-     `.glass` panels are deliberately NOT restyled while the page moves.
-     Two generations of a scroll stand-down for them were falsified on a
-     production device within a day of each other (2026-08): dropping the
-     blur left every panel see-through mid-flick (the 72%/82% tint alone
-     hides nothing), and swapping to an opaque fill instead made the greys
-     of the library and settings screens visibly shift with every flick —
-     each panel's resting composite varies with the aurora-lit ground behind
-     it, so NO single scroll-time appearance can match all of them. Any
-     two-state rendering is a visible artifact somewhere; the only rendering
-     that always matches rest is rest itself. Panels therefore keep their
-     backdrop-filter, grain and fill in motion — `ui-contracts.test.ts` and
-     both e2e scroll specs pin that.
-
-     The per-frame blur cost this re-accepts is real but has never been
-     MEASURED as jank on the target device, while both stand-down
-     generations drew appearance reports immediately. If scroll jank is
-     ever measured, optimize by non-visual means (smaller blur radius, fewer
-     on-screen panels, .scroll-row containment) — never by a scroll-time
-     restyle.
+     `.glass` panels are deliberately NOT restyled while the page moves. Two
+     generations of a scroll stand-down for them were falsified on a production
+     device within a day of each other (2026-08): any two-state rendering is a
+     visible artifact somewhere. They are opaque now and cost nothing to move,
+     so the question is closed — `ui-contracts.test.ts` and both e2e scroll
+     specs still pin that a panel looks the same in motion as at rest.
 
      `ScrollStateManager` still stamps `data-scrolling` on <html>; its one
      remaining consumer is the FAB. */
 
-  /* Why the FAB keeps a stand-down when `.glass` lost its: it is the one
+  /* Why the FAB has a stand-down at all: it is the one
      blurred surface that is FIXED over a list, so its snapshot region is
      re-blurred on every frame of every scroll rather than only while it is
-     itself on screen — the strongest per-frame cost in the app. And unlike
-     the panels, its swap is genuinely invisible: the fill is 82% Laser, so
+     itself on screen — the strongest per-frame cost in the app. And
+     its swap is genuinely invisible: the fill is 82% Laser, so
      what shows through at rest is a 18% whisper of ground, not the varying
      grey composite that made the panel stand-down read as a color shift.
      The device reports that killed the `.glass` gate showed the FAB
@@ -1446,374 +1356,6 @@
   [data-scrolling] .fab-glass::before {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  /* NEBULA+ ambient composite (R4-REV4) — ground vignette + four blurred
-     blooms + the particle canvas (AmbientNebula). The theme-swapped colours
-     live as custom properties scoped on the wrapper, NOT in tokens.css
-     (LOCKED): dark is the base, and light is declared TWICE — explicit
-     [data-theme="light"] plus the system-light media block — per the
-     tri-block rule (see dev-accents.css header). Blooms A/D and the ground's
-     top wash ride --accent-ink, which IS Laser on dark and the deep-green
-     ink on light, so no layer can paint raw Laser on a light surface
-     (contrast law §6). Bloom C's cool slate and bloom B's light charcoal
-     are locked NEBULA+ literals — no matching token exists. Bloom peaks sit
-     at the full NEBULA+ table values in both themes (owner re-tune: a ×0.7
-     dim shipped briefly and was reverted — restore ×1, not a compromise). */
-  .bg-nebula {
-    --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 5%, transparent);
-    --nebula-ground-bottom: color-mix(in srgb, var(--silver) 6%, transparent);
-    --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 16%, transparent);
-    --nebula-bloom-b: color-mix(in srgb, var(--silver) 14%, transparent);
-    --nebula-bloom-c: rgba(75, 120, 150, 0.11);
-    --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 9%, transparent);
-  }
-  :root[data-theme="light"] .bg-nebula {
-    --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 7%, transparent);
-    --nebula-ground-bottom: color-mix(in srgb, var(--silver) 7%, transparent);
-    --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 22%, transparent);
-    --nebula-bloom-b: rgba(43, 45, 51, 0.17);
-    --nebula-bloom-c: rgba(40, 70, 95, 0.14);
-    --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 13%, transparent);
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-theme="system"] .bg-nebula {
-      --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 7%, transparent);
-      --nebula-ground-bottom: color-mix(in srgb, var(--silver) 7%, transparent);
-      --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 22%, transparent);
-      --nebula-bloom-b: rgba(43, 45, 51, 0.17);
-      --nebula-bloom-c: rgba(40, 70, 95, 0.14);
-      --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 13%, transparent);
-    }
-  }
-
-  /* Ground vignette — transparent base over html's solid var(--bg); a quiet
-     accent wash from the top, a silver wash from the bottom. Always present:
-     under prefers-reduced-motion this alone is the background. */
-  .bg-nebula-ground {
-    background:
-      radial-gradient(120% 80% at 50% -10%, var(--nebula-ground-top) 0%, transparent 60%),
-      radial-gradient(
-        120% 80% at 50% 110%,
-        var(--nebula-ground-bottom) 0%,
-        transparent 60%
-      );
-  }
-
-  /* Blurred colour blooms — CSS keyframes only, no JS; GPU-composited
-     transform drift on an alternate loop.
-
-     Owner-reported bug: on a portrait phone the blooms rendered enormous —
-     up to 173% of the viewport WIDTH (bloom B) — nearly obscuring the
-     screen. Root cause: every size/offset/drift value below was originally
-     authored in `vmax`, which resolves to the LARGER of viewport width or
-     height. The 1280×800 landscape reference this was tuned against has
-     width as the larger axis, so `vmax` behaved exactly like `vw` there —
-     but on any portrait viewport (height larger) the same numbers silently
-     switch to the HEIGHT axis instead, ballooning the footprint relative to
-     the screen's actual width.
-
-     Fix: each bloom's diameter is now `min(Nvw, Mvh)`, where M = N × 1.6
-     (1280/800, the reference aspect ratio) — so the vw branch reproduces
-     the original px size exactly at the 1280×800 reference (both branches
-     are equal there), the SAME branch shrinks it proportionally on
-     portrait phones, and the vh ceiling additionally guards the inverse
-     case (a short/landscape phone, where `vmax` already equalled `vw` and
-     a bare unit swap alone would still overflow vertically). Be precise
-     about when that ceiling binds: it is not phones-only. It wins on any
-     viewport wider than the 16:10 reference, which includes every ordinary
-     16:9 desktop — at 1920×1080 the vh branch gives each bloom 90% of its
-     nominal vw size. That 10% is the accepted price of never overflowing
-     vertically, and it is uniform across all four blooms, so their relative
-     composition is unchanged. Position
-     offsets and keyframe drift are expressed as the *same ratio to the
-     diameter* the original vmax numbers had against their own vmax size,
-     via a per-bloom `--bloom-size` custom property, so they scale in
-     lock-step with the (now-clamped) diameter at every viewport instead of
-     drifting out of proportion — including bloom C's drift, which was
-     `vmax` like the rest and so gets the same ratio treatment. Bloom C's
-     POSITION is the one thing left alone: `left: 30vw; top: 36vh` was
-     already per-axis before this fix, and is the anchor the drift swings
-     around rather than a size.
-
-     THE BLUR IS BAKED INTO THE GRADIENT STOPS — there is deliberately no
-     `filter` here, and that absence is a measured input-latency contract,
-     not a simplification. The original `filter: blur(80px)` forced the
-     engine to re-run an 80px gaussian over viewport-scale layers on
-     effectively every animation frame (scale AND translate-only keyframes
-     both — measured), which saturated the render pipeline and queued INPUT
-     for 140–340ms before dispatch: taps anywhere in the app took a third
-     of a second to even begin processing, and ~360–790ms to paint their
-     response (2026-08-09, on-device report + Event Timing measurements in
-     PR #101). With the same profiles baked as multi-stop gradients the
-     identical keyframes run composited and input delay drops to ~15ms.
-
-     The baked stops ARE the blurred look: a radially-symmetric gradient
-     convolved with a gaussian is still a radially-symmetric gradient, so
-     each bloom's blurred alpha profile was computed numerically (σ=80px,
-     2D convolution of the old two-stop ramp; scripts in PR #101, max fit
-     error ≤1.4% of the token's alpha) and sampled into ~12 stops. The old
-     paint spilled ~2σ past the element box, so the paint now lives on an
-     enlarged ::before (`--bloom-halo` is that per-bloom overhang, as a
-     fraction of `--bloom-size`; negative when the blurred profile dies out
-     inside the box).
-
-     The 80px softness was absolute while the boxes scale with the
-     viewport, so no single %-stop set can match every screen. Two
-     references are baked: the default set reproduces the 393×852 phone
-     render (the primary surface — px-exact there), and ≥1024px swaps in
-     the set computed at the 1280×800 design reference (px-exact there).
-     Between the two, softness scales with the bloom rather than staying
-     absolute — the one deliberate deviation from the filter original, and
-     the successor to the old "80px is a look decision" note. */
-  .bg-nebula-bloom {
-    position: absolute;
-    border-radius: 50%;
-    will-change: transform;
-  }
-  .bg-nebula-bloom::before {
-    content: "";
-    position: absolute;
-    inset: calc(var(--bloom-halo) * var(--bloom-size) * -1);
-    background: var(--bloom-paint);
-  }
-  .bg-nebula-bloom-a {
-    --bloom-size: min(70vw, 112vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: calc(var(--bloom-size) * -20 / 70);
-    top: calc(var(--bloom-size) * -26 / 70);
-    --bloom-halo: 0.387;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-a) 17%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-a) 16.7%, transparent) 6.6%,
-      color-mix(in srgb, var(--nebula-bloom-a) 15.9%, transparent) 13.1%,
-      color-mix(in srgb, var(--nebula-bloom-a) 14.4%, transparent) 20.5%,
-      color-mix(in srgb, var(--nebula-bloom-a) 12.6%, transparent) 27.9%,
-      color-mix(in srgb, var(--nebula-bloom-a) 10.5%, transparent) 35.2%,
-      color-mix(in srgb, var(--nebula-bloom-a) 8.1%, transparent) 43.4%,
-      color-mix(in srgb, var(--nebula-bloom-a) 5.6%, transparent) 53.3%,
-      color-mix(in srgb, var(--nebula-bloom-a) 3.4%, transparent) 63.9%,
-      color-mix(in srgb, var(--nebula-bloom-a) 1.8%, transparent) 75.4%,
-      color-mix(in srgb, var(--nebula-bloom-a) 0.7%, transparent) 89.3%,
-      transparent 100%
-    );
-    animation: nebula-bloom-a 42s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-b {
-    --bloom-size: min(80vw, 128vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    right: calc(var(--bloom-size) * -28 / 80);
-    bottom: calc(var(--bloom-size) * -32 / 80);
-    --bloom-halo: 0.289;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-b) 20.1%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-b) 19.8%, transparent) 6.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 18.8%, transparent) 12.9%,
-      color-mix(in srgb, var(--nebula-bloom-b) 17.2%, transparent) 20.2%,
-      color-mix(in srgb, var(--nebula-bloom-b) 15%, transparent) 27.4%,
-      color-mix(in srgb, var(--nebula-bloom-b) 12.3%, transparent) 35.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 9.6%, transparent) 43.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 6.7%, transparent) 53.2%,
-      color-mix(in srgb, var(--nebula-bloom-b) 4.1%, transparent) 63.7%,
-      color-mix(in srgb, var(--nebula-bloom-b) 2.1%, transparent) 75.8%,
-      color-mix(in srgb, var(--nebula-bloom-b) 0.9%, transparent) 89.5%,
-      transparent 100%
-    );
-    animation: nebula-bloom-b 54s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-c {
-    --bloom-size: min(46vw, 73.6vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: 30vw;
-    top: 36vh;
-    --bloom-halo: 0.783;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.6%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.5%, transparent) 6.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.1%, transparent) 12.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 6.5%, transparent) 19.8%,
-      color-mix(in srgb, var(--nebula-bloom-c) 5.7%, transparent) 27.6%,
-      color-mix(in srgb, var(--nebula-bloom-c) 4.7%, transparent) 35.3%,
-      color-mix(in srgb, var(--nebula-bloom-c) 3.6%, transparent) 44%,
-      color-mix(in srgb, var(--nebula-bloom-c) 2.6%, transparent) 52.6%,
-      color-mix(in srgb, var(--nebula-bloom-c) 1.5%, transparent) 63.8%,
-      color-mix(in srgb, var(--nebula-bloom-c) 0.8%, transparent) 75.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 0.3%, transparent) 89.7%,
-      transparent 100%
-    );
-    animation: nebula-bloom-c 66s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-d {
-    --bloom-size: min(38vw, 60.8vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: calc(var(--bloom-size) * -8 / 38);
-    bottom: calc(var(--bloom-size) * -4 / 38);
-    --bloom-halo: 1.04;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-d) 5%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.9%, transparent) 7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.7%, transparent) 13%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.3%, transparent) 20%,
-      color-mix(in srgb, var(--nebula-bloom-d) 3.7%, transparent) 27.8%,
-      color-mix(in srgb, var(--nebula-bloom-d) 3%, transparent) 35.7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 2.4%, transparent) 43.5%,
-      color-mix(in srgb, var(--nebula-bloom-d) 1.6%, transparent) 53%,
-      color-mix(in srgb, var(--nebula-bloom-d) 1%, transparent) 63.5%,
-      color-mix(in srgb, var(--nebula-bloom-d) 0.5%, transparent) 75.7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 0.2%, transparent) 88.7%,
-      transparent 100%
-    );
-    animation: nebula-bloom-d 34s ease-in-out infinite alternate;
-  }
-
-  /* The 1280×800 design-reference profiles (see the header note): the same
-     σ=80px convolution evaluated at the desktop bloom sizes, where the fixed
-     blur was relatively sharper and brighter. Only the paint swaps — the
-     geometry contract above (sizes, offsets, drift ratios) is untouched. */
-  @media (min-width: 1024px) {
-    .bg-nebula-bloom-a {
-      --bloom-halo: -0.076;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-a) 65%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-a) 64%, transparent) 7.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 60.9%, transparent) 14.7%,
-        color-mix(in srgb, var(--nebula-bloom-a) 55.7%, transparent) 22.6%,
-        color-mix(in srgb, var(--nebula-bloom-a) 48.5%, transparent) 31.1%,
-        color-mix(in srgb, var(--nebula-bloom-a) 40.3%, transparent) 39.5%,
-        color-mix(in srgb, var(--nebula-bloom-a) 31.2%, transparent) 48.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 22.1%, transparent) 57.9%,
-        color-mix(in srgb, var(--nebula-bloom-a) 13.5%, transparent) 68.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 7%, transparent) 79.5%,
-        color-mix(in srgb, var(--nebula-bloom-a) 2.9%, transparent) 91.1%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-b {
-      --bloom-halo: -0.104;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-b) 68.4%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-b) 67.3%, transparent) 7.4%,
-        color-mix(in srgb, var(--nebula-bloom-b) 64.1%, transparent) 14.8%,
-        color-mix(in srgb, var(--nebula-bloom-b) 58.8%, transparent) 22.7%,
-        color-mix(in srgb, var(--nebula-bloom-b) 51%, transparent) 31.5%,
-        color-mix(in srgb, var(--nebula-bloom-b) 42.1%, transparent) 40.4%,
-        color-mix(in srgb, var(--nebula-bloom-b) 32.8%, transparent) 49.3%,
-        color-mix(in srgb, var(--nebula-bloom-b) 22.9%, transparent) 59.1%,
-        color-mix(in srgb, var(--nebula-bloom-b) 14.1%, transparent) 69.5%,
-        color-mix(in srgb, var(--nebula-bloom-b) 7.5%, transparent) 79.8%,
-        color-mix(in srgb, var(--nebula-bloom-b) 3%, transparent) 91.6%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-c {
-      --bloom-halo: 0.01;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-c) 46.3%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-c) 45.6%, transparent) 6.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 43.5%, transparent) 13.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 39.8%, transparent) 20.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 34.6%, transparent) 28.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 28.6%, transparent) 36.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 22%, transparent) 45.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 15.5%, transparent) 54.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 9.4%, transparent) 65.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 5%, transparent) 76.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 2%, transparent) 90%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-d {
-      --bloom-halo: 0.063;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-d) 36%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-d) 35.4%, transparent) 6.6%,
-        color-mix(in srgb, var(--nebula-bloom-d) 33.8%, transparent) 13.1%,
-        color-mix(in srgb, var(--nebula-bloom-d) 30.8%, transparent) 20.4%,
-        color-mix(in srgb, var(--nebula-bloom-d) 26.7%, transparent) 28.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 21.9%, transparent) 36.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 17.2%, transparent) 44.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 12%, transparent) 54%,
-        color-mix(in srgb, var(--nebula-bloom-d) 7.5%, transparent) 64.2%,
-        color-mix(in srgb, var(--nebula-bloom-d) 3.8%, transparent) 76.6%,
-        color-mix(in srgb, var(--nebula-bloom-d) 1.6%, transparent) 89.8%,
-        transparent 100%
-      );
-    }
-  }
-
-  @keyframes nebula-bloom-a {
-    from {
-      transform: translate(0, 0) scale(1);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 10 / 70),
-          calc(var(--bloom-size) * 8 / 70)
-        )
-        scale(1.14);
-    }
-  }
-  @keyframes nebula-bloom-b {
-    from {
-      transform: translate(0, 0) scale(1.1);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * -9 / 80),
-          calc(var(--bloom-size) * -7 / 80)
-        )
-        scale(0.94);
-    }
-  }
-  @keyframes nebula-bloom-c {
-    from {
-      transform: translate(
-          calc(var(--bloom-size) * -4 / 46),
-          calc(var(--bloom-size) * 3 / 46)
-        )
-        scale(0.9);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 5 / 46),
-          calc(var(--bloom-size) * -4 / 46)
-        )
-        scale(1.1);
-    }
-  }
-  @keyframes nebula-bloom-d {
-    from {
-      transform: translate(0, calc(var(--bloom-size) * 2 / 38)) scale(0.92);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 6 / 38),
-          calc(var(--bloom-size) * -5 / 38)
-        )
-        scale(1.12);
-    }
-  }
-
-  /* Reduced motion: the ground alone is the experience — the global collapse
-     (base layer) freezes the keyframes, and this removes the blooms and the
-     canvas outright. The JS loop is independently gated and never starts. */
-  @media (prefers-reduced-motion: reduce) {
-    .bg-nebula-bloom,
-    .nebula-canvas {
-      display: none;
-    }
   }
 
   /* Footer entry — a quiet rise-and-fade; neutralized by the reduced-motion
@@ -1832,55 +1374,6 @@
     }
   }
 
-  /* Horizon (Enhance) — one edge-faded hairline with a single node breathing
-     at its centre, replacing the old prompt-optics emblem.  The rule fades to
-     transparent at both ends so it reads as atmosphere, never as a border
-     belonging to the header above or the mode rig below.  Laser comes through
-     --accent-ink (deep green on light), never raw laser as a stroke on a light
-     surface (§6).
-
-     The node's BASE values below ARE its reduced-motion rest state: the global
-     collapse ends the animation after one 0.01ms iteration and, with no
-     fill-mode, the element falls back to these declarations — a static dot at
-     scale(1) / .9 opacity, sitting inside the designed .85–1 range.  Never add
-     animation-fill-mode here; `forwards` would park the node at scale(1.5).
-
-     Only transform and opacity animate, so the breathe stays on the compositor
-     and never repaints.  Scaling the node scales its shadow with it, which is
-     the whole effect and costs nothing — no will-change, because a permanently
-     promoted layer is not worth it for a 5px element.  [data-state] selects the
-     animation rather than the class hardcoding it, leaving room for a future
-     in-flight state without restructuring the rule. */
-  .horizon-rule {
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--accent-ink) 30%, transparent) 22%,
-      color-mix(in srgb, var(--accent-ink) 30%, transparent) 78%,
-      transparent
-    );
-  }
-  .horizon-node {
-    background: var(--accent-ink);
-    box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--accent-ink) 10%, transparent),
-      0 0 14px 3px color-mix(in srgb, var(--accent-ink) 30%, transparent);
-    opacity: 0.9;
-  }
-  .horizon[data-state="idle"] .horizon-node {
-    animation: horizon-breathe 4.4s ease-in-out infinite alternate;
-  }
-  @keyframes horizon-breathe {
-    from {
-      transform: scale(1);
-      opacity: 0.85;
-    }
-    to {
-      transform: scale(1.5);
-      opacity: 1;
-    }
-  }
-
   /* Optical vertical centering for text inside pills: trim the line box to
      cap height / baseline so flex-grid centering centers the GLYPHS instead
      of the font's ascent-descent headroom (Bebas caps otherwise sit visibly
@@ -1891,42 +1384,20 @@
   }
 
   /* Reduced effects (Settings → Appearance): a device-local comfort/perf
-     knob that silences the AMBIENT layers — nebula canvas, colour blooms,
-     the result shimmer — while leaving functional motion (sheets, progress)
-     governed by the OS reduced-motion preference. Applied as a root attribute
-     by ReducedEffectsManager. */
-  [data-reduced-effects] .bg-nebula-bloom,
-  [data-reduced-effects] .nebula-canvas,
+     knob that silences the DECORATIVE layers while leaving functional motion
+     (sheets, progress) governed by the OS reduced-motion preference. Applied as
+     a root attribute by ReducedEffectsManager. */
   [data-reduced-effects] .result-shimmer::before {
     display: none;
-  }
-  /* Grain is ambient texture, so it answers to the same switch — otherwise
-     "Reduced effects" would quietly stop meaning what it says. */
-  [data-reduced-effects] .glass {
-    background-image: none;
-  }
-  /* The solid tier carries the same grain, so it answers too. A standalone
-     block for the same reason as the rule above: reduced-effects.test.ts
-     pins that rule's exact single-selector shape. */
-  [data-reduced-effects] .glass-solid {
-    background-image: none;
   }
   /* The trailing corner FIELD is ambient colour and answers to the same
      switch.  Nothing informational is lost when it fires: the developer MARK
      is a separate element, at full chroma, and is deliberately NOT gated —
      an unrelated comfort toggle must never be able to amputate an identity
-     channel.  This MUST stay a standalone block: reduced-effects.test.ts
-     matches /\[data-reduced-effects\]\s+\.glass\s*\{([^}]*)\}/, so folding
-     this selector into the rule above inserts a comma there and fails it. */
+     channel. */
   [data-reduced-effects] .dev-edge {
     --dev-peak: 0%;
   }
-  /* The breathe hangs off `.horizon[data-state="idle"] .horizon-node` (0,3,0),
-     so the gate has to carry the `.horizon[data-state]` prefix to reach (0,4,0)
-     and win. Written as `[data-reduced-effects] .horizon-node` it is (0,2,0):
-     it parses, it reads correctly, and it silently loses. No !important —
-     this stylesheet reserves that for the OS reduced-motion collapse. */
-  [data-reduced-effects] .horizon[data-state] .horizon-node,
   [data-reduced-effects] .skeleton {
     animation: none;
   }
@@ -2115,7 +1586,7 @@
   }
   /* --accent-ink, not raw --laser: the 3px sweep is a thin stroke, invisible
      at 1.06:1 on the light page (contrast law §6). Ink = Laser on dark, deep
-     green on light; the glow derives from the same ink so it follows. */
+     green on light. */
   .stream-progress-sweep {
     position: absolute;
     inset: 0;
@@ -2160,7 +1631,6 @@
     width: 8px;
     border-radius: 9999px;
     background: var(--accent-ink);
-    box-shadow: 0 0 8px var(--laser-glow);
     animation: beacon-breathe 1.8s ease-in-out infinite;
   }
   @keyframes beacon-breathe {
@@ -2183,7 +1653,7 @@
     }
   }
 
-  /* The designed caret: a rounded accent filament with the Laser bloom.
+  /* The designed caret: a rounded accent filament.
      inline-block is safe here (a terminal 2px element wraps as a unit); the
      base state is the solid caret, which is what the reduced-motion collapse
      leaves standing. --accent-ink, not raw --laser: the caret is a thin
@@ -2196,7 +1666,6 @@
     vertical-align: -0.15em;
     border-radius: 9999px;
     background: var(--accent-ink);
-    box-shadow: 0 0 8px var(--laser-glow);
     animation: caret-blink 1.1s ease-in-out infinite;
   }
   @keyframes caret-blink {

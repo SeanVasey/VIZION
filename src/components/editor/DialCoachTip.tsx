@@ -65,7 +65,7 @@ export function DialCoachTip() {
         // leading-snug line plus 24px of padding is ~39px, not 44, the word
         // sets no minimum width at all, and a negative margin moves the box
         // rather than extending what hit-testing sees.
-        className="tap-44 shrink-0 self-center pl-2 font-medium text-accent transition-colors hover:text-chalk"
+        className="tap-44 shrink-0 self-center pl-2 font-medium text-text underline decoration-hair underline-offset-4 transition-colors hover:text-chalk"
       >
         Got it
       </button>

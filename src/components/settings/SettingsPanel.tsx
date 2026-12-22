@@ -448,7 +448,7 @@ export function SettingsPanel({
           </button>
         </Field>
         <p className="font-body text-xs text-silver">
-          Turns off the ambient background and shimmer on this device.
+          Turns off shimmer, colour washes and loading pulses on this device.
         </p>
       </SettingsSection>
 

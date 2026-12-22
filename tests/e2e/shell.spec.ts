@@ -471,8 +471,7 @@ test.describe("VIZION shell + auth gate", () => {
       boxShadow: getComputedStyle(el).boxShadow,
     }));
     expect(ring.focusVisible).toBe(true);
-    // The ring is an OUTSET spread; the sheen is `inset`. Requiring a non-inset
-    // layer is what distinguishes "ring + sheen" from "sheen alone".
+    // The ring is an OUTSET spread, so a non-inset layer is what proves it.
     const layers = ring.boxShadow.split(/,(?![^(]*\))/);
     expect(layers.some((l) => !l.includes("inset"))).toBe(true);
     expect(ring.boxShadow).not.toBe("none");
@@ -623,11 +622,11 @@ test.describe("VIZION shell + auth gate", () => {
 
   test("glass keeps its appearance while the page is moving", async ({ page }) => {
     // The scroll gate must not touch `.glass`. Two stand-down generations
-    // were falsified on device (2026-08): blur-off made panels see-through
-    // mid-flick, and an opaque fill swap made the greys visibly shift. Only
-    // a real engine can prove the cascade leaves a panel computing the SAME
-    // blur and fill mid-scroll as at rest — which is exactly the regression
-    // this pins. (The FAB keeps its own gate; unit-tested.)
+    // were falsified on device (2026-08): any two-state rendering of a panel
+    // reads as a shift. Panels are flat and opaque now (ADR-0019), so at rest
+    // there is no blur to drop, and only a real engine can prove the cascade
+    // leaves the fill alone mid-scroll. (The FAB keeps its own gate;
+    // unit-tested.)
     await page.goto("/sign-in");
     const email = page.locator("input#email");
     await expect(email).toHaveClass(/\bglass\b/);
@@ -636,7 +635,7 @@ test.describe("VIZION shell + auth gate", () => {
       const s = getComputedStyle(el);
       return { blur: s.backdropFilter, fill: s.backgroundColor };
     });
-    expect(atRest.blur).toContain("blur");
+    expect(atRest.blur).toBe("none");
 
     // Drive the real listener rather than stamping the attribute by hand.
     await page.evaluate(() => window.dispatchEvent(new Event("scroll")));

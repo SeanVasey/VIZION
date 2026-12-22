@@ -202,7 +202,10 @@ test.describe("authenticated app", () => {
       const s = getComputedStyle(el);
       return { blur: s.backdropFilter, fill: s.backgroundColor };
     });
-    expect(atRest.blur).toContain("blur");
+    expect(atRest.blur).toBe("none");
+    // Opaque, so nothing reads through a card: a translucent fill computes with
+    // an alpha (`rgba(…, 0.72)` or `/ 0.72`), a solid one without.
+    expect(atRest.fill).not.toMatch(/rgba|\/|transparent/);
 
     await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
     await expect(page.locator("html")).toHaveAttribute("data-scrolling", "");
@@ -232,60 +235,88 @@ test.describe("authenticated app", () => {
     expect(reserved).toBeGreaterThanOrEqual(navHeight);
   });
 
-  test("reduced effects actually silences the Horizon breathe", async ({ page }) => {
-    // Pinned in a real browser because the failure mode is a SPECIFICITY win,
-    // not a missing rule: the breathe hangs off
-    // `.horizon[data-state="idle"] .horizon-node` (0,3,0), so a gate written as
-    // `[data-reduced-effects] .horizon-node` (0,2,0) parses fine, reads fine,
-    // and loses. The unit test that only greps globals.css for the gate's text
-    // stayed green while the toggle did nothing.
-    // Polled, not read once. `toggleAttribute` followed by an immediate
-    // getComputedStyle is a race: under parallel load WebKit had not always
-    // recomputed style by the time the next evaluate ran, which failed this
-    // test in ~2 of 3 full-suite runs while passing 3 of 3 in isolation.
-    // Polling keeps the assertion's meaning exactly — a gate that genuinely
-    // loses on specificity never becomes "none", so it still fails — and only
-    // stops the timing from deciding the outcome.
-    const animationName = () =>
-      page.evaluate(
-        () => getComputedStyle(document.querySelector(".horizon-node")!).animationName,
-      );
-
-    await expect.poll(animationName).toBe("horizon-breathe");
-
-    await page.evaluate(() =>
-      document.documentElement.toggleAttribute("data-reduced-effects", true),
-    );
-    await expect.poll(animationName).toBe("none");
-  });
-
-  test("the Horizon band trims its dead air without shrinking the mark", async ({
+  test("nothing on Enhance animates at rest except the dial's one-time hint", async ({
     page,
   }) => {
-    // The band's height IS its padding — the mark inside is a 1px rule and a
-    // 5px node at every size. It inherited the replaced emblem's
-    // min(width / 5, 64px), which was sized for an SVG lockup and left ~1.5x
-    // too much air once the lockup was a hairline; 28px is the trim.
-    //
-    // Both halves matter and they fail differently: shrinking the band is the
-    // fix, shrinking the rule or the node is the thing that was explicitly
-    // asked NOT to happen, and a height regression that scaled everything down
-    // together would satisfy either assertion alone. Two widths because the old
-    // height tracked viewport width — a flat number has to be checked flat.
-    for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 860 });
-      expect((await page.locator(".horizon").boundingBox())!.height).toBeCloseTo(28, 1);
-      expect((await page.locator(".horizon-rule").boundingBox())!.height).toBeCloseTo(
-        1,
-        1,
+    // The quiet look (ADR-0019), asked of a real engine: an endless animation
+    // anywhere on the page is either ornament coming back or a hint that never
+    // retires. The dial's ring is the one allowed, and it stops once the
+    // control has been used.
+    const endless = () =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations === Infinity)
+          .map((a) => (a.effect as KeyframeEffect).target?.className ?? ""),
       );
-      // getComputedStyle, not boundingBox: the node is mid-breathe and
-      // getBoundingClientRect() reports the SCALED box (up to 7.5px).
-      const node = await page.locator(".horizon-node").evaluate((el) => ({
-        width: getComputedStyle(el).width,
-        height: getComputedStyle(el).height,
-      }));
-      expect(node, `node at ${width}px`).toEqual({ width: "5px", height: "5px" });
+    await expect(page.locator("[data-hold-hint]")).toBeVisible();
+    for (const cls of await endless()) expect(cls).toContain("hold-hint-pulse");
+
+    await page.getByRole("button", { name: "Got it" }).click();
+    await expect.poll(endless).toEqual([]);
+  });
+
+  test("the whole composer fits one phone screen, in every mode", async ({ page }) => {
+    // The point of ADR-0019. 393×660 is an iPhone's Safari tab with both bars
+    // showing, the tightest common case; installed, the screen is taller. Every
+    // control is hit-tested, not just measured: ENHANCE is sticky, so a
+    // composer one row too tall still LOOKS complete while the button sits on
+    // top of the model picker.
+    await page.setViewportSize({ width: 393, height: 660 });
+    const reachable = (controls: import("@playwright/test").Locator[]) =>
+      Promise.all(controls.map((c) => c.click({ trial: true, timeout: 2_000 })));
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const enhance = page.getByRole("button", { name: /ENHANCE/ });
+
+    // First visit: empty, with the dial's one-time hint taking its row.
+    const field = page.getByLabel("Prompt input");
+    expect((await field.boundingBox())!.y).toBeLessThan(140);
+    await reachable([
+      field,
+      page.getByRole("button", { name: "Attach media" }),
+      page.getByRole("button", { name: /^Target model:/ }),
+      page.getByRole("slider", { name: "Thinking depth" }),
+      page.getByRole("button", { name: "Got it" }),
+    ]);
+    await page.getByRole("button", { name: "Got it" }).click();
+
+    await field.fill("Write a landing page prompt for my new product.");
+    for (const mode of ["Clarify", "Polish", "Expand", "Condense", "Reformat", "Adapt"]) {
+      await page.getByRole("radio", { name: mode }).click();
+      await reachable([
+        page.getByRole("button", { name: "Clear" }),
+        page.getByRole("button", { name: /^Target model:/ }),
+        page.getByRole("slider", { name: "Thinking depth" }),
+        enhance,
+      ]);
+      const bottom = await enhance.boundingBox().then((b) => b!.y + b!.height);
+      expect(bottom, mode).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("the ways in and the options each hold one line down to 320px", async ({
+    page,
+  }) => {
+    for (const width of [320, 375, 393]) {
+      await page.setViewportSize({ width, height: 660 });
+      const tops = async (names: Array<["button" | "slider", string | RegExp]>) =>
+        Promise.all(
+          names.map(async ([role, name]) =>
+            Math.round((await page.getByRole(role, { name }).boundingBox())!.y),
+          ),
+        );
+      const waysIn = await tops([
+        ["button", "Try a template"],
+        ["button", "Attach media"],
+        ["button", "What happens to attached media?"],
+      ]);
+      expect(new Set(waysIn).size, `ways in wrap at ${width}px`).toBe(1);
+      const options = await tops([
+        ["button", /^Target model:/],
+        ["slider", "Thinking depth"],
+      ]);
+      expect(new Set(options).size, `options wrap at ${width}px`).toBe(1);
     }
   });
 
@@ -492,19 +523,12 @@ test.describe("thinking hold-slider", () => {
     await expect(
       page.locator("[data-hold-slider-overlay] [data-detent-bar]"),
     ).toHaveCount(5);
-    // The world pauses under the gesture: every idle ornament beneath the
-    // blur holds its frame — the Horizon's breathe included, not only the
-    // nebula blooms — so the filtered backdrop is genuinely static. A real
-    // browser, deliberately: the breathe's shorthand at (0,3,0) resets
-    // play-state, so an under-specified pause rule parses and silently
-    // loses (the reduced-effects test above pins the same trap). Polled,
-    // not read once — style recompute lags the attribute under load.
-    const horizonPlayState = () =>
-      page
-        .locator(".horizon-node")
-        .evaluate((el) => getComputedStyle(el).animationPlayState);
-    await expect.poll(horizonPlayState).toBe("paused");
-    // One-shot entrances count too (eighteenth pass: the footer's delayed
+    // The world pauses under the gesture: everything animating beneath the
+    // blur holds its frame, so the filtered backdrop is genuinely static. A
+    // real browser, deliberately: an `animation` shorthand resets play-state,
+    // so an under-specified pause rule parses and silently loses. Polled, not
+    // read once — style recompute lags the attribute under load.
+    // One-shot entrances count (eighteenth pass: the footer's delayed
     // rise animated beneath the blur when a gesture engaged inside its
     // first 1.6s) — the computed play-state reflects the declaration
     // whether or not the animation is mid-flight, so this pins the rule.
@@ -552,7 +576,7 @@ test.describe("thinking hold-slider", () => {
     await expect(page.locator("[data-hold-slider-scrim]")).toHaveCount(0);
     await expect(page.locator("[data-hold-slider-blur]")).toHaveCount(0);
     // …and thaws with the release, resuming where it stood.
-    await expect.poll(horizonPlayState).toBe("running");
+    await expect.poll(footerPlayState).toBe("running");
     await expect.poll(sheetInPlayState).toBe("running");
     await expect.poll(concealTransition).toBe("0.15s");
     await expect(pill).toContainText("High");

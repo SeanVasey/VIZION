@@ -5,11 +5,10 @@ import { describe, expect, it } from "vitest";
 /**
  * The scroll-smoothness contract.
  *
- * Frosted glass is expensive to MOVE: every `.glass` panel makes the
- * compositor snapshot, blur and re-composite its backdrop once per frame, and
- * a library screen holds a dozen of them. Three mechanisms keep a scroll
- * gesture inside its frame budget, and each is easy to break from a distance —
- * hence these guards.
+ * Backdrop blur is expensive to MOVE: the compositor snapshots, blurs and
+ * re-composites once per frame. Panels are opaque now (ADR-0019), so only the
+ * chrome bars and the FAB still pay it; the mechanisms below keep a scroll
+ * gesture inside its frame budget, and each is easy to break from a distance.
  */
 const ROOT = join(__dirname, "..", "..");
 const CSS = readFileSync(join(ROOT, "src", "styles", "globals.css"), "utf8");
@@ -35,8 +34,8 @@ describe("UI contracts", () => {
      * to an opaque fill made the library/settings greys visibly shift with
      * every gesture — the resting composite varies with the ambient ground
      * behind each panel, so no scroll-time restyle can match it. The
-     * contract is now that there is NONE: panels keep blur, grain and fill
-     * in motion. The e2e scroll specs assert the same from a real engine.
+     * contract is that there is NONE: a panel looks the same in motion as
+     * at rest. The e2e scroll specs assert the same from a real engine.
      */
     it("has no [data-scrolling] .glass rule — scroll-time panel restyles are banned", () => {
       expect(
@@ -313,7 +312,6 @@ describe("UI contracts", () => {
       ["components/ui/Toast.tsx", "portaled to <body>"],
       ["components/editor/KeyboardActionBar.tsx", "portaled to <body>"],
       ["components/ui/HoldSlider.tsx", "portaled to <body>"],
-      ["components/background/AmbientNebula.tsx", "root-level ambient layer"],
       ["components/nav/BottomNav.tsx", "root-level chrome"],
       // Rendered in the (app) layout as a SIBLING of {children}, so its
       // ancestors are SafeAreaProvider's div/main and ToastProvider's

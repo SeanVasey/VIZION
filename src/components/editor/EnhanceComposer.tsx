@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useUIStore } from "@/stores/ui";
 import { useEnhanceViewStore } from "@/stores/enhance-view";
 import {
@@ -54,30 +61,43 @@ const FIELD_MAX_VH = 0.42;
 const FIELD_MAX_FLOOR_PX = 240;
 
 /**
- * The control pill shared by the Target and Thinking rails.
+ * The control pill shared by the model picker and the thinking dial.
  *
- * ONE string, two consumers, on purpose. The rails stack directly on top of
- * each other, so the pills are read as a pair and any divergence in type size
- * or padding reads as a bug — which is exactly what shipped while Thinking was
- * a `<select>` (see ThinkingDial's header for the iOS 16px floor that caused
- * it). Two copies of the same class string is how that drift comes back.
- *
- * The trailing pad stays asymmetric now that the two pills end in different
- * glyphs — a chevron on Target, the slider grip on Thinking. Both marks are
- * 16px wide and the pair still reads as one instrument; what would break it
- * is a second class string, not a shared one.
+ * ONE string, two consumers, on purpose. The two sit side by side and are read
+ * as a pair, so any divergence in type size or padding reads as a bug — which
+ * is exactly what shipped while Thinking was a `<select>` (see ThinkingDial's
+ * header for the iOS 16px floor that caused it). Two copies of the same class
+ * string is how that drift comes back. The WIDTH each gets is the wrapper's
+ * business: both fill the grid cell they are in.
  */
-const RAIL_TRIGGER_CLASS =
-  "font-body inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface py-1.5 pl-3 pr-2.5 text-sm text-text transition-colors hover:text-chalk";
+const OPTION_PILL_CLASS =
+  "glass font-body flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-full py-1.5 pl-3.5 pr-3 text-sm text-text transition-colors hover-hair";
+
+/** The small pills under the prompt field: Paste, Template (and the tray's
+ *  Attach, which carries the same recipe). Sized so all three and the `?` hold
+ *  one line at 375px; below that the marks go and the words stay. */
+const ACTION_PILL_CLASS =
+  "glass pill font-body inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-sm text-text transition-colors hover-hair";
+
+/** Whether this browser can hand over the clipboard. It never changes in a
+ *  session, so there is nothing to subscribe to; the server snapshot is what
+ *  matters. Node has a `navigator` with no clipboard, so a render-time check
+ *  gives the server and the browser different trees. */
+const noSubscription = () => () => {};
+const canReadClipboard = () => typeof navigator.clipboard?.readText === "function";
+const serverCannotReadClipboard = () => false;
 
 /**
- * Enhance composer.  Wires the mode instrument, the Reddit-Sans prompt editor,
- * and the target picker to the UI store so selections persist across navigation.
+ * Enhance composer: the prompt first, then what to do with it (ADR-0019).
  *
- * Balance rule (R5): full width is reserved for the Enhance CTA and the mode
- * grid; the target picker is a centered, content-width pill.  The result tree
- * (TransformationDiff) reads the input that was *submitted*, not the live draft,
- * so typing never re-renders the result (R8).
+ * Top to bottom — the field and the ways into it, the six modes with the
+ * current one's own options, the model and thinking depth on one line, then
+ * ENHANCE at full width. The whole of it fits a phone screen without
+ * scrolling. Selections live in the UI store so they persist across
+ * navigation.
+ *
+ * The result tree (TransformationDiff) reads the input that was *submitted*,
+ * not the live draft, so typing never re-renders the result (R8).
  */
 export function EnhanceComposer() {
   const activeMode = useUIStore((s) => s.activeMode);
@@ -165,11 +185,14 @@ export function EnhanceComposer() {
   // The tray publishes its file intake here (it owns the privacy gate), so
   // paste and drop attach media through exactly the same path as the button.
   const intakeRef = useRef<((files: File[] | FileList) => void) | null>(null);
-  // Clipboard read is Chromium/Safari-only and permission-gated; hide the
-  // affordance entirely where it can't work rather than offering a dead button.
-  const canPaste =
-    typeof navigator !== "undefined" &&
-    typeof navigator.clipboard?.readText === "function";
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // Clipboard read is permission-gated and not everywhere; hide the affordance
+  // entirely where it can't work rather than offering a dead button.
+  const canPaste = useSyncExternalStore(
+    noSubscription,
+    canReadClipboard,
+    serverCannotReadClipboard,
+  );
 
   /** Pull text out of the clipboard into an empty draft. */
   async function pasteFromClipboard() {
@@ -177,7 +200,7 @@ export function EnhanceComposer() {
       const text = await navigator.clipboard.readText();
       if (text.trim() === "") return;
       setEditorDraft(text);
-      document.getElementById("prompt-input")?.focus();
+      fieldRef.current?.focus();
     } catch {
       // Denied, or dismissed at the native Paste prompt — say so instead of
       // failing silently, matching the copy-failure contract.
@@ -206,7 +229,6 @@ export function EnhanceComposer() {
   // `field-sizing: content` would do this in CSS, but iOS Safari does not
   // ship it (ios-verification.md: never claim a platform capability the
   // suite cannot see), and a measured height works on every engine.
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = fieldRef.current;
     if (!el) return;
@@ -289,13 +311,18 @@ export function EnhanceComposer() {
     }
   }
 
-  function onClear() {
+  function onClear(e: React.MouseEvent) {
     // Clearing mid-run cancels a paid request — that deserves a confirm.
     if (enhanceMutation.isPending) {
       setConfirmStopOpen(true);
       return;
     }
     performClear();
+    // The button leaves with the text it cleared. A pointer user has lost
+    // nothing; a keyboard user would be dropped at the top of the document.
+    // `detail` is 0 only for a keyboard or assistive-tech activation, so a tap
+    // never raises the software keyboard unasked.
+    if (e.detail === 0) fieldRef.current?.focus();
   }
 
   /** "Use as draft" — replace the editor draft with the result, undoably. */
@@ -520,31 +547,9 @@ export function EnhanceComposer() {
         </div>
       )}
 
-      {/* Mode instrument — full-width grid with the sliding lens-lock. */}
-      <ModeRig activeMode={activeMode} onSelect={setActiveMode} />
-
-      {/* Composer — a single rounded surface that nests the target picker into
-          its top rail and the reset / Enhance actions into its bottom rail, so
-          every control lives within the one rounded-rectangle.
-
-          `.glass-solid`, not `.glass`: this is the app's primary work surface,
-          and the translucent tier let the ambient layer read through it — at
-          rest (a bright particle bleeds through 72% alpha even blurred) and
-          worse during the scroll stand-down (both reported on device, 2026-08).
-          The opaque tier keeps the hairline/sheen/grain material language and
-          guarantees nothing behind the draft ever shows through it. */}
       <div
-        // `overflow-clip`, not `overflow-hidden`: both clip to the rounded
-        // corners, but `hidden` makes the chassis a scroll container, and a
-        // scroll container is what breaks `position: sticky` for everything
-        // inside it — and the bottom rail below is sticky now (2026-09-11:
-        // a long draft must not put ENHANCE a screen away from the field).
-        // `clip` clips without becoming a scroller, so the rail sticks to the
-        // page's own scroll instead.
-        className={`glass-solid no-pull-refresh overflow-clip rounded-2xl transition-shadow ${
-          dragging ? "shadow-focus" : "focus-within:shadow-focus"
-        }`}
-        // React focus events bubble (focusin/focusout), so the chassis knows
+        className="no-pull-refresh flex flex-col gap-3"
+        // React focus events bubble (focusin/focusout), so the composer knows
         // when anything inside it holds focus — the signal the keyboard
         // action bar needs. relatedTarget guards focus moving WITHIN it.
         onFocus={() => setComposerFocused(true)}
@@ -572,113 +577,148 @@ export function EnhanceComposer() {
           intakeRef.current?.(e.dataTransfer.files);
         }}
       >
-        {/* Top rail — model target, nested under the rounded top corners.
-            A sheet rather than a native select: seventeen models across twelve
-            developers need the grouping, and an <option> can't carry the
-            developer mark. */}
-        <div className="flex items-center justify-between gap-3 border-b border-hair px-3 py-2">
-          <span className="font-body text-[0.625rem] uppercase tracking-[0.18em] text-silver">
-            Target
-          </span>
-          {/* No hold-slider on this pill any more (ADR-0014). Target IS a
-              dropdown — seventeen models across twelve developers — so it keeps
-              its chevron and its sheet, and the budget dial it used to host
-              moved INSIDE that sheet, under the Auto card it tunes (owner
-              direction: the tuning slider belongs in "the model selection
-              pane that slides out from the right", while Thinking stays
-              permanently on the rail). The pill still names the live
-              preference — "Auto · Balanced" — so what the dial sets is
-              visible at rest without opening anything. */}
-          <TargetPicker
-            label="Target model"
-            value={targetModel}
-            onChange={setTargetModel}
-            auto={autoTarget}
-            onAutoChange={setAutoTarget}
-            autoPreference={autoPreference}
-            onAutoPreferenceChange={onAutoPreferenceChange}
-            triggerClassName={RAIL_TRIGGER_CLASS}
-            // The tuning dial's capsule lives inside this picker's sheet now,
-            // so the stream state it needs has to travel with it — see
-            // TargetPicker's `streaming`.
-            streaming={isPending || enhanceMutation.stream.active}
+        {/* The prompt card: the field, and the ways into it. */}
+        <div
+          className={`glass-solid overflow-clip rounded-2xl transition-colors ${
+            dragging ? "border-accent" : "focus-within:border-accent"
+          }`}
+        >
+          {/* Reddit Sans (input is NOT the output region). */}
+          <label htmlFor="prompt-input" className="sr-only">
+            Prompt input
+          </label>
+          <textarea
+            id="prompt-input"
+            ref={fieldRef}
+            value={editorDraft}
+            onChange={(e) => setEditorDraft(e.target.value)}
+            // ⌘/Ctrl+Enter runs the enhancement — the one keyboard shortcut
+            // every chat and composer surface has taught. Plain Enter stays a
+            // newline: prompts are multi-line by nature.
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                runEnhance();
+              }
+            }}
+            // Pasted TEXT falls through to the native insert (never hijack the
+            // caret); pasted FILES — a screenshot from the iOS clipboard — go to
+            // the tray instead of dropping on the floor.
+            onPaste={(e) => {
+              const files = e.clipboardData.files;
+              if (files.length === 0) return;
+              e.preventDefault();
+              intakeRef.current?.(files);
+            }}
+            placeholder="Type or paste your prompt…"
+            rows={3}
+            // `resize-none`: the field sizes itself to its content (the layout
+            // effect above); a manual drag handle would fight the measurement
+            // on every keystroke. `min-h` is the effect's floor restated in CSS
+            // so the first paint before the effect runs is already right.
+            className="font-body block min-h-[120px] w-full resize-none bg-transparent px-4 py-3.5 text-base text-text placeholder:text-muted focus:outline-none focus-visible:shadow-none"
           />
+
+          {/* Readout and Clear, only once there is something to count or
+              clear. An idle composer has nothing to say here. */}
+          {(!isEmpty || view || isPending) && (
+            <div className="flex min-h-[28px] items-center justify-between gap-3 px-4 pb-1">
+              {/* No aria-live: the count changes per keystroke and would flood
+                  screen readers — it's a passive visual readout. */}
+              <span className="font-body min-w-0 truncate text-xs tabular-nums text-silver">
+                {!isEmpty && (
+                  <>
+                    {/* "≈": chars/4 is an estimate, and the result line renders
+                        the authoritative provider counts — the two must not read
+                        as the same kind of number (PRI-014, INV-04). */}
+                    ≈{approxTokens} tokens
+                    {/* The character budget, against the route's OWN ceiling,
+                        shown once the draft is a third of the way there. Past the
+                        limit it turns flare and the primary disables: the 413 the
+                        route would send, said here, before the request. */}
+                    {charCount >= MAX_INPUT_CHARS / 3 && (
+                      <span
+                        data-composer-chars=""
+                        className={overLimit ? "text-flare" : undefined}
+                      >
+                        {" · "}
+                        {charCount.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+                      </span>
+                    )}
+                  </>
+                )}
+              </span>
+              {/* Clear is deliberately tertiary (2026-07 UX audit): it destroys
+                  a pasted draft, so it must not share ENHANCE's treatment. It
+                  stays live during a run (aborting the stream) behind a confirm;
+                  otherwise it clears with an Undo toast. */}
+              <button
+                type="button"
+                onClick={onClear}
+                className="tap-44 font-body flex shrink-0 items-center gap-1 text-xs text-silver transition-colors hover:text-chalk"
+              >
+                <span aria-hidden="true">↺</span> Clear
+              </button>
+            </div>
+          )}
+
+          {dragging && (
+            <p
+              className="font-body px-4 pb-2 text-center text-xs text-accent"
+              role="status"
+            >
+              Drop to attach
+            </p>
+          )}
+
+          {/* Ways in. Paste and Template are offered only while the prompt is
+              empty, so neither can overwrite work; Attach is always here. In
+              flow, not floating, so the card's clip can't cut them. iOS raises
+              its own Paste confirmation on readText; that second tap is the
+              platform's, not ours to route around. */}
+          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-3 pt-1">
+            {isEmpty && !dragging && (
+              <>
+                {canPaste && (
+                  <button
+                    type="button"
+                    aria-label="Paste from clipboard"
+                    // Keep focus (and the keyboard) through the tap.
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={pasteFromClipboard}
+                    className={ACTION_PILL_CLASS}
+                  >
+                    <ClipboardMark className="hidden h-4 w-4 shrink-0 text-silver min-[375px]:block" />{" "}
+                    Paste
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Try a template"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => setTemplatesOpen(true)}
+                  className={ACTION_PILL_CLASS}
+                >
+                  <TemplateMark className="hidden h-4 w-4 shrink-0 text-silver min-[375px]:block" />{" "}
+                  Template
+                </button>
+              </>
+            )}
+            {/* Attach joins this row; its file list and notices take whole lines
+                beneath it. Reference-role context flows into the request. */}
+            <AttachmentTray onContextChange={setMediaContext} intakeRef={intakeRef} />
+          </div>
         </div>
 
-        {/* Thinking rail — ONE reasoning-depth dial for every model
-            (ADR-0018): Auto · Low · Medium · High · Max, translated onto each
-            provider's own vocabulary server-side. Shown for any target that
-            takes a depth, and always under Auto. "Auto" sends nothing and the
-            route resolves a task-shaped default (medium for bounded modes,
-            high for structure-inventing ones).
+        <ModeRig activeMode={activeMode} onSelect={setActiveMode} />
 
-            A button with slider semantics rather than a `<select>`, on the
-            same grounds as the Target rail above it: a select is floored at
-            16px on iOS and would render this pill's label larger than the one
-            directly above it. The caption is a `<span>` because there is no
-            form element for `htmlFor` to point at — the trigger carries its
-            own accessible name. */}
-        {showThinking && (
-          <div className="flex flex-col gap-1 border-b border-hair px-3 py-2">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-body text-[0.625rem] uppercase tracking-[0.18em] text-silver">
-                Thinking
-              </span>
-              {/* The dial and its capsule (ADR-0014). `latchOnTap`: a tap
-                  opens the track over this exact pill and leaves it up —
-                  there is no sheet behind it to fall through to any more, and
-                  a tap-then-tap is what keeps every stop reachable without a
-                  drag (WCAG 2.5.7). A hold or a sideways slide still scrubs
-                  in one motion. The wrapper adds all of it without touching
-                  the dial's props, so the memo and the matched-pair trigger
-                  class both hold. */}
-              {/* detentMarker="bar": mid-drag this capsule is the DepthGlyph
-                  meter expanded — rising ticks say LADDER, and tell it apart
-                  from the budget capsule's equal dots inside the Target
-                  sheet. */}
-              {/* dynamicBackdrop while a run is in flight: the stream
-                  surface, spinner and counters keep repainting beneath the
-                  overlay — content, not ornament, so the world-pause cannot
-                  freeze it — and the focus BLUR stands down to the dim-only
-                  presentation for that gesture. The rail deliberately stays
-                  live mid-run (dialing the NEXT run), so this state is
-                  real. */}
-              <HoldSliderTrigger
-                detents={THINKING_DETENTS}
-                selectedIndex={thinkingSelectedIndex}
-                liveLabel={thinkingLiveLabel}
-                onCommit={onThinkingCommit}
-                enabled
-                latchOnTap
-                detentMarker="bar"
-                peakCaption={THINKING_PEAK_CAPTION}
-                dynamicBackdrop={isPending || enhanceMutation.stream.active}
-              >
-                <ThinkingDial
-                  label="Thinking depth"
-                  value={thinkingLevel}
-                  onChange={onThinkingChange}
-                  triggerClassName={RAIL_TRIGGER_CLASS}
-                  holdHint
-                />
-              </HoldSliderTrigger>
-            </div>
-            {/* The one-time "how do I drive this" line. It sits under the
-                Thinking rail because that is the dial that is always on
-                screen — the tuning dial inside the Target sheet is the same
-                mechanism, so learning it once covers both. */}
-            <DialCoachTip />
-          </div>
-        )}
-
-        {/* Format rail — Reformat only. Naming the shape is what separates
-            Reformat (SHAPE) from Adapt (ENGINE IDIOM); leaving it unset keeps
-            the old "whichever fits the task" behaviour, so the rail adds
-            control without removing the shortcut. Segmented buttons rather
-            than a select: the rails stay outside the iOS focus-zoom rule. */}
+        {/* Shape — Reformat only. Naming the shape is what separates Reformat
+            (SHAPE) from Adapt (ENGINE IDIOM); leaving it unset keeps the
+            "whichever fits the task" behaviour. Segmented buttons rather than a
+            select: the composer stays outside the iOS focus-zoom rule. */}
         {activeMode === "reformat" && (
-          <SegmentedRail
-            caption="Shape"
+          <Segmented
+            fill
             label="Output shape"
             options={FORMAT_OPTIONS}
             value={reformatFormat}
@@ -689,13 +729,13 @@ export function EnhanceComposer() {
           />
         )}
 
-        {/* Length rail — Condense and Expand only. The dial is shared but the
-            LABELS are per mode: the aggressive end of Condense is the smallest
-            output and the aggressive end of Expand is the largest, so one set
-            of words would read as a lie on one of the two. */}
+        {/* Length — Condense and Expand only. The dial is shared but the LABELS
+            are per mode: the aggressive end of Condense is the smallest output
+            and the aggressive end of Expand is the largest, so one set of words
+            would read as a lie on one of the two. */}
         {lengthChoices && (
-          <SegmentedRail
-            caption="Depth"
+          <Segmented
+            fill
             label="Length"
             options={lengthChoices}
             value={activeLength}
@@ -705,165 +745,105 @@ export function EnhanceComposer() {
           />
         )}
 
-        {/* Prompt editor — Reddit Sans (input is NOT the output region). */}
-        <label htmlFor="prompt-input" className="sr-only">
-          Prompt input
-        </label>
-        <textarea
-          id="prompt-input"
-          ref={fieldRef}
-          value={editorDraft}
-          onChange={(e) => setEditorDraft(e.target.value)}
-          // ⌘/Ctrl+Enter runs the enhancement — the one keyboard shortcut
-          // every chat and composer surface has taught (the 2026-09 design
-          // review's "⌘ / Ctrl + Enter" hint, adopted because it is
-          // FUNCTION, not decoration). Plain Enter stays a newline: prompts
-          // are multi-line by nature.
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              runEnhance();
-            }
-          }}
-          // Pasted TEXT falls through to the native insert (never hijack the
-          // caret); pasted FILES — a screenshot from the iOS clipboard — go to
-          // the tray instead of dropping on the floor.
-          onPaste={(e) => {
-            const files = e.clipboardData.files;
-            if (files.length === 0) return;
-            e.preventDefault();
-            intakeRef.current?.(files);
-          }}
-          placeholder="Type or paste your prompt…"
-          rows={4}
-          // `resize-none`: the field sizes itself to its content (the layout
-          // effect above); a manual drag handle would fight the measurement
-          // on every keystroke. `min-h` is the effect's floor restated in CSS
-          // so the first paint before the effect runs is already right.
-          className="font-body block min-h-[120px] w-full resize-none bg-transparent px-3.5 py-3 text-base text-text placeholder:text-muted focus:outline-none focus-visible:shadow-none"
-        />
+        {/* Model and thinking, one line. The dial takes the width its own label
+            needs and the model name gets the rest, truncating before the line
+            can wrap. The dial is absent only for a pinned model with no depth to
+            set (Mistral, Sonar…); then the picker has the line to itself. */}
+        <div
+          data-composer-options=""
+          className={`grid items-center gap-2 ${
+            showThinking ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"
+          }`}
+        >
+          {/* A sheet rather than a native select: twenty-one models across
+              twelve developers need the grouping, and an <option> can't carry
+              the developer mark. Under Auto the pill names the live preference
+              ("Auto · Balanced"), whose dial lives inside that sheet. */}
+          <TargetPicker
+            label="Target model"
+            value={targetModel}
+            onChange={setTargetModel}
+            auto={autoTarget}
+            onAutoChange={setAutoTarget}
+            autoPreference={autoPreference}
+            onAutoPreferenceChange={onAutoPreferenceChange}
+            triggerClassName={OPTION_PILL_CLASS}
+            // The tuning dial's capsule lives inside this picker's sheet, so the
+            // stream state it needs travels with it — see TargetPicker's
+            // `streaming`.
+            streaming={isPending || enhanceMutation.stream.active}
+          />
 
-        {dragging && (
-          <p
-            className="font-body border-t border-hair px-3.5 py-2 text-center text-xs text-accent"
-            role="status"
-          >
-            Drop to attach
-          </p>
-        )}
+          {/* ONE reasoning-depth dial for every model (ADR-0018): Auto · Low ·
+              Medium · High · Max, translated onto each provider's own vocabulary
+              server-side. "Auto" sends nothing and the route resolves a
+              task-shaped default.
 
-        {/* Paste affordance — offered only when there is nothing to lose and
-            the field is live. In flow (not floating) so the chassis'
-            overflow clip can't clip it and it never covers the draft.
-            iOS raises its own Paste confirmation on readText; that native
-            second tap is the platform's, not ours to route around. */}
-        {isEmpty && !dragging && (
-          <div className="flex flex-wrap gap-2 border-t border-hair px-3.5 py-2">
-            {canPaste && composerFocused && (
-              <button
-                type="button"
-                // Keep focus (and the keyboard) through the tap.
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={pasteFromClipboard}
-                className="glass font-body pill tap-44 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-silver transition-colors hover:text-chalk"
-              >
-                <ClipboardMark /> Paste from clipboard
-              </button>
-            )}
-            {/* The blank page needs a way in that isn't typing. Offered only
-                while the draft is empty, so it can never overwrite work. */}
-            <button
-              type="button"
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => setTemplatesOpen(true)}
-              className="glass font-body pill tap-44 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-silver transition-colors hover:text-chalk"
+              `latchOnTap`: a tap opens the track over this exact pill and leaves
+              it up — a tap-then-tap is what keeps every stop reachable without a
+              drag (WCAG 2.5.7). A hold or a sideways slide still scrubs in one
+              motion. detentMarker="bar": rising ticks say LADDER, and tell this
+              capsule apart from the budget capsule's equal dots.
+
+              dynamicBackdrop while a run is in flight: the stream surface keeps
+              repainting beneath the overlay, so the focus BLUR stands down to
+              the dim-only presentation. The dial deliberately stays live mid-run
+              (dialing the NEXT run), so this state is real. */}
+          {showThinking && (
+            <HoldSliderTrigger
+              detents={THINKING_DETENTS}
+              selectedIndex={thinkingSelectedIndex}
+              liveLabel={thinkingLiveLabel}
+              onCommit={onThinkingCommit}
+              enabled
+              latchOnTap
+              detentMarker="bar"
+              peakCaption={THINKING_PEAK_CAPTION}
+              dynamicBackdrop={isPending || enhanceMutation.stream.active}
             >
-              <TemplateMark className="h-3.5 w-3.5 shrink-0" /> Try a template
-            </button>
-          </div>
-        )}
+              <ThinkingDial
+                label="Thinking depth"
+                value={thinkingLevel}
+                onChange={onThinkingChange}
+                triggerClassName={OPTION_PILL_CLASS}
+                holdHint
+              />
+            </HoldSliderTrigger>
+          )}
+        </div>
+        {/* The one-time "how do I drive this" line, under the dial it is
+            about. The tuning dial inside the model sheet is the same mechanism,
+            so learning it once covers both. */}
+        {showThinking && <DialCoachTip />}
 
-        {/* Attachment tray — media lives INSIDE the composer (2026-07 audit);
-            reference-role context flows into the enhance request above. */}
-        <AttachmentTray onContextChange={setMediaContext} intakeRef={intakeRef} />
-
-        {/* Bottom rail — readouts + clear / Enhance, nested under the rounded
-            bottom corners so the whole composer reads as one object.
-
-            STICKY to the bottom of the viewport (above the bottom nav) while
-            the composer is taller than the screen: a long draft or a tall
-            attachment tray used to push ENHANCE below the fold, so the eye
-            was on the field and the action was a scroll away (owner,
-            2026-09-11). It rides the page's scroll — the chassis is
-            `overflow-clip`, which does not create a scroll container — and
-            carries its own opaque ground because it now floats over the
-            field's text. The keyboard-open case is still KeyboardActionBar's
-            (a fixed bar above the software keyboard); this covers the
-            keyboard-closed case that bar deliberately never renders in. */}
+        {/* STICKY above the bottom nav while the composer is taller than the
+            screen: a long draft or a full attachment list must not put ENHANCE a
+            scroll away from the field (owner, 2026-09-11). It carries its own
+            opaque ground because it can float over what is above it. The
+            keyboard-open case is KeyboardActionBar's, below. */}
         <div
           data-composer-rail=""
-          className="sticky z-10 flex items-center justify-between gap-2 border-t border-hair bg-[var(--glass-still)] px-2.5 py-2"
+          className="sticky z-10 -mb-2 bg-bg py-2"
           style={{
             bottom: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px))",
           }}
         >
-          <div className="flex min-w-0 items-center gap-3">
-            {/* No aria-live: the count changes per keystroke and would flood
-                screen readers — it's a passive visual readout. */}
-            <span className="font-body min-w-0 truncate text-xs tabular-nums text-silver">
-              <span aria-hidden="true">⌁ </span>
-              {/* "≈": chars/4 is an estimate, and the result line renders the
-                  authoritative provider counts — the two must not read as the
-                  same kind of number (PRI-014, INV-04 cost truth). */}
-              ≈{approxTokens} tokens
-              {/* The character budget, against the route's OWN ceiling, shown
-                  once the draft is a third of the way there — a number that
-                  only matters as it approaches the limit should not compete
-                  with the token readout on an empty field. Past the limit it
-                  turns flare and the primary disables: the 413 the route
-                  would send, said here, before the request. */}
-              {charCount >= MAX_INPUT_CHARS / 3 && (
-                <span
-                  data-composer-chars=""
-                  className={overLimit ? "text-flare" : undefined}
-                >
-                  {" · "}
-                  {charCount.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
-                </span>
-              )}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
-            {/* Clear is deliberately tertiary (2026-07 UX audit): it destroys a
-                pasted draft, so it must not share ENHANCE's filled-primary
-                treatment. It stays live during a run (aborting the stream)
-                behind a confirm; otherwise it clears with an Undo toast. */}
-            <button
-              type="button"
-              onClick={onClear}
-              disabled={!enhanceMutation.isPending && isEmpty && !view}
-              className="tap-44 font-body flex items-center gap-1 px-1 text-xs text-silver transition-colors hover:text-chalk disabled:opacity-50"
-            >
-              <span aria-hidden="true">↺</span> Clear
-            </button>
-            {/* h-11 (44px tap target) with -my-1 so the rail keeps its height.
-                ENHANCE is the ONLY filled-Laser primary in the composer. */}
-            <PressableButton
-              subtle
-              onClick={runEnhance}
-              disabled={enhanceMutation.isPending || isEmpty || overLimit}
-              className="btn-laser pill -my-1 flex h-11 items-center gap-1.5 px-4 text-sm"
-            >
-              {enhanceMutation.isPending ? (
-                <>
-                  <span className="spinner" aria-hidden="true" />
-                  Enhancing…
-                </>
-              ) : (
-                "► ENHANCE"
-              )}
-            </PressableButton>
-          </div>
+          {/* The ONLY filled-Laser primary in the composer. */}
+          <PressableButton
+            subtle
+            onClick={runEnhance}
+            disabled={enhanceMutation.isPending || isEmpty || overLimit}
+            className="btn-laser pill flex min-h-[52px] w-full items-center justify-center gap-2 px-4 text-base"
+          >
+            {enhanceMutation.isPending ? (
+              <>
+                <span className="spinner" aria-hidden="true" />
+                Enhancing…
+              </>
+            ) : (
+              "► ENHANCE"
+            )}
+          </PressableButton>
         </div>
       </div>
 
@@ -991,47 +971,5 @@ export function EnhanceComposer() {
         onConfirm={performClear}
       />
     </section>
-  );
-}
-
-/**
- * A composer rail carrying a segmented control (Shape · Depth).
- *
- * STACKED, not label-left/control-right like the Target and Thinking rails,
- * and that is the whole point of the component. Those two rails hold ONE
- * intrinsically-narrow pill; these hold three-to-five multi-word labels, and
- * beside a caption there is only ~300px of a 390px screen left for them. The
- * inline version overflowed it: the chassis clipped mid-segment and "Few-shot"
- * broke across two lines, which made the rail visibly taller than its
- * neighbours and misaligned the whole stack. Giving the control its own full
- * -width line buys back the caption's width, so equal 1fr cells fit every
- * label on one line at any roster size the rails use.
- *
- * The caption is a `<span>` + `aria-label` on the group rather than a `<label>`
- * — the control is a button group, and a `<label>` has no single form element
- * to point `htmlFor` at.
- */
-function SegmentedRail<T extends string>({
-  caption,
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  /** Rail caption, in the rails' tracked micro-caps. */
-  caption: string;
-  /** Accessible name for the control itself. */
-  label: string;
-  options: readonly { id: T; label: string }[];
-  value: T | null;
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5 border-b border-hair px-3 py-2.5">
-      <span className="font-body text-[0.625rem] uppercase tracking-[0.18em] text-silver">
-        {caption}
-      </span>
-      <Segmented fill label={label} options={options} value={value} onChange={onChange} />
-    </div>
   );
 }

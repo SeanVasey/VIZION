@@ -302,7 +302,7 @@ describe("tap vs hold", () => {
     down();
     hold();
     // The world pauses under the gesture: this attribute is what freezes
-    // the ambient field (nebula canvas gate + bloom play-state), keeping
+    // the page's idle animations (globals.css's play-state list), keeping
     // the blur's backdrop static — the one-time-filter claim's enforcer.
     expect(frozen()).toBe(true);
     expect(scrim()).not.toBeNull();

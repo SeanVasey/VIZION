@@ -6,6 +6,28 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Enhance puts the prompt first, and the app goes quiet (ADR-0019)
+
+Step 1 of 3 in the simplification pass
+(`docs/superpowers/specs/2026-12-22-vizion-simplification-design.md`).
+
+- **The prompt is the first thing on Enhance.** The field used to open 446px
+  down the page, under the mode grid and two settings rails. It now opens just
+  below the header, with Paste, Template and Attach directly beneath it.
+- **One screen.** Field, modes, model, thinking dial and ENHANCE all fit at
+  393×660 without scrolling, in every mode.
+- **Model and thinking share one line**, and ENHANCE is full width.
+- **Paste no longer waits for the field to be focused.** Clear and the token
+  estimate appear once there is something to clear.
+- **The "Originals stored / not kept" switch moved** behind the `?` beside
+  Attach, still reachable before a file is attached.
+- **The moving background is gone**, along with the glow and the glass on
+  panels. Panels are flat and opaque; the header and bottom nav keep their blur
+  because content scrolls beneath them.
+- **Green now marks the main action, the current selection, or a change** on
+  Enhance. Mode and model icons are neutral.
+- Mode descriptions are shorter, so each fits one line on a phone.
+
 ### Back on Turbopack
 
 `dev`, `build` and the Playwright web server drop `--webpack` and use

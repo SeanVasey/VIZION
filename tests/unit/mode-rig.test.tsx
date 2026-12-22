@@ -28,13 +28,10 @@ describe("ModeRig", () => {
     //
     // This assertion used to match only `bg-onyx|border-hair` — two literal
     // Tailwind names — which made it vacuous the moment a card arrived by a
-    // different route: a `.glass` tier draws its hairline, sheen and blur from
-    // a CSS rule, so the class string stays "clean" while the rendered element
-    // is unmistakably a card. That is not hypothetical; it shipped, and this
-    // test stayed green through it. jsdom does not apply the stylesheet, so
-    // the honest check available here is the CLASS CONTRACT: name the surface
-    // tiers that carry card chrome and forbid all of them. `.ambient-scrim`
-    // (a fill, no border/sheen/blur) is the sanctioned backing and is allowed.
+    // different route: a panel class draws its border and fill from a CSS rule,
+    // so the class string stays "clean" while the rendered element is
+    // unmistakably a card. jsdom does not apply the stylesheet, so the honest
+    // check here is the CLASS CONTRACT: name every panel class and forbid it.
     const helper = document.getElementById("mode-help-strip")!;
     const classes = helper.className.split(/\s+/);
     for (const cardTier of [
@@ -47,8 +44,7 @@ describe("ModeRig", () => {
       expect(
         classes,
         `#mode-help-strip must not wear the ${cardTier} tier — the 2026-07 audit ` +
-          `demoted this helper from a card, and every glass tier restores one. ` +
-          `Use .ambient-scrim if it needs a legibility backing.`,
+          `demoted this helper from a card, and every panel class restores one.`,
       ).not.toContain(cardTier);
     }
     expect(helper.className).not.toMatch(/bg-onyx|border-hair|border\b|shadow-/);
@@ -68,5 +64,14 @@ describe("ModeRig", () => {
     render(<ModeRig activeMode="clarify" onSelect={onSelect} />);
     fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
     expect(onSelect).toHaveBeenCalledWith("polish");
+  });
+
+  it("keeps green for the selected cell alone", () => {
+    render(<ModeRig activeMode="clarify" onSelect={() => {}} />);
+    // One Laser fill (the indicator), and no accent ink on any icon: a rail of
+    // six green icons says six things are selected (ADR-0019).
+    const group = screen.getByRole("radiogroup");
+    expect(group.querySelectorAll(".bg-laser")).toHaveLength(1);
+    expect(group.innerHTML).not.toContain("text-accent");
   });
 });

@@ -82,7 +82,10 @@ describe("composer Clear (was RESET)", () => {
     const laser = container.querySelectorAll(".btn-laser");
     expect(laser).toHaveLength(1);
     expect(laser[0]!.textContent).toMatch(/ENHANCE/);
-    // Clear exists as a tertiary text action.
+    // Clear exists as a tertiary text action once there is something to clear.
+    fireEvent.change(screen.getByLabelText("Prompt input"), {
+      target: { value: "a draft" },
+    });
     expect(screen.getByRole("button", { name: /clear/i }).className).not.toMatch(
       /btn-laser/,
     );

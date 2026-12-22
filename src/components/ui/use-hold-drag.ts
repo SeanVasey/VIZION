@@ -951,8 +951,8 @@ export function useHoldDrag({
       // phase outlives the snapshot — see onViewportChange.
       armViewportWatch();
       // The world pauses under the gesture: this attribute freezes the
-      // ambient field (AmbientNebula's canvas gate + the blooms'
-      // animation-play-state), which is what makes the focus blur's
+      // page's idle animations (globals.css's animation-play-state list),
+      // which is what makes the focus blur's
       // one-time-filter claim TRUE — a backdrop that keeps animating
       // beneath a backdrop-filter re-filters every frame (Codex review,
       // sixth pass; the bloom lesson's mechanism). Removed in teardown().

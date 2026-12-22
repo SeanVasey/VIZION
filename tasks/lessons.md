@@ -4156,3 +4156,22 @@ test:e2e` hard-fails in global-setup until
 - Run both audit commands independently when investigating a failed build.
   The production failure prevented the full audit from running in CI. Fixing
   `ws` exposed separate findings in the development tree.
+
+## 2026-12-22 — Prompt first, quiet surfaces (ADR-0019, step 1)
+
+- **Hit-test a fold claim, don't just measure it.** ENHANCE is sticky, so a
+  composer one row too tall still looks complete while the button sits on top of
+  the model picker. The e2e uses trial clicks on every control in every mode.
+- **`typeof navigator` is not a browser check.** Node has a `navigator` with no
+  clipboard, so a render-time test gives the server and the browser different
+  trees. It was masked while Paste also needed focus. Use
+  `useSyncExternalStore` with a server snapshot.
+- **A setting that applies at upload time can't live in the upload list.**
+  Moving the originals switch there would have hidden it until after the first
+  file had gone up.
+- **`.glass` does not mean a fill.** Text fields pair it with `bg-transparent`,
+  so an "is this panel opaque" check on an input fails for the right reason.
+- **Killing `npx next start` leaves `next-server` alive.** The next start fails
+  on the port and the old process serves a mismatched build, which looks like
+  broken hydration. Start `node node_modules/next/dist/bin/next` and keep its
+  pid.

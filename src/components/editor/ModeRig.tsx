@@ -5,29 +5,17 @@ import { MODES, type ModeId } from "@/lib/constants";
 import { MODE_BLURB } from "@/lib/enhance/modes";
 
 /**
- * Mode instrument (remediation R5.1).  ONE glass chassis with six equal cells
- * (grid repeat(6,1fr)), icon-over-label, and a sliding Laser "lens-lock"
- * indicator behind the active cell — the same aperture motion as the brand
- * mark.  Active cell text/icon = --on-laser; inactive cell ICONS carry the
- * brand green via --accent-ink (Laser on dark, deep green on light — never raw
- * laser as a stroke on a light surface, §6) while their labels stay Silver.
- * Cell labels and the help-strip blurbs use `.cap-trim` so their glyphs — not
- * the font's ascent/descent headroom — are what gets vertically centered in
- * each pill.  Symmetric at 360/390/430px.
+ * Mode instrument. One chassis with an equal cell per mode, icon over label,
+ * and a Laser indicator that slides behind the active cell. The indicator is
+ * the only green here: it marks the current selection, and inactive icons take
+ * their cell's own ink (ADR-0019). Cell labels use `.cap-trim` so their glyphs
+ * — not the font's ascent/descent headroom — are what gets centred.
  *
- * A one-line helper sits IN FLOW below the rig (above the composer): plain
- * secondary text showing one mode description — the hovered/focused cell,
- * falling back to the active mode. (The 2026-07 UX audit demoted the old
- * onyx card + caret: the explanation is guidance, not a surface, and must
- * not cost a full card of vertical space.)  That ruling still stands and is
- * why the helper carries `.ambient-scrim` rather than a glass tier: the
- * scrim is a FILL only — no hairline, no sheen, no blur — added because
- * this is the one caption with nothing between it and the ambient layer,
- * where a drifting bloom spends most of the light-theme Silver contrast
- * margin. A glass tier here would have re-created exactly the card the
- * audit removed; a wash costs no card and no caret.  All six blurbs stay
- * stacked in one grid cell, so the line is sized by the longest description
- * and never shifts layout as the described mode changes.
+ * A one-line helper sits in flow below: plain secondary text describing the
+ * hovered/focused cell, falling back to the active mode. It is guidance, not a
+ * surface, so it has no card (2026-07 UX audit). All six blurbs stay stacked in
+ * one grid cell, so the line is sized by the longest description and never
+ * shifts the layout as the mode changes.
  */
 export const ModeRig = memo(function ModeRig({
   activeMode,
@@ -128,10 +116,7 @@ export const ModeRig = memo(function ModeRig({
                 active ? "text-on-laser" : "text-silver hover:text-chalk",
               ].join(" ")}
             >
-              {/* Inactive icons take the theme-aware green; the active icon
-                  inherits the cell's --on-laser so it stays legible on the
-                  Laser lens-lock fill. */}
-              <ModeIcon id={mode.id} className={active ? undefined : "text-accent"} />
+              <ModeIcon id={mode.id} />
               {/* Tracking lives HERE, not only on the button: this span's own
                   letter-spacing beats an inherited value, so a cell-level class
                   never reaches the label — the trap that let Condense/Reformat
@@ -155,23 +140,9 @@ export const ModeRig = memo(function ModeRig({
         })}
       </div>
 
-      {/* Mode helper — concise secondary text, still not a card, but scrimmed:
-          this is the one on-screen caption sitting directly on the ambient
-          layer, and a bloom passing behind --silver text spends most of that
-          pair's contrast headroom, thin enough that an overlapping bloom or
-          the particle canvas's glow could take it below AA. `.ambient-scrim`
-          is a fill and nothing else — a glass tier here would give a one-line
-          caption a hairline and a sheen and make it read heavier than the
-          mode rail it describes. The stacked blurbs share one grid cell: the
-          tallest reserves the height (the scrim's padding is constant
-          regardless of which mode is shown, so it doesn't reintroduce a
-          layout shift on switch), the shown one cross-fades in. No aria-live:
-          hover-driven changes would chatter; aria-describedby on the shown
-          cell carries the association instead. */}
-      <div
-        id="mode-help-strip"
-        className="ambient-scrim grid items-start rounded-xl px-3 py-1.5 text-center"
-      >
+      {/* No aria-live: hover-driven changes would chatter; aria-describedby on
+          the shown cell carries the association instead. */}
+      <div id="mode-help-strip" className="grid items-start px-1 text-center">
         {MODES.map((mode) => {
           const shown = mode.id === shownMode;
           return (
@@ -193,12 +164,12 @@ export const ModeRig = memo(function ModeRig({
 });
 
 /** 1.5px-stroke, rounded-join icons on a 24px grid (style-guide §1.4). */
-function ModeIcon({ id, className }: { id: ModeId; className?: string }) {
+function ModeIcon({ id }: { id: ModeId }) {
   const common = {
     viewBox: "0 0 24 24",
     fill: "none",
     "aria-hidden": true,
-    className: ["h-5 w-5 transition-colors", className].filter(Boolean).join(" "),
+    className: "h-5 w-5",
   } as const;
   const stroke = {
     stroke: "currentColor",
