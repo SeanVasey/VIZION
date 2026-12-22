@@ -53,7 +53,7 @@ Taken in an iPhone 14 Pro device context, on a confirmed secure context
 
 Good uses — things where sharing the rendering engine is the whole point:
 
-- cascade-layer resolution (`.glass:focus-visible`, `[data-scrolling] .fab-glass::before`)
+- cascade-layer resolution (`.field:focus-visible`, `.laser-panel` re-pointing the text roles)
 - computed styles, `@supports` in the negative, prefixed-property need
 - layout, safe-area, `dvh`, scroll behaviour
 
@@ -249,59 +249,22 @@ The open questions. The first is no longer depended on; the rest are:
 - whether `persist()` is actually granted for this app once installed
 - the `@supports (-webkit-touch-callout: none)` gate firing, and the 16px
   focus-zoom behaviour it guards against
-- the `backdrop-filter`-on-a-fixed-bar detachment that `.glass-chrome` /
-  `.glass-nav` are architected around (blur on a `::before`, bar promoted to
-  its own layer). That one was found empirically on device — the bottom nav
-  floated mid-screen over the footer — and headless WebKit is unlikely to
-  reproduce it, since it turns on WebKit's _async_ scrolling. Treat the
-  architecture as load-bearing and do not "simplify" it without a device.
-- the hold-slider's long-press behaviour (ADR-0012, amended 2026-08-09
-  after the first on-device pass failed — the pre-hold window was open to
-  a UA pan-steal and the slop rule discarded the press-and-slide gesture).
-  The pre-hold window is now pinned under real synthesized touch in
-  Chromium (`authed.spec.ts` "under touch", CDP-only: press-and-slide
-  engages, a stationary hold expands, a tap latches the capsule), and the
-  resting `touch-action: pinch-zoom` denies the UA the pre-hold pan-cancel
-  by construction. What still needs the device is the WebKit/iOS half: that
-  `-webkit-touch-callout: none` plus the global button `user-select: none`
-  actually beat the ~500ms system callout/loupe on the composer pills, and
-  that the active-phase `touchmove` preventDefault holds a mid-drag
-  vertical wander against a `pointercancel`. If they fire anyway, the
-  revert path is graceful (the gesture cancels, nothing commits), so the
-  failure mode is a missing accelerator, not a broken control.
-- **the LATCHED phase under iOS touch (ADR-0014, new 2026-08-11 —
-  unverified on device).** A tap now opens a capsule that OUTLIVES the
-  finger, and the interactions that follow land on a portalled overlay
-  rather than on the pill the tap started from. Three things to watch,
-  none of which Chromium's CDP synthesis or WebKitGTK can answer: (1) that
-  the callout/loupe timer does not fire on the pill during the tap that
-  latches — the tap is short, so this should be strictly easier than the
-  hold path, but it is a different code path; (2) that scrubbing the open
-  track works, i.e. `touch-action: pinch-zoom` on the overlay is honoured
-  and iOS does not treat a drag beginning on a `position: fixed` portalled
-  element as a page pan; and (3) that the outside-tap dismiss lands on the
-  scrim rather than being eaten as a "dismiss the keyboard" gesture when
-  the composer's textarea is focused. Failure mode here is NOT graceful in
-  the way the accelerator's is: the dial has no sheet behind it any more,
-  so a latched capsule that cannot be scrubbed or dismissed leaves the
-  pointer user with only the drag path. Check this one first.
-
-- **the capsule's HALO — the masked blur and the frosted capsule (ADR-0014
-  amendment 1, new 2026-08-11 — unverified on device).** The halo's soft
-  edge is `mask-image` over a `backdrop-filter`, the app's first use of a
-  mask anywhere, and the capsule sits on a second `backdrop-filter` that
-  samples the halo's output. Chromium renders both as intended (measured by
-  render). This engine cannot check either, for the reason now in the table
-  above: it paints no `backdrop-filter` at all, so there is nothing for a
-  mask to gate and nothing for the frost to sample. Two questions for a
-  device: whether Safari gates the filter with the mask, and whether
-  stacking a filtered capsule over a filtered halo composites or flattens.
-  The failure mode is graceful by construction and that is deliberate —
-  the localization lives in the blur ELEMENT'S BOX, not in the mask, so an
-  iOS that ignores the mask still gets a local halo with a harder edge, and
-  an iOS that drops the filter gets the dim alone. Neither is the
-  full-viewport wash the amendment exists to remove. Do not "simplify" the
-  box down to `inset-0` on the grounds that the mask handles it.
+- the green top (ADR-0021, new 2026-12-22 — unverified on device): that the
+  installed app's status bar sits on the ink strip with its white clock
+  readable, that the sticky row holds still under Safari's collapsing toolbar,
+  and that Safari's own bar takes the green `theme-color`
+- a fixed bar with a `backdrop-filter` detaching from the viewport edge. Found
+  on device (the bottom nav floated mid-screen over the footer), and headless
+  WebKit is unlikely to reproduce it, since it turns on WebKit's _async_
+  scrolling. The bars are opaque now (ADR-0021), so nothing depends on it. Put a
+  blur back on one only via a `::before`, with the bar on its own layer, and
+  check it on a device
+- the slider (ADR-0022, new 2026-12-22 — unverified on device since the change):
+  that a sideways drag survives the finger wandering up or down, that a vertical
+  swipe starting on it scrolls the page, and that a drag beginning at Auto, near
+  the left edge, is not taken for Safari's back swipe. Chromium answers the first
+  two under synthesized touch (`authed.spec.ts` "under touch"). If iOS does take
+  the touch, the thumb goes back and nothing is stored
 
 A single pass on a physical iPhone, in the installed PWA, would close every
 one of these.

@@ -4156,3 +4156,78 @@ test:e2e` hard-fails in global-setup until
 - Run both audit commands independently when investigating a failed build.
   The production failure prevented the full audit from running in CI. Fixing
   `ws` exposed separate findings in the development tree.
+
+## 2026-12-22 — Prompt first, quiet surfaces (ADR-0019, step 1)
+
+- **Hit-test a fold claim, don't just measure it, and not with a trial click.**
+  ENHANCE is sticky, so a composer one row too tall still looks complete while
+  the button sits on top of the model picker. Playwright's trial click scrolls
+  and retries when its first hit test misses, so "nothing scrolled" failed one
+  run in 24 on a page that never scrolls by itself. Ask `elementFromPoint`.
+- **`typeof navigator` is not a browser check.** Node has a `navigator` with no
+  clipboard, so a render-time test gives the server and the browser different
+  trees. It was masked while Paste also needed focus. Use
+  `useSyncExternalStore` with a server snapshot.
+- **A setting that applies at upload time can't live in the upload list.**
+  Moving the originals switch there would have hidden it until after the first
+  file had gone up.
+- **`.glass` does not mean a fill.** Text fields pair it with `bg-transparent`,
+  so an "is this panel opaque" check on an input fails for the right reason.
+- **Killing `npx next start` leaves `next-server` alive.** The next start fails
+  on the port and the old process serves a mismatched build, which looks like
+  broken hydration. Start `node node_modules/next/dist/bin/next` and keep its
+  pid.
+- **jsdom 25 reported inline `<span>`s as separate words in accessible names.**
+  jsdom 27 does not, which exposed a count announced as "Drafts4". A margin is
+  not a space: put one in the markup when two inline pieces are separate words.
+
+## 2026-12-22 — Claude and OpenAI only (ADR-0020)
+
+- **Replacing a model is not renaming it.** Earlier roster moves used
+  `RENAME VALUE`, which relabelled old prompts with a model that never wrote them
+  and forced a tight apply-then-deploy window. Adding the new label and keeping
+  the old one avoids both. Rename only when the label itself was wrong.
+- **"Which model runs this?" and "which model made this?" need separate
+  functions.** One resolver for both would have refiled a Grok prompt under GPT
+  on its next save. See `resolveTargetId` and `resolveStoredTargetId`.
+- **An effort list is per endpoint as well as per model.** OpenAI documents `max`
+  for GPT-6.3 Astra, but only on the Responses API. Check the page for the
+  endpoint the adapter calls.
+- **Stubbing global `fetch` does not stop the OpenAI client.** It keeps its own
+  reference, so a unit test sent a real request (dummy key, 401). Mock the
+  client module instead, as `tests/unit/vision-request.test.ts` does.
+
+## 2026-12-22 — The green top (ADR-0021)
+
+- **Show the look before building it.** ADR-0019 passed every check it set itself
+  and the owner turned it down on sight. A redesign needs a picture agreed first;
+  a described layout is not one.
+- **Colour a region by re-pointing its variables, not by adding variants.**
+  `.laser-panel` redefines the text roles, so every control on green turned to ink
+  without a prop. Anything that portals out of the region (a sheet, the dial's
+  capsule) leaves the scope, which is usually what you want; check it.
+- **A quiet fill needs a ground to be quiet against.** `--fill-quiet` equals the
+  card colour in dark, so buttons and fields vanished on cards and sheets while
+  light looked right. Look at both themes, on every ground a control can sit on.
+- **A blur samples what is behind the whole box, clipped or not.** The dial's halo
+  pulled the dark page up into the green panel's corners. Clipping the result does
+  not stop that; a wash in the panel's own colour does.
+- **`colorScheme` in a screenshot script is not the app's theme.** The profile's
+  saved theme wins, so a "light" capture was dark. Assert `data-theme` first.
+
+## 2026-12-22 — The slider in place (ADR-0022)
+
+- **A control that opens a second copy of itself has two of everything to keep in
+  step**: position, size, colour, focus, who owns the finger. The capsule took
+  1,300 lines of gesture code to do what one element does by being dragged.
+- **An element moved by `translateX(100%)` still has a box out there.** A strip
+  the width of the thumb's travel, slid right, made the page scroll sideways with
+  nothing visible sticking out. Anchor it to the far end and slide it back:
+  overflow to the left does not scroll. Measure `scrollWidth` at every value, not
+  only at rest.
+- **Make a control's touch box, not its ink, clear its neighbour.** A 6px negative
+  margin looked right and took the bottom of the model button.
+- **A faked reply needs the service worker blocked.** `page.route` does not see
+  requests that go through one, and WebKit sends them there once the worker
+  controls the page. Chromium passed locally; only CI's WebKit run showed it. Use
+  `test.use({ serviceWorkers: "block" })` wherever a spec fakes `/api/*`.

@@ -53,7 +53,7 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={[
-        "glass rounded-xl p-1",
+        "rounded-full bg-[var(--fill-quiet)] p-1",
         // Equal columns come from an inline gridTemplateColumns rather than a
         // `grid-cols-${n}` class: Tailwind only ships the classes it can see in
         // the source, so an interpolated one is absent from the bundle.
@@ -81,19 +81,15 @@ export function Segmented<T extends string>({
               // every tappable thing in the composer meets the 44pt target.
               // whitespace-nowrap on both widths: a label that wraps mid-control
               // is the failure this component exists to avoid.
-              "font-body min-h-[44px] whitespace-nowrap rounded-lg transition-colors",
-              // Filled cells carry ModeRig's cell type (11px, tracked, cap-trim
-              // so the glyphs centre rather than the font's ascent headroom) —
-              // the size that lets six mode labels fit a 360px chassis, so five
-              // shape labels fit comfortably.
+              "font-body whitespace-nowrap rounded-full font-medium transition-colors",
+              // A filled rail sizes its type to the narrowest phone its longest
+              // label must hold one line on, and steps up with the width.
               fill
-                ? "cap-trim px-1.5 text-[0.6875rem] font-medium tracking-wide"
-                : "px-3 text-sm",
-              // selected-ink: the non-color cue that survives the light theme
-              // (A11Y-003) — invisible on dark, a 5.5:1 boundary on light.
-              active
-                ? "selected-ink bg-laser text-on-laser"
-                : "text-silver hover:text-chalk",
+                ? "tap-44 min-h-[36px] px-0.5 text-xs min-[360px]:text-[0.8125rem] min-[390px]:text-sm"
+                : "min-h-[44px] px-4 text-sm",
+              // is-on: ink against the quiet fill in both themes, so the
+              // choice never rests on hue (A11Y-003).
+              active ? "is-on" : "text-silver hover:text-chalk",
             ].join(" ")}
           >
             {o.label}

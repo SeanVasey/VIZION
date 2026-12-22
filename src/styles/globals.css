@@ -145,64 +145,30 @@
      a single declaration would leave system-light users on the dark mix. */
   :root {
     --glass-still: color-mix(in srgb, var(--onyx) 72%, var(--void));
+    /* The green panel's two fills, resolved here so `.laser-panel` can swap
+       --laser and --on-laser underneath itself. */
+    --fill-quiet: #24262c;
+    --laser-fill: var(--laser);
+    --ink-fill: var(--on-laser);
+    --on-text: var(--bg);
+    --panel-radius: 30px;
+    /* The sticky logo row, without the safe-area inset above it. */
+    --bar-h: 3.625rem;
   }
   :root[data-theme="light"] {
     --glass-still: color-mix(in srgb, var(--onyx) 82%, var(--void));
+    --fill-quiet: #dfe2e9;
   }
   @media (prefers-color-scheme: light) {
     :root[data-theme="system"] {
       --glass-still: color-mix(in srgb, var(--onyx) 82%, var(--void));
-    }
-  }
-
-  /* Ultra-tier ink — the violet marking the two reasoning depths above High
-     (xhigh · max) in the thinking meter. Ink (glyph strokes / text) plus
-     TEXT-FREE fills only — the hold-slider's capsule fill carries it as pure
-     decoration (the label beside it is the readout), which the text-AA
-     measurements below cover with margin against the 3:1 non-text bar. It is
-     never a fill under --on-laser ink, and never developer identity — the
-     --dev-* corridor is library-list-only. Lives here, not in the
-     LOCKED tokens.css — same containment as --glass-still above — and is
-     declared THREE times for the same reason: the light theme exists twice
-     (explicit choice + system path). The owner picked the ChatGPT-electric
-     family (#ab68ff), which measures 4.499:1 on the composited dark glass
-     card (#23252A) — a hair under the 4.5:1 text bar — so dark is tuned to
-     #b47aff: same hue, 6.50:1 page / 5.24:1 glass / 5.57:1 surface. Light
-     #7c3aed measures 4.99:1 page / 5.56:1 glass / 5.50:1 surface. Every
-     theme/surface combo clears text AA (pinned in tests/unit/a11y.test.ts),
-     so this ink can never join laser's thin-stroke-on-light failure class. */
-  /* --ultra-ink-hi is the ultra ink's SHIMMER partner (the hold-slider's peak
-     caption). It moves AWAY from the surface in each theme — lighter on dark,
-     darker on light — so it is strictly more contrasting than --ultra-ink
-     rather than merely different. That direction is the whole point: a
-     shimmer built from a bright wash would have raised contrast on dark and
-     dropped it below AA on light, which is the failure class --accent-ink
-     exists to avoid. Because both stops clear AA, every frame of the sweep
-     does too, whatever phase it is caught in. Dark #d9c2ff: 11.0:1 page /
-     8.9:1 glass. Light #4c1d95: 11.6:1 page / 12.9:1 glass. Pinned in
-     tests/unit/a11y.test.ts beside its partner. */
-  :root {
-    --ultra-ink: #b47aff;
-    --ultra-ink-hi: #d9c2ff;
-  }
-  :root[data-theme="light"] {
-    --ultra-ink: #7c3aed;
-    --ultra-ink-hi: #4c1d95;
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-theme="system"] {
-      --ultra-ink: #7c3aed;
-      --ultra-ink-hi: #4c1d95;
+      --fill-quiet: #dfe2e9;
     }
   }
 
   body {
-    /* NO background here. A body background paints ABOVE negative-z-index
-       fixed layers (only the ROOT element's background sits beneath them), so
-       the P1-era gradient was silently occluding the entire ambient layer
-       (nebula canvas + blooms + .bg-nebula-ground) in both themes. The
-       ambient layer owns the canvas; html's background-color guards
-       overscroll. */
+    /* No background here: html carries the token ground, and it guards
+       overscroll too. */
     color: var(--text);
     font-family: var(--font-body);
     line-height: 1.55;
@@ -213,11 +179,10 @@
     min-height: 100dvh;
   }
 
-  /* Visible focus everywhere — accent edge-ring + Laser glow (style-guide
-     §1.4). The ring is a literal: Tailwind's universal defaults define
+  /* Visible focus everywhere — a solid accent ring, no glow (ADR-0019). The ring is a literal: Tailwind's universal defaults define
      --tw-shadow (0 0 #0000) on every element, so a var(--tw-shadow, ring)
      fallback never renders. The ring color is --accent-ink, NOT raw --laser:
-     laser as a 1px stroke on a light surface is the 1.09:1 contrast-law FAIL
+     laser as a thin stroke on a light surface is the 1.09:1 contrast-law FAIL
      (§6) — accent-ink keeps it Laser on dark and deep green on light.
      Utilities like focus-visible:shadow-none still override this by cascade
      (utilities layer + higher specificity).
@@ -231,7 +196,7 @@
      (The vars inside resolve at the point of USE, so a composed ring still
      picks up the focused element's own theme.) */
   :root {
-    --focus-ring: 0 0 0 1px var(--accent-ink), 0 0 24px var(--laser-glow);
+    --focus-ring: 0 0 0 2px var(--accent-ink);
   }
   :focus-visible {
     /* 2px TRANSPARENT outline, not `none` (A11Y-001): forced-colors mode
@@ -273,759 +238,253 @@
 }
 
 @layer components {
-  /* Frosted Onyx glass panel — the "raised" elevation tier.
-     Three things make it read as glass rather than flat tint: the blur is
-     saturated (colour behind a real pane intensifies, it doesn't just go
-     soft), an INSET top-edge sheen catches the light, and a fine grain
-     breaks up the otherwise perfectly smooth fill.
+  /* The panel — a flat, opaque fill with a hairline edge (ADR-0019).
 
-     The grain is a background-IMAGE, not a ::after — `.glass` sits on
-     dozens of elements and giving them all a new positioning context would
-     silently re-anchor absolutely-positioned descendants. A background
-     layer has no such reach, can't be clipped, and costs no extra node. */
-  .glass {
-    background-color: var(--glass);
-    background-image: var(--grain, none);
-    /* Every backdrop-filter pair in this file is written prefixed FIRST.
-       Turbopack minifies with Lightning CSS, which treats the two as one
-       property: with the unprefixed line first it kept only the -webkit-
-       one, and Chromium, which reads only the unprefixed property, painted
-       no blur at all (caught by the e2e glass tests). */
-    -webkit-backdrop-filter: blur(16px) saturate(1.25);
-    backdrop-filter: blur(16px) saturate(1.25);
-    border: 1px solid var(--hair);
-    box-shadow: var(--glass-sheen);
-  }
+     The class is still called `.glass` because ninety-odd call sites and the
+     whole card vocabulary hang off the name; the material is not glass any
+     more. It used to be a 72% tint over a saturated blur with grain and a lit
+     top edge, there to catch the moving background. That background is gone,
+     and over a flat page the treatment only cost a backdrop pass per panel per
+     frame. `--glass-still` is the same tint pre-composited over the ground, so
+     panels keep the colour every contrast test was measured on.
 
-  /* The sheen must not cost a keyboard user their focus ring. `.glass` sits on
-     buttons, links and inputs — several of which also carry
-     `focus:outline-none` — and a components-layer box-shadow beats the
-     base-layer :focus-visible ring on layer order alone, so focusing them
-     showed the sheen and nothing else (WCAG 2.4.7). Compose instead of
-     replace: ring first so it draws outside the sheen. Utilities still win
-     over this, so `focus-visible:shadow-none` (Sheet) keeps working. */
-  .glass:focus-visible {
-    box-shadow: var(--focus-ring), var(--glass-sheen);
-  }
-
-  /* Opaque tier of the glass family — for the primary WORK surfaces (the
-     composer chassis) where content behind the panel must never read through.
-     The translucent tier cannot promise that: a bright ambient-mesh node
-     bleeds visibly through 72% alpha even under the blur (reported from a
-     production device, 2026-08).  Same hairline, sheen and grain as .glass;
-     the fill is --glass-still (the tint pre-composited over the ground), so
-     it sits flush with the translucent panels around it — and it carries NO
-     backdrop-filter, so it costs nothing to move and must stay out of the
-     FAB-only [data-scrolling] gate (see the scroll-gate comment below). */
+     No box-shadow either, which is what lets the base-layer :focus-visible
+     ring show on a focusable panel without a compose rule. Adding one back
+     means composing var(--focus-ring) again (see its declaration). */
+  .glass,
   .glass-solid {
     background-color: var(--glass-still);
-    background-image: var(--grain, none);
-    border: 1px solid var(--hair);
-    box-shadow: var(--glass-sheen);
-  }
-
-  /* Same composition trap as .glass: ring first, or focusing shows the sheen
-     and nothing else (WCAG 2.4.7). */
-  .glass-solid:focus-visible {
-    box-shadow: var(--focus-ring), var(--glass-sheen);
-  }
-
-  /* The hold-slider's capsule fill (ui/HoldSlider). The eased width snap
-     between detents is the control's structural motion, so both stand-downs
-     collapse it to an instant jump: the OS-level preference and the app's
-     own reduced-effects knob (stamped on <html> by ReducedEffectsManager).
-     The gesture itself is unaffected — this gates presentation only.
-
-     WIDTH only, deliberately: the fill no longer carries a background of its
-     own. It is a window onto the ramp below, which is anchored to the TRACK
-     and therefore never repaints as the window grows (HoldSlider's
-     rampGradient note). That removed the old background-color leg of this
-     transition along with the thing it was smoothing. */
-  .hold-slider-fill {
-    transition: width var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-fill {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-fill {
-    transition: none;
-  }
-
-  /* The ramp itself — the gradient is composed in HoldSlider from the live
-     detent list, so nothing about the COLOR lives here; this rule owns only
-     how it is painted. Sized to the track, pinned left, clipped by the fill. */
-  .hold-slider-ramp {
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-  }
-
-  /* The starfield: specks drifting inside the fill, the reference control's
-     texture. Four radial gradients on one 96x48 tile, translated by exactly
-     one tile width so the loop is seamless — no image, no canvas, nothing for
-     the CSP to allow, and one compositor-friendly background-position
-     animation for the whole field.
-
-     It is an ORNAMENT and it lives under a capsule that also freezes the
-     world (data-hold-gesture), so it is one of the very few animations
-     deliberately NOT in that pause list: pausing the thing the gesture exists
-     to show would be self-defeating, and the focus blur already stands down
-     over any backdrop that cannot hold still (dynamicBackdrop). Both
-     stand-downs remove it outright rather than freezing it — a static
-     starfield is speckle, not texture. */
-  .hold-slider-stars {
-    background-image:
-      radial-gradient(1.5px 1.5px at 14px 12px, rgba(255, 255, 255, 0.95), transparent),
-      radial-gradient(1px 1px at 47px 30px, rgba(255, 255, 255, 0.7), transparent),
-      radial-gradient(1.5px 1.5px at 68px 17px, rgba(255, 255, 255, 0.55), transparent),
-      radial-gradient(1px 1px at 88px 36px, rgba(255, 255, 255, 0.8), transparent);
-    background-size: 96px 48px;
-    background-repeat: repeat;
-    animation: hold-slider-stars 7s linear infinite;
-  }
-  @keyframes hold-slider-stars {
-    to {
-      background-position: -96px 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-stars {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-stars {
-    display: none;
-  }
-
-  /* The ultra flood (the reference recording's wash, and the owner's ask,
-     2026-08-15: "once it reaches the purples, the purple takes over the
-     entire gradient and washes over it"). Mounted while the CURRENT detent's
-     tone is ultra, so it costs nothing below that tier.
-
-     Mechanics (ADR-0018, superseding the 2026-08-15 slide). The first cut
-     slid a 300%-wide image with a transparent left and a solid right third
-     across the element — which put a MOVING EDGE inside the fill, and a
-     moving edge with a 26%-wide fade is a block travelling across the
-     track ("little … purple blocks", owner, 2026-09-11). The wash is now two
-     layers of motion with no edge in either: an OPACITY entrance (the
-     violet fades up over the grey ramp in place), and a slow, endless,
-     alternating background-position drift of a soft ultra → ultra-hi →
-     ultra gradient at 200% width, so the settled fill breathes rather than
-     sits. Ease-in-out both ways and `alternate`, so there is no loop seam.
-     Both stand-downs settle it instantly and hold it still — at the ultra
-     stops the fill simply IS violet. */
-  .hold-slider-wash {
-    background-image: linear-gradient(
-      90deg,
-      var(--ultra-ink) 0%,
-      color-mix(in srgb, var(--ultra-ink) 78%, var(--ultra-ink-hi)) 35%,
-      var(--ultra-ink-hi) 55%,
-      color-mix(in srgb, var(--ultra-ink) 78%, var(--ultra-ink-hi)) 75%,
-      var(--ultra-ink) 100%
-    );
-    background-size: 200% 100%;
-    background-position: 0% 0;
-    animation:
-      hold-slider-wash-in 700ms ease-out forwards,
-      hold-slider-wash-drift 5.5s ease-in-out infinite alternate;
-  }
-  @keyframes hold-slider-wash-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes hold-slider-wash-drift {
-    to {
-      background-position: 100% 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-wash {
-      animation: none;
-      opacity: 1;
-      background-image: none;
-      background-color: var(--ultra-ink);
-    }
-  }
-  [data-reduced-effects] .hold-slider-wash {
-    animation: none;
-    opacity: 1;
-    background-image: none;
-    background-color: var(--ultra-ink);
-  }
-
-  /* The sheen (ADR-0018): a soft band of light sweeping the fill, endlessly,
-     at every stop — the "dynamically moving" the owner asked for, kept OUT
-     of the ramp itself so the level colours stay pinned to their detents.
-     A 300%-wide image whose middle third carries one faint, wide,
-     symmetric highlight; the drift alternates so the band never jumps.
-     Chalk-based so it inverts with the theme (a white band on the light
-     theme's pale fill would vanish; a chalk band there is dark and reads as
-     a passing shadow, which is the same gesture). Same pause-list
-     classification as the starfield: capsule-internal, above the halo,
-     never invalidates the filtered backdrop. Both stand-downs remove it —
-     a static band is a stripe. */
-  .hold-slider-sheen {
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      transparent 38%,
-      color-mix(in srgb, var(--chalk) 14%, transparent) 50%,
-      transparent 62%,
-      transparent 100%
-    );
-    background-size: 300% 100%;
-    background-position: 0% 0;
-    animation: hold-slider-sheen 4.2s ease-in-out infinite alternate;
-    mix-blend-mode: screen;
-  }
-  @keyframes hold-slider-sheen {
-    to {
-      background-position: 100% 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-sheen {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-sheen {
-    display: none;
-  }
-
-  /* The arrival burst — a dotted ring blooming off the thumb at the top stop.
-     One-shot, decorative, pointer-inert; both stand-downs drop it entirely
-     (an un-animated ring is just a stray circle sitting on the track). */
-  .hold-slider-burst {
-    animation: hold-slider-burst 520ms ease-out forwards;
-  }
-  @keyframes hold-slider-burst {
-    from {
-      opacity: 0.9;
-      transform: translate(-50%, -50%) scale(0.55);
-    }
-    to {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(1.5);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-burst {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-burst {
-    display: none;
-  }
-
-  /* The peak caption ("costs more, takes longer") — a shimmer sweeps it once,
-     left to right, the way the reference control lights its warning word by
-     word.
-
-     The sweep is CONTRAST-SAFE by construction, which is why it is built from
-     two inks rather than a wash of white: every stop is --ultra-ink or the
-     MORE-contrasting --ultra-ink-hi, so the darkest pixel in the animation is
-     the token that already clears AA on all three surfaces in both themes
-     (tokens are pinned in tests/unit/a11y.test.ts). A highlight that merely
-     brightened would have inverted on the light theme and failed there.
-     Under either stand-down the gradient is dropped and the text renders in
-     flat --ultra-ink. */
-  .hold-slider-caption {
-    color: var(--ultra-ink);
-    background-image: linear-gradient(
-      90deg,
-      var(--ultra-ink) 0%,
-      var(--ultra-ink) 35%,
-      var(--ultra-ink-hi) 50%,
-      var(--ultra-ink) 65%,
-      var(--ultra-ink) 100%
-    );
-    background-size: 260% 100%;
-    background-position: 100% 0;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: hold-slider-caption 1.8s ease-out forwards;
-  }
-  @keyframes hold-slider-caption {
-    to {
-      background-position: 0 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-caption {
-      background-image: none;
-      -webkit-text-fill-color: var(--ultra-ink);
-      animation: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-caption {
-    background-image: none;
-    -webkit-text-fill-color: var(--ultra-ink);
-    animation: none;
-  }
-
-  /* The wrapped pill fades out while its overlay capsule is up — the capsule
-     visually REPLACES the control (the reference behaviour), instead of a
-     narrower track letting the pill's tail peek out beside it. Same two
-     stand-downs as the fill: presentation only, the gesture is unaffected. */
-  .hold-slider-conceal {
-    transition: opacity var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-conceal {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-conceal {
-    transition: none;
-  }
-  /* Transitions are inventory too (twenty-first pass): this fade is the
-     one TRANSITION on backdrop content that activation itself triggers —
-     it ran beneath the just-mounted blur, re-filtering every frame of
-     var(--motion-quick) at every motion-enabled gesture start, which is
-     exactly the per-frame cost the static-backdrop mitigation exists to
-     avoid. Under the gesture the conceal snaps instead (the same
-     presentation the two stand-downs above already ship); the fade-BACK
-     keeps its motion — release removes the attribute and the blur in the
-     same teardown, so the return transition runs with no filter above
-     it. The eighteenth pass's sweep enumerated `animation:` declarations
-     only; backdrop TRANSITIONS triggered by gesture state are the same
-     inventory, and this is the only one (release-time fades are exempt
-     by construction — the blur is already gone). */
-  [data-hold-gesture] .hold-slider-conceal {
-    transition: none;
-  }
-
-  /* The thumb's detent-to-detent glide, and its tone core's cross-fade — the
-     same eased snap (and the same two stand-downs) as the fill it rides. The
-     core DOES transition its background where the fill no longer does: it is
-     a single flat swatch that genuinely changes color per detent, not a
-     window onto a ramp that was already painted. */
-  .hold-slider-thumb {
-    transition: left var(--motion-quick) ease-out;
-  }
-  .hold-slider-core {
-    transition: background-color var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-thumb,
-    .hold-slider-core {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-thumb,
-  [data-reduced-effects] .hold-slider-core {
-    transition: none;
-  }
-
-  /* The capsule's own ground — the "super opaque glass" tier (owner
-     direction, 2026-08-11: "the popup with the blurred background and the
-     slider has glass backgrounds super opaque blurring the content").
-
-     Deliberately NOT a new general member of the .glass family. It exists
-     because this is the one surface in the app that floats over a blur of its
-     own making: the halo paints at z-84 and the capsule at z-85, so this
-     filter samples an already-blurred backdrop and the capsule reads as a
-     pane in FRONT of the treated region. `.glass-solid` (opaque, no filter)
-     could not say that — it read as a flat chip sitting on the halo.
-
-     92% of the already-composited --glass-still keeps it firmly on the opaque
-     side of the family, so the tone inks on it measure as they do on
-     .glass-solid, while leaving just enough alpha for the frost beneath to
-     register as depth rather than as content. The radius is heavier than
-     .glass's 16px on purpose: it is softening something already soft, and
-     anything lighter reads as a second helping of the same blur instead of a
-     separate pane.
-
-     It goes on the rounded box INSIDE the track, never on the track itself —
-     the track is `position: fixed`, and a backdrop-filter on fixed chrome is
-     the iOS async-scrolling trap (.glass-chrome's note, lessons.md 777).
-     Nothing scrolls under a live capsule (the shield sees to that), so this
-     is belt-and-braces rather than a live bug — but the safe shape costs
-     nothing here, since the inner box is the one that is actually round and
-     actually visible. */
-  .hold-slider-glass {
-    background-color: color-mix(in srgb, var(--glass-still) 92%, transparent);
-    background-image: var(--grain, none);
-    -webkit-backdrop-filter: blur(40px) saturate(1.3);
-    backdrop-filter: blur(40px) saturate(1.3);
     border: 1px solid var(--hair);
   }
-  /* The frost stands down WITH the halo blur, not independently: both gates
-     null the halo below, and a frost left filtering an unblurred backdrop is
-     a smear on live content rather than a pane over a lens. Falling back to
-     flat --glass-still lands it exactly on .glass-solid, which is the surface
-     the capsule wore before this rule existed.
-
-     These two gates are the CSS half only. The THIRD stand-down —
-     `dynamicBackdrop`, for a streaming run whose surface cannot hold still —
-     is a JS-side withdrawal that never renders the halo element, so no rule
-     here can observe it; HoldSlider swaps this class for `.glass-solid`
-     instead. Any future gate on the halo has to answer the same question:
-     is it expressible in CSS, or does it live where the element does? */
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-glass {
-      background-color: var(--glass-still);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
+  /* Cards on a page are told apart by their fill alone. The border stays,
+     transparent, so hover can draw it without moving anything. */
+  .glass {
+    border-color: transparent;
   }
-  [data-reduced-effects] .hold-slider-glass {
-    background-color: var(--glass-still);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* The quiet fill is the card colour in the dark theme, so on a card or a
+     sheet it steps up one shade; so does a card inside a card. */
+  .glass,
+  .glass-solid {
+    --fill-quiet: color-mix(in srgb, var(--text) 9%, var(--glass-still));
+  }
+  .glass .glass {
+    background-color: color-mix(in srgb, var(--text) 5%, var(--glass-still));
+  }
+  /* A text field: the quiet fill, no outline until it has focus. */
+  .field {
+    min-height: 3rem;
+    background-color: var(--fill-quiet);
+    border: 1px solid transparent;
+    border-radius: 16px;
   }
 
-  /* The edge shadow that drops the capsule and its level chip over the halo
-     ("shadows dropping over at the edge blurs to give it style"). Two casts:
-     a tight contact shadow that seats the object, and a wide soft one that
-     puts real distance between it and the blurred region.
+  /* The slider (ui/StopSlider, ADR-0022). Drawn in currentColor, so it is ink
+     on the green panel and the text colour on a sheet. `--slider-ground` is
+     whatever it sits on, for the stops the filled line has passed.
 
-     COMPOSED, sheen first — box-shadow is a single property, and the chip
-     carries `.glass-solid`, whose own box-shadow this would otherwise replace
-     outright (the trap on --focus-ring above, and lessons.md 2243). Declared
-     after .glass-solid so source order settles the tie at equal specificity.
-     Neither node this lands on is focusable — they are aria-hidden overlay
-     decoration — so unlike .glass / .fab-glass there is no :focus-visible
-     variant to re-compose; that is a property of these two call sites, not a
-     licence for the next one.
-
-     Void-based rather than a literal rgba so it inverts with the theme: a
-     fixed black cast under a near-white light-theme capsule was the same
-     mistake --scrim-heavy already exists to prevent. No reduced-* gate — a
-     static shadow on a control's own surface is not background decoration,
-     the same call .glass's blur and .fab-glass's shadow already make. */
-  .hold-slider-lift {
-    box-shadow:
-      var(--glass-sheen),
-      0 2px 10px color-mix(in srgb, var(--void) 42%, transparent),
-      0 20px 52px -14px color-mix(in srgb, var(--void) 72%, transparent);
+     Only transforms move: the thumb rides a strip exactly as wide as its own
+     travel, so a percentage is a position. During a drag there is no
+     transition, which is what keeps the thumb under the finger; on release it
+     glides to its stop. */
+  .stop-slider {
+    --thumb: 26px;
+    --slider-ground: var(--fill-quiet);
+    position: relative;
+    display: flex;
+    height: 44px;
+    align-items: center;
+    cursor: pointer;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  /* The resting mini-track inside the pill (HoldSlider's HoldSliderHint) —
-     the affordance that replaced three grip ticks. Its fill and thumb move on
-     the same eased snap as the capsule's, because it is the same control at
-     pill scale and a hint that jumped while the capsule glided would read as
-     a different widget. */
-  .hold-hint-fill {
-    transition:
-      width var(--motion-quick) ease-out,
-      background-color var(--motion-quick) ease-out;
+  .laser-panel .stop-slider {
+    --slider-ground: var(--laser-fill);
   }
-  .hold-hint-thumb {
-    transition: left var(--motion-quick) ease-out;
+  .stop-slider-track {
+    position: relative;
+    width: 100%;
+    height: var(--thumb);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-hint-fill,
-    .hold-hint-thumb {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-hint-fill,
-  [data-reduced-effects] .hold-hint-thumb {
-    transition: none;
-  }
-
-  /* The press-and-hold pulse: a ring blooming off the mini thumb until the
-     user has driven any dial once (the host gates it on the same dialTipSeen
-     flag as the coach line, so both hints leave together). This is the
-     owner's "animation to press and hold to drag and slide it" — the moving
-     half of making the button obvious, where the mini-track is the static
-     half. Both stand-downs remove it outright rather than freezing it: a
-     stopped ring is a stray circle around the thumb. */
-  .hold-hint-pulse::after {
-    content: "";
+  .stop-slider-rail {
     position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
-    border: 1.5px solid color-mix(in srgb, var(--silver) 55%, transparent);
-    animation: hold-hint-pulse 2.6s ease-out infinite;
+    inset: calc(50% - 4px) 0 auto;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, currentColor 20%, transparent);
   }
-  @keyframes hold-hint-pulse {
-    0% {
-      opacity: 0.8;
-      transform: scale(0.62);
-    }
-    60%,
-    100% {
-      opacity: 0;
-      transform: scale(1.55);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-hint-pulse::after {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-hint-pulse::after {
-    display: none;
-  }
-
-  /* The focus pair behind an active hold-slider: while the capsule is up,
-     everything else drops back so the eye holds only the track, the thumb,
-     the level chip, and its tone; release returns the composer instantly.
-
-     Two layers, on purpose. The BLUR layer is static — it mounts complete,
-     carries no transition or animation, and nothing beneath it moves while
-     the gesture lives: use-hold-drag stamps [data-hold-gesture] on <html>
-     for the gesture's lifetime, which freezes the ambient field (the
-     nebula canvas gate in AmbientNebula and the bloom pause below) — so
-     the backdrop is genuinely filtered once, not re-filtered per frame
-     behind an animating background (Codex review, PR #103 sixth pass).
-     That distinction is the whole 2026-08-09 lesson ("the ambient blur no
-     longer queues input"): the regression was per-frame filter work; a
-     static filter over a static backdrop is a one-time cost (measured:
-     see ADR-0012 amendment 4). The DIM layer above it carries the
-     entrance fade, so the blur layer never animates. Both stand-downs
-     drop the blur entirely and make the dim instant — dim-only is exactly
-     the pre-blur shipped behaviour.
-
-     Both are LOCAL to the capsule (owner direction, 2026-08-11: "the entire
-     screen shouldn't white out … it should popup and blur out the direct area
-     underneath it and that blurring fades into the area … that becomes clear
-     again"). They get there from opposite ends, and the asymmetry is the
-     point: the DIM keeps its viewport-covering box because it is also the
-     input shield, and localizes in its PAINT — a background gradient, which
-     never affects hit-testing. The BLUR localizes in its BOX, which HoldSlider
-     sizes to the halo, and only SOFTENS that box with a mask.
-
-     Splitting it that way is what makes the mask non-load-bearing, which
-     matters because of what the 2026-08-11 measurement found. Chromium gates
-     a backdrop-filter with mask-image exactly as intended (soft elliptical
-     falloff, verified by render). WebKitGTK could not answer the question:
-     that build paints NO backdrop-filter at all — plain, masked, or on a
-     promoted ::before — while `filter: blur` works on the same page, so it is
-     the compositor and not the syntax, and it means the whole .glass family's
-     blur has only ever been asserted there by computed style, never rendered.
-     Real Safari/iOS therefore remains unmeasured (ios-verification.md). The
-     degradation ladder is honest at every rung: mask honoured → soft halo;
-     mask dropped → hard-edged but still LOCAL halo, seamed by the dim's
-     slightly wider ellipse; filter dropped → dim only, which is already the
-     shipped stand-down. None of them is the full-viewport wash. */
-  .hold-slider-blur {
-    -webkit-backdrop-filter: blur(38px) saturate(1.05);
-    backdrop-filter: blur(38px) saturate(1.05);
-    /* Inscribed in the element's own box, so the halo's extent is HoldSlider's
-       geometry and this rule only has to say "fade to nothing at the edge".
-       Paired prefixes for the same reason backdrop-filter and
-       background-clip: text carry them.
-
-       FEATHERED, superseding the 84% plateau (owner direction, 2026-08-15:
-       the plateau's edge read as a hard grey bubble extruding around the
-       capsule; the treatment should "feather into" the page instead). The
-       amendment-1b measurement round optimized these stops for maximum
-       obscuring — the plateau IS the lever for that, and that method note
-       still holds: if obscuring ever outranks softness again, widen the
-       solid core and re-measure with the high-pass metric rather than
-       reaching for the blur radius. Today the ranking is reversed by
-       direction, and the profile below is an eased falloff: solid to 45%,
-       then alpha stepping down on an ease-out so no single stop reads as
-       an edge. The dim's gradient is this same falloff drawn in paint —
-       edit the two stop lists together or the halo grows a seam. */
-    -webkit-mask-image: radial-gradient(
-      ellipse closest-side,
-      #000 0%,
-      #000 45%,
-      rgba(0, 0, 0, 0.86) 58%,
-      rgba(0, 0, 0, 0.62) 70%,
-      rgba(0, 0, 0, 0.36) 81%,
-      rgba(0, 0, 0, 0.14) 91%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      ellipse closest-side,
-      #000 0%,
-      #000 45%,
-      rgba(0, 0, 0, 0.86) 58%,
-      rgba(0, 0, 0, 0.62) 70%,
-      rgba(0, 0, 0, 0.36) 81%,
-      rgba(0, 0, 0, 0.14) 91%,
-      transparent 100%
-    );
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-blur {
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-blur {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  /* The dim. Was a flat `color-mix(in srgb, var(--void) 62%, transparent)`
-     set inline in HoldSlider — the last hardcoded backdrop colour left in a
-     component, and on the light theme 62% of a near-white (#eef0f4) laid edge
-     to edge, which is precisely the "white out" the owner rejected. Now a
-     radial wash centred on the capsule and gone by the halo's edge, at a
-     little over half the old strength: the capsule's own frost and lift carry
-     the separation the flat dim used to buy by force.
-     The four --dial-* properties come from HoldSlider (viewport pixels); the
-     fallbacks keep this rule legible, and renderable, on its own.
-
-     These stops and the blur's mask are ONE falloff drawn twice — same
-     feathered profile, same knee — and if they drift the dim's edge and the
-     blur's edge stop landing together. The old shape held near-full strength
-     to 84% and dropped over the last 16%, which is where the "grey bubble"
-     the owner rejected came from (2026-08-15): a plateau's end is an edge
-     wherever it sits. The feather trades some mid-band obscuring (measured
-     and accepted — see the mask's note) for an ellipse with no findable
-     boundary, and it is also what the dim-only stand-down rungs ship, so
-     the softness survives every engine that drops the mask or the filter. */
-  .hold-slider-scrim {
-    background-image: radial-gradient(
-      var(--dial-rx, 260px) var(--dial-ry, 300px) at var(--dial-cx, 50%)
-        var(--dial-cy, 50%),
-      color-mix(in srgb, var(--void) 58%, transparent) 0%,
-      color-mix(in srgb, var(--void) 52%, transparent) 45%,
-      color-mix(in srgb, var(--void) 38%, transparent) 62%,
-      color-mix(in srgb, var(--void) 22%, transparent) 78%,
-      color-mix(in srgb, var(--void) 9%, transparent) 90%,
-      transparent 100%
-    );
-    animation: hold-slider-scrim-in var(--motion-quick) ease-out;
-  }
-  @keyframes hold-slider-scrim-in {
-    from {
-      opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-scrim {
-      animation: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-scrim {
-    animation: none;
-  }
-
-  /* The world pauses under the gesture: the bloom drifts and the Horizon's
-     idle breathe hold their frame while [data-hold-gesture] is up (the
-     canvas half of the freeze lives in AmbientNebula's loop gate). This
-     pause covers the ORNAMENTS that animate at rest beneath the focus blur
-     — the full idle inventory, so the filtered backdrop is genuinely
-     static. Stream-time motion (sweep, beacon, caret, spinner, the arriving
-     tokens themselves) is content, not ornament: it is not paused, and the
-     blur stands down instead (HoldSlider's dynamicBackdrop). Resuming is
-     free — play-state, not a restart, so the drift continues where it
-     stood. The horizon selector carries the `.horizon[data-state]` prefix
-     for the same reason the reduced-effects gate below does: the breathe's
-     SHORTHAND at (0,3,0) resets play-state to running, so a (0,2,0) pause
-     parses, reads correctly, and silently loses. */
-  [data-hold-gesture] .bg-nebula-bloom,
-  [data-hold-gesture] .horizon[data-state] .horizon-node,
-  [data-hold-gesture] .footer-fade-in,
-  [data-hold-gesture] .sheet-in,
-  [data-hold-gesture] .hold-hint-pulse::after {
-    animation-play-state: paused;
-  }
-  /* The pause list is the OUTCOME of a full sweep of every `animation:`
-     declaration, not a drip (eighteenth pass caught the footer's one-shot
-     0.8s entrance — the earlier inventory grepped `infinite` and missed
-     entrances). `.sheet-in` is here because it is SHARED, not sheet-only
-     (twentieth pass): the Toast card and the diff's sticky toolbar wear
-     the same entrance, carry no role="dialog" for the activation probe,
-     and can be mid-rise as a slide engages (or mount under a live
-     capsule — the entrance then waits at its first frame, invisible, and
-     plays on release; the toast's sr-only announcement is a separate
-     node and is never delayed). For a true Sheet the pause is vacuous —
-     a sheet still cannot ENTER under a capsule (shield + probe) — it is
-     defense against exactly the consumer drift that put the other two
-     on this class. Classification of everything else: the overlay's own
-     scrim entrance must keep running (exempt by omission); stream-time
-     ornaments (sweep, beacon, caret, skeleton, spinner, tail) only ever
-     animate while dynamicBackdrop already stands the blur down (the
-     composer's spinners render only while pending — re-verified,
-     twentieth pass); `.sheet-in-side` and `.scrim-in` stay exempt as
-     dialog-locked TODAY, and any non-dialog adopter must join this list
-     — that is precisely how `.sheet-in` got here; the mini-hint's pulse
-     (twenty-third pass) is the one ADDITION the halo redesign owes this
-     list, and it is the sharpest case yet for keeping it: an `infinite`
-     ring on the RESTING pill, which is the object sitting dead centre
-     under the halo. The pill is concealed while the capsule is up, but
-     `.hold-slider-conceal` conceals by OPACITY — still painted, still
-     invalidating, so an unpaused ring would have re-filtered the blur
-     every frame for the life of every gesture; and sheet EXIT
-     may overlap a new press by at most its 180ms self-terminating fade —
-     pausing that would freeze a vanishing surface mid-fade for the whole
-     gesture, a worse artifact than 180ms of re-filtering. The ultra
-     wash (`.hold-slider-wash`, 2026-08-15) is exempt for the starfield's
-     own reason: it is capsule-INTERNAL — the thing the gesture exists to
-     show — and it lives above the halo, not beneath it, so it never
-     invalidates the filtered backdrop. */
-
-  /* Ambient scrim — a FILL, deliberately NOT a member of the glass family.
-     Secondary copy that sits directly on the ambient background, with no glass
-     tier anywhere beneath it, still needs the NEBULA+ bloom and mote tint
-     diluted under the words: unshielded, a bloom drifting behind light-theme
-     --silver text spends most of that pair's contrast headroom, and the
-     particle canvas can add a local glow on top of it. But the glass tiers
-     are the wrong instrument here — their hairline, sheen and blur turn a
-     one-line caption into a panel, and a caption that reads as heavy as the
-     control it describes is a worse answer than the contrast problem.
-     So: fill only. No border, no sheen, no grain, no backdrop-filter.
-     The fill is the DSN-010 scrim wash, which is --void-based and therefore
-     inverts with the theme on its own (no tri-block needed — unlike
-     --glass-still above, its percentage does not vary by theme). Over plain
-     ground it is all but invisible; it only asserts itself where a bloom or a
-     mote actually drifts behind the text, which is exactly when it is needed.
-     Callers bring their own radius and padding, as they do for .glass. */
-  .ambient-scrim {
-    background-color: var(--scrim-panel);
-  }
-
-  /* Translucent chrome — the top header and bottom nav. Thinner fill + a touch
-     of saturation so the ambient aurora glow blooms through the bar (the glass
-     panels stay on the denser --glass tier).  No hard hairline edge; a gentle
-     shadow lifts each bar off the canvas so it reads as a floating sheet
-     rather than a bordered strip.
-
-     iOS/WebKit constraint: `backdrop-filter` directly on a fixed/sticky bar
-     makes WebKit's async scrolling detach the bar from the viewport edge —
-     the bottom nav floated mid-screen over the footer. The tint + blur
-     therefore live on a ::before layer, and the bar itself is promoted to its
-     own composited layer, which keeps it glued to the viewport edge and stops
-     the blur re-rasterizing on every scroll frame.
-
-     Side effect of transform/will-change: both bars are now CONTAINING BLOCKS
-     for position:fixed descendants — any future overlay (dropdown, menu,
-     tooltip) rendered inside them must be portaled to <body>, or it will
-     anchor to the bar instead of the viewport. */
-  .glass-chrome,
-  .glass-nav {
-    border: none;
-    /* The transform alone would be enough, but the nav's keyboard slide swaps
-       it via Tailwind translate utilities — will-change keeps the promoted
-       layer through that override. */
-    transform: translateZ(0);
-    will-change: transform;
-  }
-  .glass-chrome::before,
-  .glass-nav::before {
-    content: "";
+  .stop-slider-fill {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--chrome);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
+    border-radius: 999px;
+    background-color: currentColor;
   }
-  .glass-chrome {
-    border-bottom-left-radius: 20px;
-    border-bottom-right-radius: 20px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  .stop-slider-travel {
+    position: absolute;
+    inset: 0 calc(var(--thumb) / 2);
+    pointer-events: none;
   }
-  .glass-nav {
-    border-top-left-radius: 20px;
-    border-top-right-radius: 20px;
-    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.28);
+  .stop-slider-stop {
+    position: absolute;
+    top: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+  .stop-slider-stop[data-passed] {
+    background-color: var(--slider-ground);
+  }
+  .stop-slider-thumb {
+    position: absolute;
+    top: 0;
+    right: calc(var(--thumb) / -2);
+    width: var(--thumb);
+    height: var(--thumb);
+    border-radius: 999px;
+    background-color: currentColor;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .stop-slider[data-held] .stop-slider-thumb {
+    transform: scale(1.2);
+  }
+  .stop-slider-fill,
+  .stop-slider-travel {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .stop-slider[data-dragging] .stop-slider-fill,
+  .stop-slider[data-dragging] .stop-slider-travel {
+    transition: none;
+  }
+  /* The ring goes on the thumb, which is what the keys move. */
+  .stop-slider:focus-visible {
+    box-shadow: none;
+  }
+  .stop-slider:focus-visible .stop-slider-thumb {
+    box-shadow: var(--focus-ring);
+  }
+  /* Its room is the host's bottom padding, always there, so reaching the last
+     stop never moves the page. */
+  .stop-slider-note {
+    position: absolute;
+    top: 39px;
+    right: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  .stop-slider-note[data-shown] {
+    opacity: 1;
+  }
+  [data-reduced-effects] .stop-slider * {
+    transition: none;
+  }
+
+  /* The green top (ADR-0021). Every screen opens on a solid Laser panel that
+     holds its name and its choices; the page below it is quiet.
+
+     `.laser-panel` is a COLOUR SCOPE, not just a fill. It re-points the role
+     variables at ink, so any control placed inside turns to dark-on-green with
+     no variant of its own: text, icons, hairlines and the focus ring go ink,
+     and the one filled state swaps to a Laser mark on an ink fill. Nothing
+     inside may use a raw theme colour, or it will not follow.
+
+     The two fills are read from :root (--laser-fill / --ink-fill, declared
+     with the base tokens) because this rule redefines --laser itself. Sheets
+     are portaled to <body>, so they stay outside. */
+  .laser-panel {
+    --text: var(--ink-fill);
+    --chalk: var(--ink-fill);
+    --silver: var(--ink-fill);
+    --muted: var(--ink-fill);
+    --accent-ink: var(--ink-fill);
+    --laser: var(--ink-fill);
+    --on-laser: var(--laser-fill);
+    --on-text: var(--laser-fill);
+    --hair: color-mix(in srgb, var(--ink-fill) 32%, transparent);
+    --glass-still: color-mix(in srgb, var(--ink-fill) 8%, transparent);
+    --fill-quiet: color-mix(in srgb, var(--ink-fill) 9%, transparent);
+    --focus-ring: 0 0 0 2px var(--laser-fill), 0 0 0 4px var(--ink-fill);
+    background-color: var(--laser-fill);
+    color: var(--ink-fill);
+  }
+  .laser-panel .glass {
+    border-color: transparent;
+  }
+
+  /* The sticky row at the top of that panel. The strip under the status bar is
+     INK, not Laser: with the `black-translucent` style iOS draws white
+     clock and battery glyphs over the page, and white on Laser is 1.2:1. The
+     strip and the rounded shoulders below it are sized from the inset, so in a
+     browser tab, where the inset is 0, the green simply reaches the top. */
+  .laser-bar {
+    padding-top: env(safe-area-inset-top, 0px);
+    background: linear-gradient(var(--ink-fill), var(--ink-fill)) top / 100%
+      calc(env(safe-area-inset-top, 0px) * 1.5) no-repeat;
+  }
+  .laser-bar > .laser-panel {
+    border-radius: min(24px, env(safe-area-inset-top, 0px) * 0.5)
+      min(24px, env(safe-area-inset-top, 0px) * 0.5) var(--panel-radius)
+      var(--panel-radius);
+  }
+  /* The rest of the panel, in normal flow. It starts BEHIND the bar's rounded
+     corners, so the two read as one shape at rest and the bar keeps its own
+     corners once this has scrolled away underneath it. */
+  .laser-drop {
+    margin-top: calc(var(--panel-radius) * -1);
+    padding-top: var(--panel-radius);
+    border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+  }
+
+  /* The screen's name, as large as the longest one allows: CONDENSE and
+     REFORMAT must hold one line at 320px, and a short window must still have
+     room for the prompt. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-size: min(7rem, 27vw, 30vh - 7.2rem);
+    line-height: 0.79;
+    letter-spacing: -0.005em;
+    margin-left: -0.036em;
+    white-space: nowrap;
+  }
+  .display-xl-in {
+    animation: display-xl-in 220ms var(--ease-out);
+  }
+  @keyframes display-xl-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 -5% 0 0);
+    }
+  }
+
+  /* The first screenful of a work surface: everything between the sticky bar
+     and the bottom nav, so the primary action rests on the nav however little
+     is above it. */
+  .stage {
+    margin-top: calc(var(--panel-radius) * -1);
+    min-height: calc(
+      100dvh - var(--bar-h) - var(--bottom-nav-h) - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px) + var(--panel-radius)
+    );
+  }
+  .stage > .laser-drop {
+    margin-top: 0;
+  }
+
+  /* The bottom nav, and the keyboard's own action bar. Opaque page ground: the
+     text scrolling under it is simply covered, which needs no blur, no edge
+     line and no backdrop pass per frame. */
+  .bar-ground {
+    background-color: var(--bg);
   }
 
   /* THE app-wide press affordance. Every tappable control that wants one uses
@@ -1116,7 +575,7 @@
     font-family: var(--font-body);
     font-weight: 600;
     border: none;
-    border-radius: 12px;
+    border-radius: 9999px;
     transition: filter 120ms ease;
   }
   .btn-laser:hover:not(:disabled) {
@@ -1134,99 +593,23 @@
     opacity: 0.6;
   }
 
-  /* The floating "New prompt" button — the one Laser fill that sits ON TOP of
-     content rather than in the flow, so it is the one that has to stop hiding
-     what it covers.  A frosted Laser lens: the fill drops to 82% and a
-     saturated blur behind it turns the covered card into soft tone instead of
-     a hard occlusion, while the accent stays the loudest thing on the screen.
-
-     82% and not lower, because both limits here are luminance ones:
-       · Ink — --on-laser on the composited fill measures 10.7:1 over the dark
-         canvas and 15.5:1 over the light one (a solid fill is 15.8:1 in
-         both), so §6's contrast law keeps a wide margin.  The curve steepens
-         below ~60% and there is nothing worth buying down there.
-       · Presence — against the dark canvas the disc itself still reads 10.7:1,
-         so it cannot be missed.  On the LIGHT canvas the fill has never been
-         what makes it visible (Laser on chalk is 1.06:1 — that IS the §6 FAIL,
-         and it is equally true of the solid fill this replaces), so depth goes
-         on carrying the boundary there: the drop shadow stays, with a Laser
-         bloom beside it.
-
-     Ambient, but deliberately NOT under the Reduced-effects gate: that switch
-     silences background decoration (aurora, mesh, grain, card fields), and
-     this is a control's own surface — the same call `.glass`'s blur and the
-     focus ring's glow already make. */
-  .fab-glass {
-    --_fab-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.5), 0 0 24px var(--laser-glow);
-    /* The tint moves to the ::before with the blur; see below. */
-    background: transparent;
-    box-shadow: var(--_fab-shadow);
-    /* Its own composited layer, exactly as the chrome bars get one: a FIXED
-       element with a blur behind it detaches from the viewport edge under
-       WebKit's async scrolling otherwise.  `will-change` holds the layer
-       through the press, which swaps the transform out for `.pressable`'s
-       scale. */
-    transform: translateZ(0);
-    will-change: transform;
-  }
-
-  /* box-shadow is a single property, so this layer's resting shadow replaces
-     the base :focus-visible ring outright and leaves a keyboard user with
-     nothing — the trap documented on --focus-ring.  Compose, ring first. */
-  .fab-glass:focus-visible {
-    box-shadow: var(--focus-ring), var(--_fab-shadow);
-  }
-
-  /* Blur AND tint both live here, not just the blur.  A negative-z-index child
-     paints AFTER its parent's own background, so a tint left on the button
-     would land INSIDE this pseudo's backdrop — blurred and re-saturated along
-     with the page instead of composited over it, which is the opposite of a
-     lens. */
-  .fab-glass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--laser) 82%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    backdrop-filter: blur(16px) saturate(1.3);
-  }
-
-  /* `.btn-laser`'s brightness filter cannot run here: a `filter` makes the
-     button a BACKDROP ROOT, which leaves the pseudo's backdrop-filter nothing
-     behind it to sample — the frost would blink off for the length of every
-     press.  The fill answers instead, going denser under a pointer, which is
-     also the moment obscuring matters least.  Touch feedback is unaffected:
-     it comes from `.pressable`, not from `:active`. */
-  .fab-glass:hover:not(:disabled),
-  .fab-glass:active:not(:disabled) {
-    filter: none;
-  }
-  .fab-glass:hover:not(:disabled)::before {
-    background: color-mix(in srgb, var(--laser) 92%, transparent);
-  }
-
-  /* Secondary — surface fill, primary text, hairline.  Content-width/centered
-     at the call site (the balance rule). */
+  /* Secondary — the quiet fill, no outline. Content-width/centered at the call
+     site (the balance rule). */
   .btn-secondary {
-    background: var(--surface);
+    background: var(--fill-quiet);
     color: var(--text);
     font-family: var(--font-body);
     font-weight: 500;
-    border: 1px solid var(--hair);
-    border-radius: 12px;
-    transition: filter 120ms ease;
+    border-radius: 9999px;
   }
-  /* Explicit surface + border shift (DSN-021): brightness() on the light
-     theme's near-white --surface clamps to imperceptible. A color-mix toward
-     --text moves in BOTH themes. */
-  .btn-secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--surface) 90%, var(--text) 10%);
-    border-color: color-mix(in srgb, var(--hair) 60%, var(--text) 40%);
+  /* A mix toward --text moves in BOTH themes; brightness() clamps on light. */
+  @media (hover: hover) {
+    .btn-secondary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--fill-quiet) 90%, var(--text) 10%);
+    }
   }
   .btn-secondary:active:not(:disabled) {
-    background: color-mix(in srgb, var(--surface) 84%, var(--text) 16%);
+    background: color-mix(in srgb, var(--fill-quiet) 84%, var(--text) 16%);
   }
 
   /* Destructive — Flare.  Used for sign-out / delete affordances. */
@@ -1236,7 +619,7 @@
     font-family: var(--font-body);
     font-weight: 500;
     border: 1px solid var(--hair);
-    border-radius: 12px;
+    border-radius: 9999px;
     transition: border-color 120ms ease;
   }
   .btn-destructive:hover:not(:disabled) {
@@ -1244,6 +627,65 @@
   }
   .btn-destructive:active:not(:disabled) {
     filter: brightness(0.92);
+  }
+
+  /* The ways into a prompt: a mark and a word, no box. */
+  .tool-word {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 7px;
+    color: var(--silver);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: color 120ms ease;
+  }
+  /* Below 375px the row has room for the words or the icons, not both. */
+  @media (max-width: 374px) {
+    .tool-word svg {
+      display: none;
+    }
+  }
+  /* Real pointers only: iOS leaves :hover stuck on the last thing tapped. */
+  @media (hover: hover) {
+    .tool-word:hover:not(:disabled) {
+      color: var(--chalk);
+    }
+  }
+
+  /* A quiet control: a soft fill, no outline. The secondary half of every
+     action row, and the track of a two-way switch. */
+  .btn-quiet {
+    background-color: var(--fill-quiet);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 500;
+    border-radius: 9999px;
+  }
+  /* Real pointers only: iOS leaves :hover stuck on the last thing tapped. */
+  @media (hover: hover) {
+    .btn-quiet:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--fill-quiet) 88%, var(--text));
+    }
+  }
+  .btn-quiet:disabled {
+    opacity: 0.6;
+  }
+
+  /* The highlighter: what the model added, marked on the text itself. The
+     underline is the channel that is not colour. On dark it hides in the fill,
+     where dark ink on Laser among light text already says "marked" without
+     hue; on the light canvas Laser is within 1.2:1 of the page and the
+     deep-green line is what carries it (A11Y-006). */
+  .mark-added {
+    background-color: var(--laser);
+    color: var(--on-laser);
+    padding: 1px 3px;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    text-decoration: underline 1.5px var(--accent-ink);
+    text-underline-offset: 3px;
   }
 
   /* Pill modifier for the hero CTAs (Enhance, auth buttons). */
@@ -1266,9 +708,8 @@
      and cannot work in both themes at one alpha.  inset:1px keeps it inside
      the card's own --hair border, so the field is never the page background's
      neighbour.  It owns NO property .glass owns — no background-color, no
-     border, no box-shadow at rest — so the grain, .hover-hair and
-     .glass:focus-visible are untouched, and [data-reduced-effects] .glass
-     cannot reach it. */
+     border, no box-shadow at rest — so .hover-hair and
+     .glass:focus-visible are untouched. */
   .dev-edge {
     /* transparent, NOT --silver: a target id this build no longer knows must
        not draw the LOUDEST edge in the list.  It matches the mark, which is
@@ -1409,413 +850,6 @@
     contain-intrinsic-size: auto 116px;
   }
 
-  /* Scroll gate — the FAB ONLY (the rule below).
-
-     `.glass` panels are deliberately NOT restyled while the page moves.
-     Two generations of a scroll stand-down for them were falsified on a
-     production device within a day of each other (2026-08): dropping the
-     blur left every panel see-through mid-flick (the 72%/82% tint alone
-     hides nothing), and swapping to an opaque fill instead made the greys
-     of the library and settings screens visibly shift with every flick —
-     each panel's resting composite varies with the aurora-lit ground behind
-     it, so NO single scroll-time appearance can match all of them. Any
-     two-state rendering is a visible artifact somewhere; the only rendering
-     that always matches rest is rest itself. Panels therefore keep their
-     backdrop-filter, grain and fill in motion — `ui-contracts.test.ts` and
-     both e2e scroll specs pin that.
-
-     The per-frame blur cost this re-accepts is real but has never been
-     MEASURED as jank on the target device, while both stand-down
-     generations drew appearance reports immediately. If scroll jank is
-     ever measured, optimize by non-visual means (smaller blur radius, fewer
-     on-screen panels, .scroll-row containment) — never by a scroll-time
-     restyle.
-
-     `ScrollStateManager` still stamps `data-scrolling` on <html>; its one
-     remaining consumer is the FAB. */
-
-  /* Why the FAB keeps a stand-down when `.glass` lost its: it is the one
-     blurred surface that is FIXED over a list, so its snapshot region is
-     re-blurred on every frame of every scroll rather than only while it is
-     itself on screen — the strongest per-frame cost in the app. And unlike
-     the panels, its swap is genuinely invisible: the fill is 82% Laser, so
-     what shows through at rest is a 18% whisper of ground, not the varying
-     grey composite that made the panel stand-down read as a color shift.
-     The device reports that killed the `.glass` gate showed the FAB
-     identical in both states. */
-  [data-scrolling] .fab-glass::before {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /* NEBULA+ ambient composite (R4-REV4) — ground vignette + four blurred
-     blooms + the particle canvas (AmbientNebula). The theme-swapped colours
-     live as custom properties scoped on the wrapper, NOT in tokens.css
-     (LOCKED): dark is the base, and light is declared TWICE — explicit
-     [data-theme="light"] plus the system-light media block — per the
-     tri-block rule (see dev-accents.css header). Blooms A/D and the ground's
-     top wash ride --accent-ink, which IS Laser on dark and the deep-green
-     ink on light, so no layer can paint raw Laser on a light surface
-     (contrast law §6). Bloom C's cool slate and bloom B's light charcoal
-     are locked NEBULA+ literals — no matching token exists. Bloom peaks sit
-     at the full NEBULA+ table values in both themes (owner re-tune: a ×0.7
-     dim shipped briefly and was reverted — restore ×1, not a compromise). */
-  .bg-nebula {
-    --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 5%, transparent);
-    --nebula-ground-bottom: color-mix(in srgb, var(--silver) 6%, transparent);
-    --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 16%, transparent);
-    --nebula-bloom-b: color-mix(in srgb, var(--silver) 14%, transparent);
-    --nebula-bloom-c: rgba(75, 120, 150, 0.11);
-    --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 9%, transparent);
-  }
-  :root[data-theme="light"] .bg-nebula {
-    --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 7%, transparent);
-    --nebula-ground-bottom: color-mix(in srgb, var(--silver) 7%, transparent);
-    --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 22%, transparent);
-    --nebula-bloom-b: rgba(43, 45, 51, 0.17);
-    --nebula-bloom-c: rgba(40, 70, 95, 0.14);
-    --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 13%, transparent);
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-theme="system"] .bg-nebula {
-      --nebula-ground-top: color-mix(in srgb, var(--accent-ink) 7%, transparent);
-      --nebula-ground-bottom: color-mix(in srgb, var(--silver) 7%, transparent);
-      --nebula-bloom-a: color-mix(in srgb, var(--accent-ink) 22%, transparent);
-      --nebula-bloom-b: rgba(43, 45, 51, 0.17);
-      --nebula-bloom-c: rgba(40, 70, 95, 0.14);
-      --nebula-bloom-d: color-mix(in srgb, var(--accent-ink) 13%, transparent);
-    }
-  }
-
-  /* Ground vignette — transparent base over html's solid var(--bg); a quiet
-     accent wash from the top, a silver wash from the bottom. Always present:
-     under prefers-reduced-motion this alone is the background. */
-  .bg-nebula-ground {
-    background:
-      radial-gradient(120% 80% at 50% -10%, var(--nebula-ground-top) 0%, transparent 60%),
-      radial-gradient(
-        120% 80% at 50% 110%,
-        var(--nebula-ground-bottom) 0%,
-        transparent 60%
-      );
-  }
-
-  /* Blurred colour blooms — CSS keyframes only, no JS; GPU-composited
-     transform drift on an alternate loop.
-
-     Owner-reported bug: on a portrait phone the blooms rendered enormous —
-     up to 173% of the viewport WIDTH (bloom B) — nearly obscuring the
-     screen. Root cause: every size/offset/drift value below was originally
-     authored in `vmax`, which resolves to the LARGER of viewport width or
-     height. The 1280×800 landscape reference this was tuned against has
-     width as the larger axis, so `vmax` behaved exactly like `vw` there —
-     but on any portrait viewport (height larger) the same numbers silently
-     switch to the HEIGHT axis instead, ballooning the footprint relative to
-     the screen's actual width.
-
-     Fix: each bloom's diameter is now `min(Nvw, Mvh)`, where M = N × 1.6
-     (1280/800, the reference aspect ratio) — so the vw branch reproduces
-     the original px size exactly at the 1280×800 reference (both branches
-     are equal there), the SAME branch shrinks it proportionally on
-     portrait phones, and the vh ceiling additionally guards the inverse
-     case (a short/landscape phone, where `vmax` already equalled `vw` and
-     a bare unit swap alone would still overflow vertically). Be precise
-     about when that ceiling binds: it is not phones-only. It wins on any
-     viewport wider than the 16:10 reference, which includes every ordinary
-     16:9 desktop — at 1920×1080 the vh branch gives each bloom 90% of its
-     nominal vw size. That 10% is the accepted price of never overflowing
-     vertically, and it is uniform across all four blooms, so their relative
-     composition is unchanged. Position
-     offsets and keyframe drift are expressed as the *same ratio to the
-     diameter* the original vmax numbers had against their own vmax size,
-     via a per-bloom `--bloom-size` custom property, so they scale in
-     lock-step with the (now-clamped) diameter at every viewport instead of
-     drifting out of proportion — including bloom C's drift, which was
-     `vmax` like the rest and so gets the same ratio treatment. Bloom C's
-     POSITION is the one thing left alone: `left: 30vw; top: 36vh` was
-     already per-axis before this fix, and is the anchor the drift swings
-     around rather than a size.
-
-     THE BLUR IS BAKED INTO THE GRADIENT STOPS — there is deliberately no
-     `filter` here, and that absence is a measured input-latency contract,
-     not a simplification. The original `filter: blur(80px)` forced the
-     engine to re-run an 80px gaussian over viewport-scale layers on
-     effectively every animation frame (scale AND translate-only keyframes
-     both — measured), which saturated the render pipeline and queued INPUT
-     for 140–340ms before dispatch: taps anywhere in the app took a third
-     of a second to even begin processing, and ~360–790ms to paint their
-     response (2026-08-09, on-device report + Event Timing measurements in
-     PR #101). With the same profiles baked as multi-stop gradients the
-     identical keyframes run composited and input delay drops to ~15ms.
-
-     The baked stops ARE the blurred look: a radially-symmetric gradient
-     convolved with a gaussian is still a radially-symmetric gradient, so
-     each bloom's blurred alpha profile was computed numerically (σ=80px,
-     2D convolution of the old two-stop ramp; scripts in PR #101, max fit
-     error ≤1.4% of the token's alpha) and sampled into ~12 stops. The old
-     paint spilled ~2σ past the element box, so the paint now lives on an
-     enlarged ::before (`--bloom-halo` is that per-bloom overhang, as a
-     fraction of `--bloom-size`; negative when the blurred profile dies out
-     inside the box).
-
-     The 80px softness was absolute while the boxes scale with the
-     viewport, so no single %-stop set can match every screen. Two
-     references are baked: the default set reproduces the 393×852 phone
-     render (the primary surface — px-exact there), and ≥1024px swaps in
-     the set computed at the 1280×800 design reference (px-exact there).
-     Between the two, softness scales with the bloom rather than staying
-     absolute — the one deliberate deviation from the filter original, and
-     the successor to the old "80px is a look decision" note. */
-  .bg-nebula-bloom {
-    position: absolute;
-    border-radius: 50%;
-    will-change: transform;
-  }
-  .bg-nebula-bloom::before {
-    content: "";
-    position: absolute;
-    inset: calc(var(--bloom-halo) * var(--bloom-size) * -1);
-    background: var(--bloom-paint);
-  }
-  .bg-nebula-bloom-a {
-    --bloom-size: min(70vw, 112vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: calc(var(--bloom-size) * -20 / 70);
-    top: calc(var(--bloom-size) * -26 / 70);
-    --bloom-halo: 0.387;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-a) 17%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-a) 16.7%, transparent) 6.6%,
-      color-mix(in srgb, var(--nebula-bloom-a) 15.9%, transparent) 13.1%,
-      color-mix(in srgb, var(--nebula-bloom-a) 14.4%, transparent) 20.5%,
-      color-mix(in srgb, var(--nebula-bloom-a) 12.6%, transparent) 27.9%,
-      color-mix(in srgb, var(--nebula-bloom-a) 10.5%, transparent) 35.2%,
-      color-mix(in srgb, var(--nebula-bloom-a) 8.1%, transparent) 43.4%,
-      color-mix(in srgb, var(--nebula-bloom-a) 5.6%, transparent) 53.3%,
-      color-mix(in srgb, var(--nebula-bloom-a) 3.4%, transparent) 63.9%,
-      color-mix(in srgb, var(--nebula-bloom-a) 1.8%, transparent) 75.4%,
-      color-mix(in srgb, var(--nebula-bloom-a) 0.7%, transparent) 89.3%,
-      transparent 100%
-    );
-    animation: nebula-bloom-a 42s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-b {
-    --bloom-size: min(80vw, 128vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    right: calc(var(--bloom-size) * -28 / 80);
-    bottom: calc(var(--bloom-size) * -32 / 80);
-    --bloom-halo: 0.289;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-b) 20.1%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-b) 19.8%, transparent) 6.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 18.8%, transparent) 12.9%,
-      color-mix(in srgb, var(--nebula-bloom-b) 17.2%, transparent) 20.2%,
-      color-mix(in srgb, var(--nebula-bloom-b) 15%, transparent) 27.4%,
-      color-mix(in srgb, var(--nebula-bloom-b) 12.3%, transparent) 35.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 9.6%, transparent) 43.5%,
-      color-mix(in srgb, var(--nebula-bloom-b) 6.7%, transparent) 53.2%,
-      color-mix(in srgb, var(--nebula-bloom-b) 4.1%, transparent) 63.7%,
-      color-mix(in srgb, var(--nebula-bloom-b) 2.1%, transparent) 75.8%,
-      color-mix(in srgb, var(--nebula-bloom-b) 0.9%, transparent) 89.5%,
-      transparent 100%
-    );
-    animation: nebula-bloom-b 54s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-c {
-    --bloom-size: min(46vw, 73.6vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: 30vw;
-    top: 36vh;
-    --bloom-halo: 0.783;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.6%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.5%, transparent) 6.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 7.1%, transparent) 12.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 6.5%, transparent) 19.8%,
-      color-mix(in srgb, var(--nebula-bloom-c) 5.7%, transparent) 27.6%,
-      color-mix(in srgb, var(--nebula-bloom-c) 4.7%, transparent) 35.3%,
-      color-mix(in srgb, var(--nebula-bloom-c) 3.6%, transparent) 44%,
-      color-mix(in srgb, var(--nebula-bloom-c) 2.6%, transparent) 52.6%,
-      color-mix(in srgb, var(--nebula-bloom-c) 1.5%, transparent) 63.8%,
-      color-mix(in srgb, var(--nebula-bloom-c) 0.8%, transparent) 75.9%,
-      color-mix(in srgb, var(--nebula-bloom-c) 0.3%, transparent) 89.7%,
-      transparent 100%
-    );
-    animation: nebula-bloom-c 66s ease-in-out infinite alternate;
-  }
-  .bg-nebula-bloom-d {
-    --bloom-size: min(38vw, 60.8vh);
-    width: var(--bloom-size);
-    height: var(--bloom-size);
-    left: calc(var(--bloom-size) * -8 / 38);
-    bottom: calc(var(--bloom-size) * -4 / 38);
-    --bloom-halo: 1.04;
-    --bloom-paint: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--nebula-bloom-d) 5%, transparent) 0%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.9%, transparent) 7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.7%, transparent) 13%,
-      color-mix(in srgb, var(--nebula-bloom-d) 4.3%, transparent) 20%,
-      color-mix(in srgb, var(--nebula-bloom-d) 3.7%, transparent) 27.8%,
-      color-mix(in srgb, var(--nebula-bloom-d) 3%, transparent) 35.7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 2.4%, transparent) 43.5%,
-      color-mix(in srgb, var(--nebula-bloom-d) 1.6%, transparent) 53%,
-      color-mix(in srgb, var(--nebula-bloom-d) 1%, transparent) 63.5%,
-      color-mix(in srgb, var(--nebula-bloom-d) 0.5%, transparent) 75.7%,
-      color-mix(in srgb, var(--nebula-bloom-d) 0.2%, transparent) 88.7%,
-      transparent 100%
-    );
-    animation: nebula-bloom-d 34s ease-in-out infinite alternate;
-  }
-
-  /* The 1280×800 design-reference profiles (see the header note): the same
-     σ=80px convolution evaluated at the desktop bloom sizes, where the fixed
-     blur was relatively sharper and brighter. Only the paint swaps — the
-     geometry contract above (sizes, offsets, drift ratios) is untouched. */
-  @media (min-width: 1024px) {
-    .bg-nebula-bloom-a {
-      --bloom-halo: -0.076;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-a) 65%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-a) 64%, transparent) 7.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 60.9%, transparent) 14.7%,
-        color-mix(in srgb, var(--nebula-bloom-a) 55.7%, transparent) 22.6%,
-        color-mix(in srgb, var(--nebula-bloom-a) 48.5%, transparent) 31.1%,
-        color-mix(in srgb, var(--nebula-bloom-a) 40.3%, transparent) 39.5%,
-        color-mix(in srgb, var(--nebula-bloom-a) 31.2%, transparent) 48.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 22.1%, transparent) 57.9%,
-        color-mix(in srgb, var(--nebula-bloom-a) 13.5%, transparent) 68.4%,
-        color-mix(in srgb, var(--nebula-bloom-a) 7%, transparent) 79.5%,
-        color-mix(in srgb, var(--nebula-bloom-a) 2.9%, transparent) 91.1%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-b {
-      --bloom-halo: -0.104;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-b) 68.4%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-b) 67.3%, transparent) 7.4%,
-        color-mix(in srgb, var(--nebula-bloom-b) 64.1%, transparent) 14.8%,
-        color-mix(in srgb, var(--nebula-bloom-b) 58.8%, transparent) 22.7%,
-        color-mix(in srgb, var(--nebula-bloom-b) 51%, transparent) 31.5%,
-        color-mix(in srgb, var(--nebula-bloom-b) 42.1%, transparent) 40.4%,
-        color-mix(in srgb, var(--nebula-bloom-b) 32.8%, transparent) 49.3%,
-        color-mix(in srgb, var(--nebula-bloom-b) 22.9%, transparent) 59.1%,
-        color-mix(in srgb, var(--nebula-bloom-b) 14.1%, transparent) 69.5%,
-        color-mix(in srgb, var(--nebula-bloom-b) 7.5%, transparent) 79.8%,
-        color-mix(in srgb, var(--nebula-bloom-b) 3%, transparent) 91.6%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-c {
-      --bloom-halo: 0.01;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-c) 46.3%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-c) 45.6%, transparent) 6.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 43.5%, transparent) 13.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 39.8%, transparent) 20.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 34.6%, transparent) 28.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 28.6%, transparent) 36.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 22%, transparent) 45.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 15.5%, transparent) 54.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 9.4%, transparent) 65.3%,
-        color-mix(in srgb, var(--nebula-bloom-c) 5%, transparent) 76.7%,
-        color-mix(in srgb, var(--nebula-bloom-c) 2%, transparent) 90%,
-        transparent 100%
-      );
-    }
-    .bg-nebula-bloom-d {
-      --bloom-halo: 0.063;
-      --bloom-paint: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--nebula-bloom-d) 36%, transparent) 0%,
-        color-mix(in srgb, var(--nebula-bloom-d) 35.4%, transparent) 6.6%,
-        color-mix(in srgb, var(--nebula-bloom-d) 33.8%, transparent) 13.1%,
-        color-mix(in srgb, var(--nebula-bloom-d) 30.8%, transparent) 20.4%,
-        color-mix(in srgb, var(--nebula-bloom-d) 26.7%, transparent) 28.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 21.9%, transparent) 36.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 17.2%, transparent) 44.5%,
-        color-mix(in srgb, var(--nebula-bloom-d) 12%, transparent) 54%,
-        color-mix(in srgb, var(--nebula-bloom-d) 7.5%, transparent) 64.2%,
-        color-mix(in srgb, var(--nebula-bloom-d) 3.8%, transparent) 76.6%,
-        color-mix(in srgb, var(--nebula-bloom-d) 1.6%, transparent) 89.8%,
-        transparent 100%
-      );
-    }
-  }
-
-  @keyframes nebula-bloom-a {
-    from {
-      transform: translate(0, 0) scale(1);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 10 / 70),
-          calc(var(--bloom-size) * 8 / 70)
-        )
-        scale(1.14);
-    }
-  }
-  @keyframes nebula-bloom-b {
-    from {
-      transform: translate(0, 0) scale(1.1);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * -9 / 80),
-          calc(var(--bloom-size) * -7 / 80)
-        )
-        scale(0.94);
-    }
-  }
-  @keyframes nebula-bloom-c {
-    from {
-      transform: translate(
-          calc(var(--bloom-size) * -4 / 46),
-          calc(var(--bloom-size) * 3 / 46)
-        )
-        scale(0.9);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 5 / 46),
-          calc(var(--bloom-size) * -4 / 46)
-        )
-        scale(1.1);
-    }
-  }
-  @keyframes nebula-bloom-d {
-    from {
-      transform: translate(0, calc(var(--bloom-size) * 2 / 38)) scale(0.92);
-    }
-    to {
-      transform: translate(
-          calc(var(--bloom-size) * 6 / 38),
-          calc(var(--bloom-size) * -5 / 38)
-        )
-        scale(1.12);
-    }
-  }
-
-  /* Reduced motion: the ground alone is the experience — the global collapse
-     (base layer) freezes the keyframes, and this removes the blooms and the
-     canvas outright. The JS loop is independently gated and never starts. */
-  @media (prefers-reduced-motion: reduce) {
-    .bg-nebula-bloom,
-    .nebula-canvas {
-      display: none;
-    }
-  }
-
   /* Footer entry — a quiet rise-and-fade; neutralized by the reduced-motion
      rule in the base layer (template v1.1, {{ANIM_DELAY}} = 0.8s). */
   .footer-fade-in {
@@ -1832,55 +866,6 @@
     }
   }
 
-  /* Horizon (Enhance) — one edge-faded hairline with a single node breathing
-     at its centre, replacing the old prompt-optics emblem.  The rule fades to
-     transparent at both ends so it reads as atmosphere, never as a border
-     belonging to the header above or the mode rig below.  Laser comes through
-     --accent-ink (deep green on light), never raw laser as a stroke on a light
-     surface (§6).
-
-     The node's BASE values below ARE its reduced-motion rest state: the global
-     collapse ends the animation after one 0.01ms iteration and, with no
-     fill-mode, the element falls back to these declarations — a static dot at
-     scale(1) / .9 opacity, sitting inside the designed .85–1 range.  Never add
-     animation-fill-mode here; `forwards` would park the node at scale(1.5).
-
-     Only transform and opacity animate, so the breathe stays on the compositor
-     and never repaints.  Scaling the node scales its shadow with it, which is
-     the whole effect and costs nothing — no will-change, because a permanently
-     promoted layer is not worth it for a 5px element.  [data-state] selects the
-     animation rather than the class hardcoding it, leaving room for a future
-     in-flight state without restructuring the rule. */
-  .horizon-rule {
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--accent-ink) 30%, transparent) 22%,
-      color-mix(in srgb, var(--accent-ink) 30%, transparent) 78%,
-      transparent
-    );
-  }
-  .horizon-node {
-    background: var(--accent-ink);
-    box-shadow:
-      0 0 0 6px color-mix(in srgb, var(--accent-ink) 10%, transparent),
-      0 0 14px 3px color-mix(in srgb, var(--accent-ink) 30%, transparent);
-    opacity: 0.9;
-  }
-  .horizon[data-state="idle"] .horizon-node {
-    animation: horizon-breathe 4.4s ease-in-out infinite alternate;
-  }
-  @keyframes horizon-breathe {
-    from {
-      transform: scale(1);
-      opacity: 0.85;
-    }
-    to {
-      transform: scale(1.5);
-      opacity: 1;
-    }
-  }
-
   /* Optical vertical centering for text inside pills: trim the line box to
      cap height / baseline so flex-grid centering centers the GLYPHS instead
      of the font's ascent-descent headroom (Bebas caps otherwise sit visibly
@@ -1891,42 +876,20 @@
   }
 
   /* Reduced effects (Settings → Appearance): a device-local comfort/perf
-     knob that silences the AMBIENT layers — nebula canvas, colour blooms,
-     the result shimmer — while leaving functional motion (sheets, progress)
-     governed by the OS reduced-motion preference. Applied as a root attribute
-     by ReducedEffectsManager. */
-  [data-reduced-effects] .bg-nebula-bloom,
-  [data-reduced-effects] .nebula-canvas,
+     knob that silences the DECORATIVE layers while leaving functional motion
+     (sheets, progress) governed by the OS reduced-motion preference. Applied as
+     a root attribute by ReducedEffectsManager. */
   [data-reduced-effects] .result-shimmer::before {
     display: none;
-  }
-  /* Grain is ambient texture, so it answers to the same switch — otherwise
-     "Reduced effects" would quietly stop meaning what it says. */
-  [data-reduced-effects] .glass {
-    background-image: none;
-  }
-  /* The solid tier carries the same grain, so it answers too. A standalone
-     block for the same reason as the rule above: reduced-effects.test.ts
-     pins that rule's exact single-selector shape. */
-  [data-reduced-effects] .glass-solid {
-    background-image: none;
   }
   /* The trailing corner FIELD is ambient colour and answers to the same
      switch.  Nothing informational is lost when it fires: the developer MARK
      is a separate element, at full chroma, and is deliberately NOT gated —
      an unrelated comfort toggle must never be able to amputate an identity
-     channel.  This MUST stay a standalone block: reduced-effects.test.ts
-     matches /\[data-reduced-effects\]\s+\.glass\s*\{([^}]*)\}/, so folding
-     this selector into the rule above inserts a comma there and fails it. */
+     channel. */
   [data-reduced-effects] .dev-edge {
     --dev-peak: 0%;
   }
-  /* The breathe hangs off `.horizon[data-state="idle"] .horizon-node` (0,3,0),
-     so the gate has to carry the `.horizon[data-state]` prefix to reach (0,4,0)
-     and win. Written as `[data-reduced-effects] .horizon-node` it is (0,2,0):
-     it parses, it reads correctly, and it silently loses. No !important —
-     this stylesheet reserves that for the OS reduced-motion collapse. */
-  [data-reduced-effects] .horizon[data-state] .horizon-node,
   [data-reduced-effects] .skeleton {
     animation: none;
   }
@@ -2080,27 +1043,10 @@
     opacity: 0.6;
   }
 
-  /* Non-color selected-state cue (A11Y-003): active Laser fills measure
-     1.06–1.18:1 against the light chassis — invisible to color-blind and
-     low-vision users in the theme half of users see. The inset accent-ink
-     ring is the BottomNav-dot precedent generalized: on dark the ink IS
-     Laser (no visual change); on light it draws a 5.5:1 boundary. */
-  .selected-ink {
-    box-shadow: inset 0 0 0 1.5px var(--accent-ink);
-  }
-
-  /* The --focus-ring compose contract (see its declaration): this utility
-     sits in a LATER layer than the base :focus-visible ring, so without this
-     rule the selection ink silently replaces the focus ring — a focused
-     active control showed no focus indicator at all on dark, and on light
-     was indistinguishable from its unfocused self. (An earlier comment here
-     claimed the opposite — that :focus-visible would replace the selection
-     cue — but layer order runs base < utilities, so the utility always won.)
-     Compose, ring first, exactly as .glass / .glass-solid / .fab-glass do. */
-  .selected-ink:focus-visible {
-    box-shadow:
-      var(--focus-ring),
-      inset 0 0 0 1.5px var(--accent-ink);
+  /* The chosen option in any row of options. */
+  .is-on {
+    background-color: var(--text);
+    color: var(--on-text);
   }
 
   /* Live-stream progress bar: a Laser sweep gliding along a Hair track.
@@ -2115,7 +1061,7 @@
   }
   /* --accent-ink, not raw --laser: the 3px sweep is a thin stroke, invisible
      at 1.06:1 on the light page (contrast law §6). Ink = Laser on dark, deep
-     green on light; the glow derives from the same ink so it follows. */
+     green on light. */
   .stream-progress-sweep {
     position: absolute;
     inset: 0;
@@ -2160,7 +1106,6 @@
     width: 8px;
     border-radius: 9999px;
     background: var(--accent-ink);
-    box-shadow: 0 0 8px var(--laser-glow);
     animation: beacon-breathe 1.8s ease-in-out infinite;
   }
   @keyframes beacon-breathe {
@@ -2183,7 +1128,7 @@
     }
   }
 
-  /* The designed caret: a rounded accent filament with the Laser bloom.
+  /* The designed caret: a rounded accent filament.
      inline-block is safe here (a terminal 2px element wraps as a unit); the
      base state is the solid caret, which is what the reduced-motion collapse
      leaves standing. --accent-ink, not raw --laser: the caret is a thin
@@ -2196,7 +1141,6 @@
     vertical-align: -0.15em;
     border-radius: 9999px;
     background: var(--accent-ink);
-    box-shadow: 0 0 8px var(--laser-glow);
     animation: caret-blink 1.1s ease-in-out infinite;
   }
   @keyframes caret-blink {

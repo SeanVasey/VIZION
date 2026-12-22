@@ -37,9 +37,9 @@ export function ThemeToggle() {
       onClick={() => setTheme(NEXT[theme])}
       aria-label={`Theme: ${theme}. Switch to ${NEXT[theme]}.`}
       title={`Theme: ${theme}`}
-      className="glass flex h-11 w-11 items-center justify-center rounded-xl text-silver hover:text-accent"
+      className="flex h-11 w-11 items-center justify-center rounded-full text-text"
     >
-      <Mark className="h-5 w-5" />
+      <Mark className="h-[1.375rem] w-[1.375rem]" />
     </PressableButton>
   );
 }

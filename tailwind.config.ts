@@ -45,7 +45,6 @@ const config: Config = {
       // picker). Ink only — both theme values live in globals.css because
       // tokens.css is LOCKED; tests/unit/a11y.test.ts pins the
       // 3-declaration shape and text-AA contrast on every surface.
-      ultra: "var(--ultra-ink)",
       // Theme-resolved semantic aliases (flip with [data-theme]).
       bg: "var(--bg)",
       surface: "var(--surface)",
@@ -85,12 +84,9 @@ const config: Config = {
         16: "calc(var(--space) * 16)" /* 64px */,
       },
       boxShadow: {
-        // Focus edge-glow (style-guide §1.4). Ring in --accent-ink, not raw
-        // --laser: a 1px laser stroke on light is the contrast-law FAIL (§6).
-        // The glow reads --laser-glow (DSN-005) so retuning it can't silently
-        // fork the composer ring from every other focus ring. (boxShadow.hair
-        // and backgroundColor.glass dropped — zero consumers, DEAD-003.)
-        focus: "0 0 0 1px var(--accent-ink), 0 0 24px var(--laser-glow)",
+        // The one focus ring, by reference (globals.css declares it) so the
+        // utility can't fork from every other focused control (DSN-005).
+        focus: "var(--focus-ring)",
       },
     },
   },

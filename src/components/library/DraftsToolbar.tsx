@@ -18,7 +18,7 @@ import { libraryHref, type LibraryFilter } from "@/lib/library/paging";
  *
  * The model chips offer only models the user's drafts actually contain, with
  * counts — the same rule the prompts filter sheet follows, and the reason this
- * takes facets rather than the global seventeen-model roster.
+ * takes facets rather than the global roster.
  */
 export function DraftsToolbar({
   filter,
@@ -41,10 +41,8 @@ export function DraftsToolbar({
 
   const chip = (active: boolean) =>
     [
-      "tap-44 font-body inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors",
-      active
-        ? "selected-ink bg-laser text-on-laser"
-        : "glass text-silver hover:text-chalk",
+      "font-body inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
+      active ? "is-on" : "bg-[var(--fill-quiet)] text-silver hover:text-chalk",
     ].join(" ");
 
   return (
@@ -72,11 +70,11 @@ export function DraftsToolbar({
           placeholder="Search drafts"
           autoCapitalize="none"
           autoCorrect="off"
-          className="glass font-body min-w-0 w-full rounded-xl bg-transparent px-4 py-3 text-base text-text placeholder:text-muted focus:outline-none"
+          className="field font-body min-w-0 w-full px-4 py-3 text-base text-text placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
-          className="btn-secondary flex min-h-[44px] shrink-0 items-center justify-center px-4 text-sm"
+          className="btn-secondary flex min-h-[48px] shrink-0 items-center justify-center px-5 text-sm"
         >
           Search
         </button>

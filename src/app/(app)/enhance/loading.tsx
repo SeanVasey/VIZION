@@ -17,65 +17,37 @@ export default function EnhanceLoading() {
   return (
     <>
       <ScreenHeader brand />
-      <div
-        className="mx-auto flex max-w-screen-sm flex-col gap-8 px-4 py-5"
-        role="status"
-        aria-live="polite"
-      >
+      {/* The composer's own geometry, so nothing jumps when the real one paints
+          (audit VAR-09: this had drifted once before). The name is a blank of
+          the right height rather than a guess at which mode is stored. */}
+      <div className="stage flex flex-col" role="status" aria-live="polite">
         <span className="sr-only">Loading the composer…</span>
-        {/* Horizon band — same h-7 footprint and -mb-3 trim as the real one,
-            sketched as its centre rule so nothing jumps when it paints. */}
-        <div className="-mb-3 flex h-7 items-center justify-center">
-          <Skeleton className="h-px w-[64%] max-w-[240px] rounded-full" />
+        <div className="laser-panel laser-drop" aria-hidden="true">
+          <div className="mx-auto max-w-screen-sm px-5 pb-2 pt-2.5">
+            <p className="display-xl invisible">M</p>
+            <p className="font-body invisible mt-1.5 text-[0.9375rem] leading-snug min-[390px]:text-base">
+              M
+            </p>
+            <div className="mt-2.5 flex justify-between">
+              {MODES.map((m) => (
+                <span
+                  key={m.id}
+                  className="h-11 w-11 rounded-full bg-[color-mix(in_srgb,currentColor_9%,transparent)] min-[360px]:h-12 min-[360px]:w-12"
+                />
+              ))}
+            </div>
+            <div className="mt-1 h-[46px]" />
+          </div>
         </div>
-        {/* Mode rig — six equal cells in one chassis, plus the helper line. */}
-        <div className="flex flex-col gap-2">
-          {/* Geometry matches the real ModeRig (DSN-008): gap-0 and the live
-              mode count, so the placeholder doesn't jump on hydration. */}
-          <div
-            style={{ gridTemplateColumns: `repeat(${MODES.length}, minmax(0, 1fr))` }}
-            className="glass grid gap-0 rounded-2xl p-1"
-          >
-            {MODES.map((m) => (
-              <Skeleton key={m.id} className="min-h-[56px] rounded-xl" />
-            ))}
+        <div
+          className="mx-auto flex w-full max-w-screen-sm flex-1 flex-col"
+          aria-hidden="true"
+        >
+          <div className="flex-1 px-5 pt-5">
+            <Skeleton className="h-5 w-3/5 rounded" />
           </div>
-          <Skeleton className="mx-auto h-3 w-3/5 rounded" />
-        </div>
-        {/* The composer chassis — ONE solid rounded-rectangle holding rails,
-            editor, tray rows and the CTA, exactly as EnhanceComposer ships it
-            (its comment: "every control lives within the one rounded-
-            rectangle"). The skeleton had drifted to the pre-chassis layout of
-            three separate blocks (audit VAR-09). */}
-        <div className="glass-solid flex flex-col rounded-2xl">
-          {/* Target + Thinking rails. */}
-          <div className="flex min-h-[56px] items-center justify-between px-4 py-3">
-            <Skeleton className="h-3 w-16 rounded" />
-            <Skeleton className="h-9 w-32 rounded-full" />
-          </div>
-          <div className="flex min-h-[56px] items-center justify-between border-t border-hair px-4 py-3">
-            <Skeleton className="h-3 w-20 rounded" />
-            <Skeleton className="h-9 w-28 rounded-full" />
-          </div>
-          {/* Editor area. */}
-          <div className="border-t border-hair px-4 py-4">
-            <Skeleton lines={3} />
-            <div className="h-16" />
-          </div>
-          {/* Template chip row. */}
-          <div className="border-t border-hair px-4 py-3">
-            <Skeleton className="h-9 w-36 rounded-full" />
-          </div>
-          {/* Attach row. */}
-          <div className="flex items-center gap-3 border-t border-hair px-4 py-3">
-            <Skeleton className="h-11 w-36 rounded-full" />
-            <Skeleton className="ml-auto h-9 w-32 rounded-full" />
-          </div>
-          {/* Bottom rail: token estimate · Clear · ENHANCE. */}
-          <div className="flex min-h-[60px] items-center border-t border-hair px-4 py-2">
-            <Skeleton className="h-3 w-20 rounded" />
-            <Skeleton className="ml-auto mr-4 h-3 w-12 rounded" />
-            <Skeleton className="h-11 w-36 rounded-full" />
+          <div className="px-3.5 pb-1 pt-1">
+            <Skeleton className="h-14 rounded-full" />
           </div>
         </div>
       </div>

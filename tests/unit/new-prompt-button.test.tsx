@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
-import { showsNewPromptFab } from "@/components/nav/visibility";
 import { isDraftsView, parseLibraryParams } from "@/lib/library/paging";
 
 const routerMock = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-const pathnameMock = vi.hoisted(() => ({ value: "/library" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
-  usePathname: () => pathnameMock.value,
 }));
 
 const draftActions = vi.hoisted(() => ({
@@ -25,47 +22,26 @@ const draftActions = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/drafts/actions", () => draftActions);
 
-// The FAB hides while the software keyboard is up; irrelevant here and it
-// installs visualViewport listeners jsdom does not provide.
-vi.mock("@/components/nav/use-keyboard-visible", () => ({
-  useKeyboardVisible: () => false,
-}));
-
-import { NewPromptFab } from "@/components/nav/NewPromptFab";
+import { NewPromptButton } from "@/components/nav/NewPromptButton";
 import { useUIStore } from "@/stores/ui";
 
-function renderFab() {
+function renderButton() {
   return render(
     <ToastProvider>
-      <NewPromptFab />
+      <NewPromptButton />
     </ToastProvider>,
   );
 }
 
-const fab = () => screen.getByRole("button", { name: "New prompt" });
+const button = () => screen.getByRole("button", { name: "New prompt" });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  pathnameMock.value = "/library";
   draftActions.saveDraftAction.mockResolvedValue({ ok: true, draftId: "d1" });
   useUIStore.setState({
     editorDraft: "",
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
     activeMode: "clarify",
-  });
-});
-
-describe("showsNewPromptFab", () => {
-  it("is on Library and Settings only", () => {
-    expect(showsNewPromptFab("/library")).toBe(true);
-    expect(showsNewPromptFab("/profile")).toBe(true);
-    // /enhance already owns this action via the composer's Clear.
-    expect(showsNewPromptFab("/enhance")).toBe(false);
-    // An allowlist, so nested and unknown authed routes do not inherit it.
-    expect(showsNewPromptFab("/library/abc")).toBe(false);
-    expect(showsNewPromptFab("/sign-in")).toBe(false);
-    // usePathname can be momentarily null during a transition.
-    expect(showsNewPromptFab(null)).toBe(false);
   });
 });
 
@@ -84,8 +60,8 @@ describe("Library drafts view", () => {
 
 describe("New prompt button", () => {
   it("goes straight to the composer when there is nothing to lose", () => {
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     expect(routerMock.push).toHaveBeenCalledWith("/enhance");
     // No dialog in front of a one-tap action that cannot cost anything.
     expect(screen.queryByText("Save this draft?")).toBeNull();
@@ -93,8 +69,8 @@ describe("New prompt button", () => {
 
   it("asks before destroying an in-progress draft", () => {
     useUIStore.setState({ editorDraft: "half-written prompt" });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     expect(screen.getByText("Save this draft?")).toBeTruthy();
     expect(routerMock.push).not.toHaveBeenCalled();
     expect(useUIStore.getState().editorDraft).toBe("half-written prompt");
@@ -103,18 +79,18 @@ describe("New prompt button", () => {
   it("saves the whole composer state, then clears and navigates", async () => {
     useUIStore.setState({
       editorDraft: "keep me",
-      targetModel: "sonnet_5_5",
+      targetModel: "sonnet_5_6",
       activeMode: "expand",
       thinkingLevel: "high",
     });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     await vi.waitFor(() =>
       expect(draftActions.saveDraftAction).toHaveBeenCalledWith({
         body: "keep me",
-        target: "sonnet_5_5",
+        target: "sonnet_5_6",
         mode: "expand",
         // Resuming into a different model would change what the user gets
         // back, so the target's dial rides along with the body.
@@ -133,8 +109,8 @@ describe("New prompt button", () => {
       error: "Couldn't save that draft.",
     });
     useUIStore.setState({ editorDraft: "precious" });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     await vi.waitFor(() => expect(draftActions.saveDraftAction).toHaveBeenCalled());
@@ -145,8 +121,8 @@ describe("New prompt button", () => {
   it("treats a missing drafts table as a failed save, not a successful one", async () => {
     draftActions.saveDraftAction.mockResolvedValue({ ok: false, unavailable: true });
     useUIStore.setState({ editorDraft: "precious" });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
 
     await vi.waitFor(() => expect(draftActions.saveDraftAction).toHaveBeenCalled());
@@ -156,8 +132,8 @@ describe("New prompt button", () => {
 
   it("discards undoably — there is no server copy to fall back on", async () => {
     useUIStore.setState({ editorDraft: "throwaway" });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
 
     await vi.waitFor(() => expect(useUIStore.getState().editorDraft).toBe(""));
@@ -168,29 +144,19 @@ describe("New prompt button", () => {
 
   it("cancel leaves everything exactly as it was", () => {
     useUIStore.setState({ editorDraft: "untouched" });
-    renderFab();
-    fireEvent.click(fab());
+    renderButton();
+    fireEvent.click(button());
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(useUIStore.getState().editorDraft).toBe("untouched");
     expect(routerMock.push).not.toHaveBeenCalled();
   });
 
-  it("renders nothing on the composer itself", () => {
-    pathnameMock.value = "/enhance";
-    renderFab();
-    expect(screen.queryByRole("button", { name: "New prompt" })).toBeNull();
-  });
-
-  it("wears the frosted Laser surface, and no shadow utility over its ring", () => {
-    renderFab();
-    const cls = fab().className;
-    // btn-laser carries the §6 contrast law (--on-laser ink on Laser);
-    // fab-glass frosts that fill and owns the depth shadow.
-    expect(cls).toMatch(/\bbtn-laser\b/);
-    expect(cls).toMatch(/\bfab-glass\b/);
-    // A utility-layer box-shadow outranks the base-layer :focus-visible ring
-    // at equal specificity, which is how this button lost its focus indicator
-    // in the first place. The shadow belongs to the component rule now.
+  it("is a full-size target in the bar, never floating over the page", () => {
+    renderButton();
+    const cls = button().className;
+    expect(cls).toContain("h-11 w-11");
+    expect(cls).not.toMatch(/\b(fixed|absolute|sticky)\b/);
+    // A utility shadow would outrank the base focus ring and erase it.
     expect(cls).not.toMatch(/\bshadow-/);
   });
 });

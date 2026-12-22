@@ -9,14 +9,14 @@ import { buildAnthropicParams } from "@/lib/providers/anthropic";
  */
 describe("buildAnthropicParams", () => {
   it("gives the default (Auto) path 32k headroom and sends no output_config", () => {
-    const p = buildAnthropicParams("claude-sonnet-5-5", "sys", "in");
+    const p = buildAnthropicParams("claude-sonnet-5-6", "sys", "in");
     expect(p.max_tokens).toBe(32_000);
     expect("output_config" in p).toBe(false);
   });
 
   it("keeps low/medium/high at 32k with the effort on the wire", () => {
     for (const effort of ["low", "medium", "high"]) {
-      const p = buildAnthropicParams("claude-sonnet-5-5", "sys", "in", effort);
+      const p = buildAnthropicParams("claude-sonnet-5-6", "sys", "in", effort);
       expect(p.max_tokens).toBe(32_000);
       expect(p.output_config).toEqual({ effort });
     }
@@ -24,14 +24,14 @@ describe("buildAnthropicParams", () => {
 
   it("gives the deep-reasoning efforts 64k", () => {
     for (const effort of ["xhigh", "max"]) {
-      const p = buildAnthropicParams("claude-opus-5-5", "sys", "in", effort);
+      const p = buildAnthropicParams("claude-opus-5-6", "sys", "in", effort);
       expect(p.max_tokens).toBe(64_000);
       expect(p.output_config).toEqual({ effort });
     }
   });
 
   it("folds the legacy `minimal` onto low — Anthropic has no such effort", () => {
-    const p = buildAnthropicParams("claude-sonnet-5-5", "sys", "in", "minimal");
+    const p = buildAnthropicParams("claude-sonnet-5-6", "sys", "in", "minimal");
     expect(p.output_config).toEqual({ effort: "low" });
     expect(p.max_tokens).toBe(32_000);
   });
@@ -44,15 +44,15 @@ describe("buildAnthropicParams", () => {
   });
 
   it("sends nothing the 5.5 generation rejects", () => {
-    // Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 each 400 on at least one
+    // Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5 each 400 on at least one
     // of these: an explicit thinking config other than adaptive (disabled or
     // a budget), sampling parameters, and forced tool choice. Depth is
     // `output_config.effort` and nothing else — pinned because every one of
     // these was a valid field two generations ago.
     for (const model of [
       "claude-fable-5-2",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
       "claude-haiku-5-5",
     ]) {
       for (const effort of [undefined, "low", "medium", "high", "max"]) {

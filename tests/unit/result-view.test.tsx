@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { diffWords } from "@/lib/enhance/diff";
 import type { EnhanceResponse } from "@/lib/enhance/use-enhance";
@@ -46,10 +46,7 @@ function makeResult(
 
 let clipboardWrite: ReturnType<typeof vi.fn>;
 
-// Global stubs must be torn down even when a test fails mid-body — an
-// IntersectionObserver leaking into a later test arms the sticky action bar
-// there, duplicating its buttons and breaking unrelated queries. (This was a
-// real intermittent failure before the teardown moved here.)
+// Global stubs must be torn down even when a test fails mid-body.
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -71,7 +68,7 @@ function renderView(props: Partial<Parameters<typeof TransformationDiff>[0]> = {
       <TransformationDiff
         input={input}
         mode={props.mode ?? "clarify"}
-        target={props.target ?? "opus_5_5"}
+        target={props.target ?? "opus_5_6"}
         result={result}
         {...props}
       />
@@ -79,37 +76,63 @@ function renderView(props: Partial<Parameters<typeof TransformationDiff>[0]> = {
   );
 }
 
+/** Everything rarer than Copy, Save and Refine is one tap behind More. */
+function more(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+const shown = () => document.querySelector("[data-result-side]")!;
+
 describe("result view (mobile-first order)", () => {
-  it("shows Enhanced first, rationale after, original last", () => {
+  it("opens on the enhanced text, with what the model said after it", () => {
     renderView();
-    const enhanced = screen.getByText("Enhanced");
-    const rationale = screen.getByText("What changed");
-    const original = screen.getByRole("button", { name: /original/ });
-    // DOM order: Enhanced precedes rationale precedes the original toggle.
+    expect(screen.getByRole("button", { name: "Enhanced" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(shown()).toHaveAttribute("data-result-side", "enhanced");
+    expect(shown()).toHaveTextContent("write a concise summary");
     expect(
-      enhanced.compareDocumentPosition(rationale) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      rationale.compareDocumentPosition(original) & Node.DOCUMENT_POSITION_FOLLOWING,
+      shown().compareDocumentPosition(screen.getByText("What changed")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("collapses the original by default — even a short one", () => {
-    // The enhanced prompt is the primary object; on a phone any original
-    // pushes the rationale and actions off-screen.
-    renderView();
-    expect(screen.queryByText("Input")).toBeNull();
-    expect(screen.getByRole("button", { name: /show original/i })).toBeTruthy();
-  });
-
-  it("expands the original on demand and collapses it again", () => {
+  it("switches to the original, losing none of it, and back", () => {
     const input = `${"lorem ipsum dolor sit amet ".repeat(30)}end`;
     renderView({ input, result: makeResult(input, `${input} improved`) });
-    expect(screen.queryByText("Input")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /show original/i }));
-    expect(screen.getByText("Input")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /hide original/i }));
-    expect(screen.queryByText("Input")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Original" }));
+    expect(shown()).toHaveAttribute("data-result-side", "original");
+    expect(shown().textContent).toBe(input);
+    expect(screen.getByText("151 words")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enhanced" }));
+    expect(shown()).toHaveAttribute("data-result-side", "enhanced");
+  });
+
+  it("marks what was added, and stops when nearly all of it was", () => {
+    // Highlighting every line of a rewrite marks nothing.
+    const first = renderView();
+    expect(shown().querySelector(".mark-added")).not.toBeNull();
+    expect(screen.getByText("1 changed section")).toBeTruthy();
+    first.unmount();
+    renderView({ input: "cat", result: makeResult("cat", "an entirely new request") });
+    expect(shown().querySelector(".mark-added")).toBeNull();
+    expect(screen.getByText(/Mostly rewritten/)).toBeTruthy();
+  });
+
+  it("offers Edit and New only where the composer is there to take them", () => {
+    const onEdit = vi.fn();
+    const onNew = vi.fn();
+    const first = renderView({ onEdit, onNew });
+    fireEvent.click(screen.getByRole("button", { name: "New prompt" }));
+    expect(onNew).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Original" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit prompt" }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    first.unmount();
+    renderView();
+    expect(screen.queryByRole("button", { name: "New prompt" })).toBeNull();
   });
 
   it("surfaces a copy failure as an error toast instead of silence", async () => {
@@ -125,35 +148,21 @@ describe("result view (mobile-first order)", () => {
   it("Use as draft hands the output to onUse", () => {
     const onUse = vi.fn();
     renderView({ onUse });
-    fireEvent.click(screen.getByRole("button", { name: "Use as draft" }));
+    more("Use as draft");
     expect(onUse).toHaveBeenCalledWith("write a concise summary");
   });
 
-  it("arms sticky Copy/Use only once the real action row leaves the viewport", () => {
-    // jsdom has no IntersectionObserver; install one we can drive.
-    let notify: ((entries: { isIntersecting: boolean }[]) => void) | null = null;
-    class FakeIO {
-      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-        notify = cb;
-      }
-      observe() {}
-      disconnect() {}
-    }
-    vi.stubGlobal("IntersectionObserver", FakeIO);
-
-    const onUse = vi.fn();
-    renderView({ onUse });
-    // Row visible → exactly one Copy and one Use as draft.
-    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
-
-    act(() => notify?.([{ isIntersecting: false }]));
-    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
-    // The sticky copy drives the same handler.
-    fireEvent.click(screen.getAllByRole("button", { name: "Use as draft" })[1]!);
-    expect(onUse).toHaveBeenCalledWith("write a concise summary");
-
-    act(() => notify?.([{ isIntersecting: true }]));
-    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
+  it("keeps the four next steps on one bar above the nav", () => {
+    renderView({ onRefine: vi.fn() });
+    const bar = document.querySelector<HTMLElement>("[data-result-bar]")!;
+    expect(bar.className).toContain("sticky");
+    expect(bar.style.bottom).toContain("--bottom-nav-h");
+    expect([...bar.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "COPY",
+      "Save",
+      "Refine",
+      "More",
+    ]);
   });
 
   it("renders no What-changed heading when the rationale is empty", () => {
@@ -186,26 +195,27 @@ describe("result view (mobile-first order)", () => {
       mode: "expand",
       result: makeResult("a", "b c", { targetNotes: "Added XML sections." }),
     });
-    expect(screen.getByText("For Opus 5.5")).toBeTruthy();
+    expect(screen.getByText("For Opus 5.6")).toBeTruthy();
     expect(screen.getByText("Added XML sections.")).toBeTruthy();
   });
 
   it("states the shape-preserving honesty line for clarify/polish without notes", () => {
     renderView({ mode: "clarify" });
     expect(screen.getByText(/keeps your prompt/)).toBeTruthy();
-    expect(screen.getByText(/no Opus 5.5-specific formatting was applied/)).toBeTruthy();
+    expect(screen.getByText(/no Opus 5.6-specific formatting was applied/)).toBeTruthy();
   });
 
   it("fires onRefine with the kind and the current output", () => {
     const onRefine = vi.fn();
     renderView({ onRefine });
+    fireEvent.click(screen.getByRole("button", { name: "Refine" }));
     fireEvent.click(screen.getByRole("button", { name: "Make shorter" }));
     expect(onRefine).toHaveBeenCalledWith("shorter", "write a concise summary");
   });
 
-  it("disables refine chips while a refinement is pending", () => {
+  it("closes Refine while a refinement is pending", () => {
     renderView({ onRefine: vi.fn(), refinePending: true });
-    expect(screen.getByRole("button", { name: "More detail" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Refine" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Refining…");
   });
 });
@@ -270,7 +280,7 @@ describe("Polish per-change accept/reject", () => {
       onUse,
     });
     fireEvent.click(screen.getByRole("button", { name: "Revert" }));
-    fireEvent.click(screen.getByRole("button", { name: "Use as draft" }));
+    more("Use as draft");
     expect(onUse).toHaveBeenCalledWith(INPUT);
   });
 
@@ -315,7 +325,7 @@ describe("Polish per-change accept/reject", () => {
           <TransformationDiff
             input={INPUT}
             mode="polish"
-            target="opus_5_5"
+            target="opus_5_6"
             result={makeResult(INPUT, OUTPUT)}
             initialRejected={[0]}
           />

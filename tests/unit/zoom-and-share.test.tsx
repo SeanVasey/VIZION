@@ -41,10 +41,7 @@ function touchActionValues(): { where: string; value: string }[] {
     out.push({ where: "globals.css", value: m[1]!.trim() });
   }
   // Inline React styles, e.g. `touchAction: "pan-y pinch-zoom"`.
-  for (const rel of [
-    "src/components/library/use-swipe-actions.ts",
-    "src/components/ui/use-hold-drag.ts",
-  ]) {
+  for (const rel of ["src/components/library/use-swipe-actions.ts"]) {
     const src = readFileSync(join(ROOT, rel), "utf8");
     for (const m of src.matchAll(/touchAction:[^"']*["']([^"']+)["']/g)) {
       out.push({ where: rel, value: m[1]!.trim() });
@@ -126,11 +123,12 @@ function renderResult() {
       <TransformationDiff
         input="the enhanced prompt"
         mode="clarify"
-        target="opus_5_5"
+        target="opus_5_6"
         result={RESULT}
       />
     </ToastProvider>,
   );
+  fireEvent.click(screen.getByRole("button", { name: "More" }));
 }
 
 afterEach(() => {
@@ -143,6 +141,7 @@ describe("Share is offered only where it exists", () => {
     // that fell through to a clipboard write — a second Copy, one row away,
     // with the "Copied ✓" flash landing on the other button.
     renderResult();
+    expect(screen.getByRole("button", { name: "Compare" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 
@@ -161,35 +160,6 @@ describe("Share is offered only where it exists", () => {
     // reason the fallback existed in the first place.
     renderResult();
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
-  });
-});
-
-describe("hiding Share doesn't leave a ragged row", () => {
-  function actionRow(): HTMLElement {
-    const el = screen
-      .getByRole("button", { name: "Compare" })
-      .closest("div") as HTMLElement;
-    return el;
-  }
-
-  it("drops the TRACK with the button, not just the node", () => {
-    // A three-track grid with two children leaves a dead third column against
-    // the full-bleed export strip below. The Copy/Use row above already
-    // switches its column count the same way.
-    renderResult();
-    const row = actionRow();
-    expect(row.className).toContain("grid-cols-[1.35fr_1fr]");
-    expect(row.className).not.toContain("1fr_1fr]");
-  });
-
-  it("keeps three tracks where Share exists", () => {
-    vi.stubGlobal("navigator", {
-      ...window.navigator,
-      share: vi.fn(),
-      clipboard: { writeText: vi.fn() },
-    });
-    renderResult();
-    expect(actionRow().className).toContain("grid-cols-[1.35fr_1fr_1fr]");
   });
 });
 

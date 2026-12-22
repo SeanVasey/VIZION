@@ -1,4 +1,9 @@
-import { MODES, resolveTargetId, type ModeId, type TargetModelId } from "@/lib/constants";
+import {
+  MODES,
+  resolveStoredTargetId,
+  type ModeId,
+  type StoredTargetId,
+} from "@/lib/constants";
 
 /**
  * Library filter + cursor plumbing (2026-07 UX audit): filtering is
@@ -50,7 +55,7 @@ export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 export interface LibraryFilter {
   /** Title search (ilike, title only — tags have their own filter). */
   q?: string;
-  model?: TargetModelId;
+  model?: StoredTargetId;
   mode?: ModeId;
   tag?: string;
   /** Collection id (uuid). Unlike model/mode, the valid set is per-user and
@@ -73,7 +78,7 @@ export function parseLibraryParams(
   const one = (v: string | string[] | undefined): string | undefined =>
     Array.isArray(v) ? v[0] : v;
   const q = one(sp?.q)?.trim().slice(0, 200);
-  const model = one(sp?.model);
+  const storedModel = resolveStoredTargetId(one(sp?.model));
   const mode = one(sp?.mode);
   const tag = one(sp?.tag)?.trim().slice(0, 60);
   const collection = one(sp?.collection)?.trim();
@@ -81,9 +86,10 @@ export function parseLibraryParams(
   const sort = one(sp?.sort);
   return {
     ...(q ? { q } : {}),
-    // Retired ids fold forward: a bookmarked filter link from before a roster
-    // rename keeps filtering by the same slot instead of silently dropping.
-    ...(model && resolveTargetId(model) ? { model: resolveTargetId(model)! } : {}),
+    // STORED ids, not live ones: the filter matches rows, and rows keep the
+    // model that wrote them. A renamed id in an old bookmark resolves to the
+    // label those rows carry now.
+    ...(storedModel ? { model: storedModel } : {}),
     ...(mode && MODE_IDS.has(mode) ? { mode: mode as ModeId } : {}),
     ...(tag ? { tag } : {}),
     ...(collection && UUID_RE.test(collection) ? { collection } : {}),

@@ -3,11 +3,11 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import {
-  LEGACY_TARGET_IDS,
-  TARGET_MODELS,
+  DEFAULT_TARGET,
   THINKING_LADDER,
   UI_STORE_KEY,
   normalizeThinkingLevel,
+  resolveTargetId,
   type AutoPreference,
   type ModeId,
   type TargetModelId,
@@ -118,11 +118,6 @@ interface UIState {
    *  meaningful only while `autoTarget` is on; it rides the request beside
    *  `auto: true` and the server owns what each preset means. */
   autoPreference: AutoPreference;
-  /** The composer's dial how-to line has been read or used (ADR-0014). Set
-   *  by the "Got it" button OR by the first dial commit — a hint that has
-   *  been proven unnecessary retires itself. Device-local: it is a hint, not
-   *  identity, and showing it once more on a second device costs nothing. */
-  dialTipSeen: boolean;
   /** Reformat's chosen output shape. `null` = "whichever fits", the behaviour
    *  before the rail existed. */
   reformatFormat: FormatId | null;
@@ -142,7 +137,6 @@ interface UIState {
   setReducedEffects: (v: boolean) => void;
   setAutoTarget: (v: boolean) => void;
   setAutoPreference: (v: AutoPreference) => void;
-  setDialTipSeen: (v: boolean) => void;
   setReformatFormat: (v: FormatId | null) => void;
   /** `null` clears back to the mode's own default. */
   setLengthForMode: (mode: ModeId, length: LengthId | null) => void;
@@ -158,7 +152,7 @@ export const useUIStore = create<UIState>()(
       userId: null,
       theme: "system",
       activeMode: "clarify",
-      targetModel: "opus_5_5",
+      targetModel: DEFAULT_TARGET,
       thinkingLevel: null,
       editorDraft: "",
       mediaNoticeAcknowledged: false,
@@ -166,7 +160,6 @@ export const useUIStore = create<UIState>()(
       reducedEffects: false,
       autoTarget: false,
       autoPreference: "balanced",
-      dialTipSeen: false,
       reformatFormat: null,
       lengthByMode: {},
 
@@ -181,7 +174,6 @@ export const useUIStore = create<UIState>()(
       setReducedEffects: (reducedEffects) => set({ reducedEffects }),
       setAutoTarget: (autoTarget) => set({ autoTarget }),
       setAutoPreference: (autoPreference) => set({ autoPreference }),
-      setDialTipSeen: (dialTipSeen) => set({ dialTipSeen }),
       setReformatFormat: (reformatFormat) => set({ reformatFormat }),
       setLengthForMode: (mode, length) =>
         set((s) => {
@@ -206,25 +198,23 @@ export const useUIStore = create<UIState>()(
       // `thinkingLevels` record collapses to ONE `thinkingLevel` (ADR-0018);
       // the pinned target's own entry carries over, folded onto the ladder,
       // and the 2026-09 roster renames (fable_5 → fable_5_1 …) re-key the
-      // target through LEGACY_TARGET_IDS like every rename before them.
+      // target like every rename before them.
       // v8: the 2026-11 roster renames (opus_5 → opus_5_5 and thirteen more).
+      // v9: the 2026-12 cut to Claude and OpenAI; a retired pick moves to its
+      // successor.
       // No new migration LOGIC — the bump is the whole change, and it is not
       // optional: `migrate` runs only when the stored version differs, so a
-      // rename shipped under an unchanged version leaves every device that
+      // roster change shipped under an unchanged version leaves every device that
       // had picked a renamed model holding an id the route 400s on. Every
       // roster rename bumps this (tests/unit/ui-store.test.ts pins it to the
       // legacy map's size so the two cannot move apart).
-      version: 8,
+      version: 9,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as Partial<UIState> & {
           thinkingLevels?: Record<string, unknown>;
         };
-        const valid = new Set<string>(TARGET_MODELS.map((m) => m.id));
-        const t = s.targetModel as string | undefined;
         const targetModel: TargetModelId =
-          t && valid.has(t)
-            ? (t as TargetModelId)
-            : ((t ? LEGACY_TARGET_IDS[t] : undefined) ?? "opus_5_5");
+          resolveTargetId(s.targetModel) ?? DEFAULT_TARGET;
 
         // The single level: a v7 value passes through (re-validated against
         // the ladder); a pre-v7 record contributes the entry for the target
@@ -234,8 +224,7 @@ export const useUIStore = create<UIState>()(
         let level: unknown = s.thinkingLevel;
         if (level === undefined && s.thinkingLevels) {
           for (const [key, value] of Object.entries(s.thinkingLevels)) {
-            const id = valid.has(key) ? key : LEGACY_TARGET_IDS[key];
-            if (id === targetModel) level = value;
+            if (resolveTargetId(key) === targetModel) level = value;
           }
         }
         const ladder = THINKING_LADDER as readonly string[];
@@ -289,11 +278,6 @@ export const useUIStore = create<UIState>()(
         // persisted value is harmless — the server validates the wire value
         // and treats anything unknown as a 400, never a silent reroute.
         autoPreference: state.autoPreference,
-        // Same shallow-merge story again: absent key -> initial `false`, so a
-        // user upgrading into ADR-0014 is shown the new dials' how-to line
-        // exactly once. No version bump — that is the whole point of landing
-        // it as a pass-through default.
-        dialTipSeen: state.dialTipSeen,
         // Same shallow-merge story as autoTarget: absent key -> initial null.
         reformatFormat: state.reformatFormat,
         // Absent key -> initial {} under the shallow merge, same as above.

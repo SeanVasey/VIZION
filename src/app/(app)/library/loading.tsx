@@ -1,4 +1,5 @@
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { NewPromptButton } from "@/components/nav/NewPromptButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
@@ -18,7 +19,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 export default function LibraryLoading() {
   return (
     <>
-      <ScreenHeader title="Library" />
+      <ScreenHeader title="Library" action={<NewPromptButton />} />
       <div
         className="mx-auto flex max-w-screen-sm flex-col gap-6 px-4 py-5"
         role="status"
@@ -26,21 +27,22 @@ export default function LibraryLoading() {
       >
         <span className="sr-only">Loading your library…</span>
         <div className="flex flex-col gap-4">
-          {/* Search field + Filter button. */}
+          {/* Search field, Search, Filter. */}
           <div className="flex gap-2">
-            <Skeleton className="h-11 flex-1 rounded-xl" />
-            <Skeleton className="h-11 w-24 rounded-xl" />
+            <Skeleton className="h-12 flex-1 rounded-2xl" />
+            <Skeleton className="h-12 w-24 rounded-full" />
+            <Skeleton className="h-12 w-12 rounded-full" />
           </div>
           {/* The two quick chips (Recent · Favorites) the real page always
-              renders between search and cards — their ~32px row was missing,
-              so every card sat high and jumped down on data (audit VAR-09). */}
+              renders between search and cards; without them every card jumped
+              down on data (audit VAR-09). */}
           <div className="flex gap-2">
-            <Skeleton className="h-8 w-24 rounded-full" />
-            <Skeleton className="h-8 w-28 rounded-full" />
+            <Skeleton className="h-11 w-24 rounded-full" />
+            <Skeleton className="h-11 w-32 rounded-full" />
           </div>
           <ul className="flex flex-col gap-3">
             {Array.from({ length: 5 }, (_, i) => (
-              <li key={i} className="glass rounded-2xl p-4">
+              <li key={i} className="glass rounded-3xl p-4">
                 <div className="flex items-start justify-between gap-2">
                   <Skeleton className="h-4 w-3/5 rounded" />
                   <Skeleton className="h-4 w-20 rounded" />

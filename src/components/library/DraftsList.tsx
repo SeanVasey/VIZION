@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { useUIStore } from "@/stores/ui";
-import { THINKING_LEVELS } from "@/lib/constants";
 import {
+  DEFAULT_TARGET,
+  THINKING_LEVELS,
   normalizeThinkingLevel,
+  resolveTargetId,
   type ModeId,
-  type TargetModelId,
   type ThinkingLevel,
 } from "@/lib/constants";
 import { MODEL_LABELS } from "@/lib/library/model-labels";
@@ -224,7 +225,9 @@ export function DraftsList({
       // Restore the whole composer state, not just the text — the draft was
       // written against a specific target and mode.
       setEditorDraft(got.body);
-      setTargetModel(card.target_model as TargetModelId);
+      // A draft is a run that has not happened yet, so a retired model moves to
+      // its successor.
+      setTargetModel(resolveTargetId(card.target_model) ?? DEFAULT_TARGET);
       setActiveMode(card.mode as ModeId);
       // One dial for every model now (ADR-0018): the draft's level folds
       // onto the ladder (a pre-2026-09 draft may carry `minimal`/`xhigh`).
@@ -295,7 +298,7 @@ export function DraftsList({
 
   if (unavailable) {
     return (
-      <div className="glass rounded-2xl p-6 text-center">
+      <div className="glass rounded-3xl p-6 text-center">
         <p className="font-display text-balance text-xl tracking-wide text-text">
           Drafts aren&apos;t set up yet
         </p>
@@ -322,7 +325,7 @@ export function DraftsList({
       );
     }
     return (
-      <div className="glass rounded-2xl p-6 text-center">
+      <div className="glass rounded-3xl p-6 text-center">
         <p className="font-display text-balance text-xl tracking-wide text-text">
           No drafts
         </p>
@@ -338,7 +341,7 @@ export function DraftsList({
     <>
       <ul className="flex flex-col gap-3">
         {cards.map((card) => (
-          <li key={card.id} className="glass rounded-2xl">
+          <li key={card.id} className="glass rounded-3xl">
             <div className="flex items-start gap-2 p-4">
               <button
                 type="button"
@@ -502,7 +505,7 @@ export function DraftsList({
               onChange={(e) => setEditBody(e.target.value)}
               readOnly={savingEdit}
               rows={10}
-              className="font-body w-full resize-y rounded-lg border border-hair bg-surface px-3 py-2 text-sm text-text placeholder:text-muted read-only:opacity-60 focus:outline-none"
+              className="field font-body w-full resize-y px-4 py-3 text-base text-text placeholder:text-muted read-only:opacity-60 focus:outline-none"
             />
             <p className="font-body text-xs text-silver">
               Editing the text only — target model and mode stay as saved. Open the draft

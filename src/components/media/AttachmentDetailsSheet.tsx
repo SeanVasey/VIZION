@@ -60,7 +60,7 @@ export function AttachmentDetailsSheet({
             type="button"
             disabled={!primaryInsert.text.trim()}
             onClick={() => onInsert(item.id, primaryInsert.text)}
-            className="btn-laser flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] w-full items-center justify-center px-4 text-sm"
           >
             ↑ {primaryInsert.label}
           </button>
@@ -68,7 +68,7 @@ export function AttachmentDetailsSheet({
           <button
             type="button"
             onClick={() => onOpenGenerate(item.id)}
-            className="btn-laser flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] w-full items-center justify-center px-4 text-sm"
           >
             Open generation prompt
           </button>
@@ -99,7 +99,7 @@ export function AttachmentDetailsSheet({
               onChange={(e) => setEdited(e.target.value)}
               rows={6}
               placeholder="No legible text was found."
-              className="mono glass w-full resize-y rounded-xl bg-transparent p-3 text-sm text-chalk placeholder:text-muted focus:outline-none"
+              className="field mono w-full resize-y px-4 py-3 text-sm text-chalk placeholder:text-muted focus:outline-none"
             />
           </>
         ) : item.description || editable ? (
@@ -117,7 +117,7 @@ export function AttachmentDetailsSheet({
                   value={edited}
                   onChange={(e) => setEdited(e.target.value)}
                   rows={5}
-                  className="mono glass w-full resize-y rounded-xl bg-transparent p-3 text-sm text-chalk focus:outline-none"
+                  className="field mono w-full resize-y px-4 py-3 text-sm text-chalk focus:outline-none"
                 />
               </>
             ) : (
@@ -137,7 +137,7 @@ export function AttachmentDetailsSheet({
                       : (item.description ?? ""),
                 )
               }
-              className="glass font-body min-h-[44px] self-start rounded-xl px-4 text-sm text-text hover-hair transition-colors"
+              className="btn-secondary min-h-[44px] self-start px-4 text-sm"
             >
               {copied ? (
                 <span className="inline-flex items-center gap-1">

@@ -313,9 +313,9 @@ export function PromptDetail({
             </span>
           </div>
         )}
-        <div className="glass rounded-2xl p-4">
+        <div className="glass rounded-3xl p-4">
           <div className="mb-2 flex items-center justify-between">
-            <p className="font-body text-xs uppercase tracking-wider text-silver">
+            <p className="font-body text-sm font-medium text-silver">
               {versions.length >= 2
                 ? `v${labelOf.get(aId) ?? "?"} → v${labelOf.get(bId) ?? "?"}`
                 : `v${labelOf.get(currentId ?? "") ?? 1}`}
@@ -390,10 +390,8 @@ export function PromptDetail({
 
       {/* Version history. */}
       <section aria-label="Version history">
-        <h3 className="font-body mb-2 text-xs uppercase tracking-wider text-silver">
-          History
-        </h3>
-        <ul className="glass flex flex-col divide-y divide-hair overflow-hidden rounded-2xl">
+        <h3 className="font-body mb-2 text-lg font-semibold text-text">History</h3>
+        <ul className="glass flex flex-col divide-y divide-hair overflow-hidden rounded-3xl">
           {ordered.map((v) => (
             <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
@@ -412,7 +410,7 @@ export function PromptDetail({
                   type="button"
                   onClick={() => restore(v.id)}
                   disabled={pending}
-                  className="glass font-body -my-1 min-h-[44px] shrink-0 rounded-xl px-3 text-xs text-text hover-hair transition-colors disabled:opacity-60"
+                  className="btn-secondary -my-1 min-h-[44px] shrink-0 px-4 text-sm disabled:opacity-60"
                 >
                   Restore
                 </button>
@@ -429,7 +427,7 @@ export function PromptDetail({
 
       {/* Revise → re-enhance → save as a new version. */}
       <section className="flex flex-col gap-3" aria-label="Revise">
-        <h3 className="font-body text-xs uppercase tracking-wider text-silver">Revise</h3>
+        <h3 className="font-body text-lg font-semibold text-text">Revise</h3>
         <div className="-mx-1 flex flex-wrap gap-2 px-1">
           {MODES.map((m) => (
             <button
@@ -438,12 +436,10 @@ export function PromptDetail({
               onClick={() => setMode(m.id)}
               aria-pressed={mode === m.id}
               className={[
-                // tap-44 extends the hit box to 44pt without touching the
-                // compact pill visual.
-                "tap-44 font-body rounded-full px-3 py-1.5 text-xs uppercase tracking-wider transition-colors",
+                "font-body min-h-[44px] rounded-full px-4 text-sm font-medium transition-colors",
                 mode === m.id
-                  ? "selected-ink bg-laser text-on-laser"
-                  : "glass text-silver hover:text-chalk",
+                  ? "is-on"
+                  : "bg-[var(--fill-quiet)] text-silver hover:text-chalk",
               ].join(" ")}
             >
               {m.label}
@@ -458,14 +454,14 @@ export function PromptDetail({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={5}
-          className="glass font-body w-full resize-y rounded-xl bg-transparent p-3 text-base text-text focus:outline-none"
+          className="field font-body w-full resize-y px-4 py-3 text-base text-text focus:outline-none"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={runRevise}
             disabled={enhanceMutation.isPending || draft.trim() === ""}
-            className="btn-laser min-h-[44px] rounded-xl px-4 text-sm"
+            className="btn-laser min-h-[44px] px-4 text-sm"
           >
             {enhanceMutation.isPending ? (
               <>
@@ -480,7 +476,7 @@ export function PromptDetail({
               type="button"
               onClick={saveVersion}
               disabled={pending}
-              className="glass min-h-[44px] rounded-xl px-4 text-sm text-text hover-hair transition-colors disabled:opacity-60"
+              className="btn-secondary min-h-[44px] px-4 text-sm disabled:opacity-60"
             >
               {pending ? "Saving…" : "Save as new version"}
             </button>
@@ -534,8 +530,8 @@ export function PromptDetail({
           />
         )}
         {revised && (
-          <div className="glass rounded-2xl p-4">
-            <p className="font-body mb-2 text-xs uppercase tracking-wider text-silver">
+          <div className="glass rounded-3xl p-4">
+            <p className="font-body mb-2 text-sm font-medium text-silver">
               Re-enhanced preview
             </p>
             {/* Editing the draft or flipping the mode after the run doesn't

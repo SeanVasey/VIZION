@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ScreenHeader } from "@/components/ScreenHeader";
+import { NewPromptButton } from "@/components/nav/NewPromptButton";
 import { createClient } from "@/lib/supabase/server";
 import { LibraryBrowser } from "@/components/library/LibraryBrowser";
 import { ActivityFeed } from "@/components/library/ActivityFeed";
@@ -38,7 +39,7 @@ export default async function LibraryPage({
       ]);
     return (
       <>
-        <ScreenHeader title="Library" />
+        <ScreenHeader title="Library" action={<NewPromptButton />} />
         <div className="mx-auto flex max-w-screen-sm flex-col gap-6 px-4 py-5">
           <DraftsToolbar filter={filter} modelFacets={modelFacets} />
           <DraftsList
@@ -66,9 +67,9 @@ export default async function LibraryPage({
     // library still exists on the server.
     return (
       <>
-        <ScreenHeader title="Library" />
+        <ScreenHeader title="Library" action={<NewPromptButton />} />
         <div className="mx-auto flex max-w-screen-sm flex-col px-4 py-5">
-          <div className="glass rounded-2xl p-6 text-center" role="alert">
+          <div className="glass rounded-3xl p-6 text-center" role="alert">
             <p className="font-display text-balance text-xl tracking-wide text-text">
               Couldn&apos;t load your library
             </p>
@@ -90,7 +91,7 @@ export default async function LibraryPage({
 
   return (
     <>
-      <ScreenHeader title="Library" />
+      <ScreenHeader title="Library" action={<NewPromptButton />} />
       <div className="mx-auto flex max-w-screen-sm flex-col gap-6 px-4 py-5">
         {/* Keyed by the filter URL so client-accumulated pages reset when the
             filter changes (a stale page 2 from another filter must not leak). */}

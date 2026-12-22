@@ -2,19 +2,9 @@ import "server-only";
 import type { TargetModelId } from "@/lib/constants";
 import type { EffortVocabulary } from "@/lib/providers/errors";
 
-export type Provider =
-  | "anthropic"
-  | "openai"
-  | "deepseek"
-  | "google"
-  | "meta"
-  | "minimax"
-  | "mistral"
-  | "moonshot"
-  | "perplexity"
-  | "qwen"
-  | "xai"
-  | "zai";
+/** The developers whose APIs we call. A subset of `Developer`: the others only
+ *  name saved prompts (constants.ts RETIRED_MODELS). */
+export type Provider = "anthropic" | "openai";
 
 interface TargetConfig {
   provider: Provider;
@@ -30,17 +20,11 @@ interface TargetConfig {
    *  pins presence + format, deliberately NOT age — a test that starts
    *  failing by calendar time breaks "ship-ready every commit". */
   pricesVerifiedAt: string;
-  /** Set when a row carries a carry-over/reference rate rather than a
-   *  vendor-published one; every such row is named in the runbook's
-   *  provisional-price note (PRV-008). Absent = vendor-verified. */
-  pricesAssumed?: true;
   /** Which effort words THIS model's API accepts — the shape the adapter
    *  translates the app's ladder onto (`providerEffort`, errors.ts). Per
-   *  target, not per provider: Gemini 4 Carbon stops at `high` where Neon
-   *  and Hydrogen add `xhigh`. Absent = no per-request reasoning knob, and
-   *  `TARGET_HAS_THINKING` (constants.ts, the client's copy of this fact)
-   *  must say false — models.test.tsx pins the two together. */
-  effort?: EffortVocabulary;
+   *  target, not per provider: GPT-6.3 Astra stops at `xhigh` on the endpoint
+   *  we call where its siblings go on to `max`. */
+  effort: EffortVocabulary;
 }
 
 /**
@@ -51,42 +35,40 @@ interface TargetConfig {
  *
  * A MODEL_* override OUTLIVES a roster move: the slot keeps the variable
  * name, so a deployment that still sets MODEL_OPUS=claude-opus-5 goes on
- * calling Opus 5 under the Opus 5.5 label and price. After a roster bump,
+ * calling Opus 5 under the Opus 5.6 label and price. After a roster bump,
  * clear the overrides you no longer mean (docs/runbooks/providers.md).
  */
 export const TARGETS: Record<TargetModelId, TargetConfig> = {
-  // Every row below was re-read from the vendor's own page on 2026-11-28
-  // (the third full re-verify; 2026-08-08 and 2026-09-11 came before). Where
-  // a vendor lists an introductory or promotional rate beside the base one,
-  // the BASE rate is carried: overcounting the cap for a few weeks is the
-  // safe side of a spend limit.
+  // Every row below was checked against the vendor's own model page on
+  // 2026-12-22. Where a vendor lists a promotional rate beside the base one,
+  // carry the BASE rate: overcounting is the safe side of a spend limit.
   fable_5_2: {
     provider: "anthropic",
-    // The successor to Fable 5.1 at a LOWER list rate ($8/$40, was $10/$50).
     // Dateless ids are their own pinned snapshot from the 4.6 generation on.
     model: strEnv("MODEL_FABLE", "claude-fable-5-2"),
     priceIn: numEnv("PRICE_FABLE_IN", 8),
     priceOut: numEnv("PRICE_FABLE_OUT", 40),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-22",
     effort: "five",
   },
-  opus_5_5: {
+  opus_5_6: {
     provider: "anthropic",
-    // $4/$20, down from Opus 5's $5/$25. Thinking can no longer be disabled
-    // and the VENDOR default effort dropped to `medium` — immaterial here,
-    // since the route always resolves a level and sends it.
-    model: strEnv("MODEL_OPUS", "claude-opus-5-5"),
+    // Same $4/$20 as 5.5. Thinking cannot be disabled and the vendor default
+    // effort is `medium` — immaterial here, since the route always resolves a
+    // level and sends it. Needs 30-day data retention on the Anthropic
+    // organization: under zero retention this id answers 400.
+    model: strEnv("MODEL_OPUS", "claude-opus-5-6"),
     priceIn: numEnv("PRICE_OPUS_IN", 4),
     priceOut: numEnv("PRICE_OPUS_OUT", 20),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-22",
     effort: "five",
   },
-  sonnet_5_5: {
+  sonnet_5_6: {
     provider: "anthropic",
-    model: strEnv("MODEL_SONNET", "claude-sonnet-5-5"),
+    model: strEnv("MODEL_SONNET", "claude-sonnet-5-6"),
     priceIn: numEnv("PRICE_SONNET_IN", 2),
     priceOut: numEnv("PRICE_SONNET_OUT", 10),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-22",
     effort: "five",
   },
   haiku_5_5: {
@@ -97,32 +79,31 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     model: strEnv("MODEL_HAIKU", "claude-haiku-5-5"),
     priceIn: numEnv("PRICE_HAIKU_IN", 0.1),
     priceOut: numEnv("PRICE_HAIKU_OUT", 0.5),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-22",
     effort: "five",
   },
-  gpt_6_2_astra: {
+  gpt_6_3_astra: {
     provider: "openai",
-    // developers.openai.com/api/docs/models/gpt-6.2-astra: $8/$40 (20% under
-    // GPT-6 Astra), 128k max output, reasoning_effort via Chat Completions.
-    // `none` is rejected on the 6.2 pair — never sent (the ladder's floor is
-    // `low`). Long-context surcharge starts at 272K prompt tokens,
-    // unreachable under MAX_INPUT_CHARS.
-    model: strEnv("MODEL_GPT_ASTRA", "gpt-6.2-astra"),
+    // developers.openai.com/api/docs/models/gpt-6.3-astra: $8/$40, 128k max
+    // output. On Chat Completions, which this adapter calls, reasoning_effort
+    // is low · medium · high · xhigh; `max` is a Responses API value and can
+    // come back as HTTP 400 `unsupported_value` (guides/reasoning). The
+    // long-context rate starts at 272K input tokens, unreachable under
+    // MAX_INPUT_CHARS.
+    model: strEnv("MODEL_GPT_ASTRA", "gpt-6.3-astra"),
     priceIn: numEnv("PRICE_GPT_ASTRA_IN", 8),
     priceOut: numEnv("PRICE_GPT_ASTRA_OUT", 40),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "openai",
+    pricesVerifiedAt: "2026-12-22",
+    effort: "toXhigh",
   },
   gpt_6_2_sol: {
     provider: "openai",
-    // The everyday flagship: $2/$10, the rate GPT-6.1 Sol carried. This row
-    // was $5/$30 for GPT-5.6 Sol — the slot got cheaper AND stronger, which
-    // moves it up every Auto ladder (manifest.ts reads these prices live).
+    // The everyday flagship. Rejects effort `none`, which is never sent.
     model: strEnv("MODEL_GPT", "gpt-6.2-sol"),
     priceIn: numEnv("PRICE_GPT_IN", 2),
     priceOut: numEnv("PRICE_GPT_OUT", 10),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "openai",
+    pricesVerifiedAt: "2026-12-22",
+    effort: "five",
   },
   gpt_6_1_terra: {
     provider: "openai",
@@ -130,8 +111,8 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     model: strEnv("MODEL_GPT_TERRA", "gpt-6.1-terra"),
     priceIn: numEnv("PRICE_GPT_TERRA_IN", 1),
     priceOut: numEnv("PRICE_GPT_TERRA_OUT", 5),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "openai",
+    pricesVerifiedAt: "2026-12-22",
+    effort: "five",
   },
   gpt_6_luna: {
     provider: "openai",
@@ -141,182 +122,8 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     model: strEnv("MODEL_GPT_LUNA", "gpt-6-luna"),
     priceIn: numEnv("PRICE_GPT_LUNA_IN", 0.1),
     priceOut: numEnv("PRICE_GPT_LUNA_OUT", 0.5),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "openai",
-  },
-  deepseek_v4: {
-    provider: "deepseek",
-    // `deepseek-v4-pro` still serves the V4-Pro-0813 snapshot and is still
-    // the API's strongest model: the changelog's only newer entry is
-    // V4.1-Flash (2026-10-17), a throughput tier. The rate is time-of-day
-    // tiered; the PEAK rate (cache miss) is carried so the cap never
-    // undercounts a run that lands in peak hours (01:00–04:00 and
-    // 06:00–10:00 UTC, weekdays). Off-peak is exactly half.
-    model: strEnv("MODEL_DEEPSEEK", "deepseek-v4-pro"),
-    priceIn: numEnv("PRICE_DEEPSEEK_IN", 1.32),
-    priceOut: numEnv("PRICE_DEEPSEEK_OUT", 3.96),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "three",
-  },
-  gemini_4_carbon: {
-    provider: "google",
-    // Google's strongest reasoning model. aistudio.google.com/docs/pricing
-    // lists $2/$10 as an INTRODUCTORY rate through 2026-11-30 and $4/$20
-    // from 2026-12-01; the base rate is carried (the promo had two days
-    // left when this row was written). thinkingLevel low · medium (default)
-    // · high — no `xhigh`, unlike its two siblings.
-    model: strEnv("MODEL_GEMINI_CARBON", "gemini-4-carbon"),
-    priceIn: numEnv("PRICE_GEMINI_CARBON_IN", 4),
-    priceOut: numEnv("PRICE_GEMINI_CARBON_OUT", 20),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "toHigh",
-  },
-  gemini_4_neon: {
-    provider: "google",
-    // Between Hydrogen and Carbon; the one Google points at complex
-    // engineering work. $3/$15, no promo, no free tier. thinkingLevel low ·
-    // medium · high (default) · xhigh.
-    model: strEnv("MODEL_GEMINI_NEON", "gemini-4-neon"),
-    priceIn: numEnv("PRICE_GEMINI_NEON_IN", 3),
-    priceOut: numEnv("PRICE_GEMINI_NEON_OUT", 15),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "toXhigh",
-  },
-  gemini_4_hydrogen: {
-    provider: "google",
-    // The fast general-purpose default, and the old Flash slot: the same
-    // $1.50/$7.50 this row already carried as 3.x Flash's base rate, so
-    // MODEL_GEMINI / PRICE_GEMINI_* keep their names. 65,536 max output per
-    // request; thinkingLevel low · medium · high (default) · xhigh, and
-    // `minimal` is rejected (output includes thinking tokens).
-    model: strEnv("MODEL_GEMINI", "gemini-4-hydrogen"),
-    priceIn: numEnv("PRICE_GEMINI_IN", 1.5),
-    priceOut: numEnv("PRICE_GEMINI_OUT", 7.5),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "toXhigh",
-  },
-  muse_wonder_1_0: {
-    provider: "meta",
-    // "Meta's most capable model" (dev.meta.ai/docs/models) — in PREVIEW on
-    // the pay-as-you-go Model API, Standard mode only, and not offered in
-    // every region. reasoning_effort minimal…max, VENDOR DEFAULT max;
-    // `none` is a 400.
-    model: strEnv("MODEL_MUSE_WONDER", "muse-wonder-1.0"),
-    priceIn: numEnv("PRICE_MUSE_WONDER_IN", 4),
-    priceOut: numEnv("PRICE_MUSE_WONDER_OUT", 20),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-22",
     effort: "five",
-  },
-  muse_spark_1_3: {
-    provider: "meta",
-    // The recommended Spark version, same Standard-tier rate as 1.1 and 1.2.
-    // The "-contributor" variant's cheaper rate trades prompts for training
-    // data and is deliberately not used. reasoning_effort minimal…max,
-    // default high — the knob arrived with 1.2.
-    model: strEnv("MODEL_MUSE", "muse-spark-1.3"),
-    priceIn: numEnv("PRICE_MUSE_IN", 1.25),
-    priceOut: numEnv("PRICE_MUSE_OUT", 4.25),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "five",
-  },
-  minimax_m3_1_flash: {
-    provider: "minimax",
-    // platform.minimax.io pricing (page modified 2026-11-23): $0.15/$0.60,
-    // one rate at any input length, no promo label (M3's $0.30/$1.20 was a
-    // "permanent 50% off" list price). reasoning_effort low…max, VENDOR
-    // DEFAULT max, and thinking cannot be disabled on this model.
-    model: strEnv("MODEL_MINIMAX", "MiniMax-M3.1-Flash"),
-    priceIn: numEnv("PRICE_MINIMAX_IN", 0.15),
-    priceOut: numEnv("PRICE_MINIMAX_OUT", 0.6),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "five",
-  },
-  mistral_large_4: {
-    provider: "mistral",
-    // PINNED to the versioned id on the model card (docs.mistral.ai/models/
-    // mistral-large-4-0, v26.10, marked GA); `mistral-large-4` and
-    // `mistral-large-latest` float. $0.70/$2.10 on both the card and the
-    // pricing page, with no promo or end date. Large 4 always reasons:
-    // reasoning_effort low · medium · high (default high), and it does NOT
-    // accept none/minimal/xhigh/max even though the API-wide enum lists
-    // them. A 401 on this target is the KEY being refused (see the adapter's
-    // message); a 404 would be this id being retired.
-    model: strEnv("MODEL_MISTRAL", "mistral-large-4-0"),
-    priceIn: numEnv("PRICE_MISTRAL_IN", 0.7),
-    priceOut: numEnv("PRICE_MISTRAL_OUT", 2.1),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "toHigh",
-  },
-  kimi_k3_1_pro: {
-    provider: "moonshot",
-    // platform.kimi.ai (quickstart modified 2026-11-20): a post-trained K3
-    // at a third less — $2/$10, flat across the context window. Always
-    // thinks; reasoning_effort low · high · max, VENDOR DEFAULT max. The
-    // `-highspeed` variant is twice the rate and not used.
-    model: strEnv("MODEL_KIMI", "kimi-k3.1-pro"),
-    priceIn: numEnv("PRICE_KIMI_IN", 2),
-    priceOut: numEnv("PRICE_KIMI_OUT", 10),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "three",
-  },
-  sonar_pro: {
-    provider: "perplexity",
-    // ON BORROWED TIME, and priced by carry-over. Perplexity ended Sonar
-    // Chat Completions support on 2026-09-27: requests to the legacy
-    // endpoint still answer, "reformulated as Agent API requests, rolling
-    // out gradually by model", and the pricing page no longer lists a
-    // sonar-pro rate at all. The last published $3/$15 is carried as a
-    // reference figure (PRV-008) — the only Perplexity model with a current
-    // rate, `perplexity/sonar` on the Agent API, is far cheaper, so this
-    // overcounts. Moving this slot to the Agent API (a Responses-style
-    // endpoint, not a config change) is the open follow-up in
-    // docs/runbooks/providers.md.
-    model: strEnv("MODEL_SONAR", "sonar-pro"),
-    priceIn: numEnv("PRICE_SONAR_IN", 3),
-    priceOut: numEnv("PRICE_SONAR_OUT", 15),
-    pricesVerifiedAt: "2026-11-28",
-    pricesAssumed: true,
-  },
-  qwen4_max: {
-    provider: "qwen",
-    // Model Studio lists `qwen4-max` verbatim (alibabacloud.com/help/en/
-    // model-studio/qwen4-max); there is no dated snapshot to pin, and the
-    // retired `qwen4-max-preview` routes to it. Rates are the International
-    // (Singapore) scope's — the Global scope is ~6% cheaper, so set
-    // PRICE_QWEN_* to the account's actual billing scope. 25% under
-    // Qwen3.8-Max. Reasoning moved from a token BUDGET to an effort word on
-    // this generation: reasoning_effort low · high (default) · xhigh.
-    model: strEnv("MODEL_QWEN", "qwen4-max"),
-    priceIn: numEnv("PRICE_QWEN_IN", 1.5),
-    priceOut: numEnv("PRICE_QWEN_OUT", 4.5),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "threeX",
-  },
-  grok_4_7: {
-    provider: "xai",
-    // docs.x.ai (updated 2026-11-25): `grok-4.7` at the same $2/$6 as 4.6
-    // (<200K prompt tokens — the 2× long-context tier is unreachable under
-    // MAX_INPUT_CHARS). reasoning_effort low · medium · high (default) ·
-    // xhigh; reasoning cannot be disabled and `none` is a 400.
-    model: strEnv("MODEL_GROK", "grok-4.7"),
-    priceIn: numEnv("PRICE_GROK_IN", 2),
-    priceOut: numEnv("PRICE_GROK_OUT", 6),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "toXhigh",
-  },
-  glm_5_3: {
-    provider: "zai",
-    // Still Z.ai's API flagship: GLM-5.4 exists but is Coding Plan only
-    // ("the Model API will be made available upon completion of the
-    // security assessment", docs.z.ai, 2026-11-23). The pricing page now
-    // PUBLISHES 5.3's rate — $1.40/$4.40, the figure this row had carried
-    // from 5.2 as a reference — so the assumed-price flag is gone. Always
-    // reasons; reasoning_effort low · high · max, default max.
-    model: strEnv("MODEL_GLM", "glm-5.3"),
-    priceIn: numEnv("PRICE_GLM_IN", 1.4),
-    priceOut: numEnv("PRICE_GLM_OUT", 4.4),
-    pricesVerifiedAt: "2026-11-28",
-    effort: "three",
   },
 };
 
@@ -374,7 +181,7 @@ export function computeCost(
  *           interrupted. This is the one that should fire in anger.
  *   TOTAL — an ABSOLUTE wall across the whole invocation, taken ONCE by the
  *           route at entry (so its own preflight counts) and enforced by
- *           withIdleTimeout, by hand in google.ts, and as the SDK clients'
+ *           withIdleTimeout, and as the SDK clients'
  *           connect-and-headers `timeout`. It cannot live on the SDK client
  *           alone, because that timer is already gone by the time the body
  *           streams; a continuously productive stream would otherwise outlive
@@ -416,16 +223,6 @@ export const COST_CAP_USD_PER_DAY = numEnv("COST_CAP_USD_PER_DAY", 2);
 export const PROVIDER_KEY_ENV: Record<Provider, string> = {
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
-  deepseek: "DEEPSEEK_API_KEY",
-  google: "GOOGLE_API_KEY",
-  meta: "META_API_KEY",
-  minimax: "MINIMAX_API_KEY",
-  mistral: "MISTRAL_API_KEY",
-  moonshot: "MOONSHOT_API_KEY",
-  perplexity: "PERPLEXITY_API_KEY",
-  qwen: "DASHSCOPE_API_KEY",
-  xai: "XAI_API_KEY",
-  zai: "ZAI_API_KEY",
 };
 
 /** Whether a target's provider has its key set — lets routes fail a missing

@@ -34,7 +34,6 @@ vi.mock("@/lib/owner/settings", () => ({
 const vision = vi.hoisted(() => ({
   describeImage: vi.fn(),
   isVisionConfigError: vi.fn(),
-  supportsVision: vi.fn(() => true),
   visionFallbackTarget: vi.fn(),
 }));
 vi.mock("@/lib/providers/vision", () => vision);
@@ -43,7 +42,7 @@ vi.mock("@/lib/providers/vision", () => vision);
 // a mock so these tests pin the ROUTE's contract — what gets resolved, what
 // gets validated, what 503s — not the ladder economics.
 const router = vi.hoisted(() => ({
-  resolveAutoVisionTarget: vi.fn(() => "opus_5_5" as const),
+  resolveAutoVisionTarget: vi.fn(() => "opus_5_6" as const),
 }));
 vi.mock("@/lib/enhance/auto-target", () => router);
 
@@ -66,7 +65,6 @@ beforeEach(() => {
   spend.reserveSpend.mockResolvedValue({ id: "r1", todayCost: 0.5, reservedUsd: 0.1 });
   spend.settleSpend.mockResolvedValue({ error: null });
   spend.releaseSpend.mockResolvedValue({ error: null });
-  vision.supportsVision.mockReturnValue(true);
   vision.isVisionConfigError.mockReturnValue(false);
   vision.describeImage.mockResolvedValue({
     attrs: { subject: "a beach", source: "proxy" },
@@ -100,7 +98,7 @@ describe("POST /api/media", () => {
   });
 
   it("settles with mode 'extract' and returns the usage block on success", async () => {
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_5" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_6" }));
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(spend.settleSpend).toHaveBeenCalledWith(
@@ -108,7 +106,7 @@ describe("POST /api/media", () => {
       "r1",
       expect.objectContaining({ mode: "extract", tokenIn: 100, tokenOut: 50 }),
     );
-    expect(body.usage).toMatchObject({ target: "opus_5_5", tokenIn: 100, tokenOut: 50 });
+    expect(body.usage).toMatchObject({ target: "opus_5_6", tokenIn: 100, tokenOut: 50 });
     expect(body.fallbackFrom).toBeUndefined();
   });
 
@@ -119,7 +117,7 @@ describe("POST /api/media", () => {
       tokenOut: 0,
       usageEstimated: true,
     });
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_5" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_6" }));
     const body = await res.json();
     expect(body.usage.estimated).toBe(true);
     expect(spend.settleSpend).toHaveBeenCalledWith(
@@ -131,7 +129,7 @@ describe("POST /api/media", () => {
 
   it("releases the hold when the provider fails without reporting usage", async () => {
     vision.describeImage.mockRejectedValue(new ProviderError("anthropic", "boom", 500));
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_5" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_6" }));
     expect(res.status).toBe(502);
     expect(spend.releaseSpend).toHaveBeenCalledWith(supabaseMock, "r1");
     expect(spend.settleSpend).not.toHaveBeenCalled();
@@ -139,11 +137,9 @@ describe("POST /api/media", () => {
 
   it("settles (not releases) a failure that reported usage (MED-004)", async () => {
     vision.describeImage.mockRejectedValue(
-      new ProviderError("google", "policy stop", 400, { tokenIn: 80, tokenOut: 20 }),
+      new ProviderError("openai", "policy stop", 400, { tokenIn: 80, tokenOut: 20 }),
     );
-    const res = await POST(
-      request({ dataUrl: PNG_DATA_URL, target: "gemini_4_hydrogen" }),
-    );
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "gpt_6_2_sol" }));
     expect(res.status).toBe(502);
     expect(spend.releaseSpend).not.toHaveBeenCalled();
     expect(spend.settleSpend).toHaveBeenCalledWith(
@@ -163,10 +159,10 @@ describe("POST /api/media", () => {
         tokenIn: 10,
         tokenOut: 5,
       });
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_5" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_6" }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.fallbackFrom).toBe("opus_5_5");
+    expect(body.fallbackFrom).toBe("opus_5_6");
     expect(body.usage.target).toBe("gpt_6_2_sol");
     // One hold covers the retry — settled exactly once.
     expect(spend.settleSpend).toHaveBeenCalledTimes(1);
@@ -184,7 +180,7 @@ describe("POST /api/media", () => {
       .mockRejectedValueOnce(
         new ProviderError("openai", "content stop", 400, { tokenIn: 40, tokenOut: 12 }),
       );
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_5" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "opus_5_6" }));
     expect(res.status).toBe(502);
     expect(spend.releaseSpend).not.toHaveBeenCalled();
     expect(spend.settleSpend).toHaveBeenCalledWith(
@@ -194,21 +190,14 @@ describe("POST /api/media", () => {
     );
   });
 
-  it("routes a text-only flagship to the fallback up front", async () => {
-    vision.supportsVision.mockReturnValue(false);
-    vision.visionFallbackTarget.mockReturnValue("opus_5_5");
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4" }));
+  it("runs a retired model's request on its successor, and says so", async () => {
+    // A tab left open across the deploy still sends the old id.
+    vision.describeImage.mockResolvedValue({ attrs: {}, tokenIn: 10, tokenOut: 5 });
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "grok_4_7" }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.fallbackFrom).toBe("deepseek_v4");
-  });
-
-  it("503s when no vision-capable provider is configured — before any hold", async () => {
-    vision.supportsVision.mockReturnValue(false);
-    vision.visionFallbackTarget.mockReturnValue(null);
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4" }));
-    expect(res.status).toBe(503);
-    expect(spend.reserveSpend).not.toHaveBeenCalled();
+    expect(body.usage.target).toBe("gpt_6_2_sol");
+    expect(body.fallbackFrom).toBeUndefined();
   });
 });
 
@@ -216,7 +205,7 @@ describe("POST /api/media — auto routing", () => {
   beforeEach(() => {
     // clearAllMocks clears calls, not return values — re-pin the default so a
     // test's mockReturnValue can't leak into its neighbours.
-    router.resolveAutoVisionTarget.mockReturnValue("opus_5_5" as never);
+    router.resolveAutoVisionTarget.mockReturnValue("opus_5_6" as never);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -240,16 +229,16 @@ describe("POST /api/media — auto routing", () => {
     // The format/length convention: a stale client can't produce a request
     // that argues with itself.
     const res = await POST(
-      request({ dataUrl: PNG_DATA_URL, target: "opus_5_5", autoPreference: "budget" }),
+      request({ dataUrl: PNG_DATA_URL, target: "opus_5_6", autoPreference: "budget" }),
     );
     expect(res.status).toBe(200);
     expect(router.resolveAutoVisionTarget).not.toHaveBeenCalled();
-    expect((await res.json()).usage.target).toBe("opus_5_5");
+    expect((await res.json()).usage.target).toBe("opus_5_6");
   });
 
   it("resolves auto through the vision ladder and does NOT report it as a fallback", async () => {
-    vi.stubEnv("GOOGLE_API_KEY", "g-test");
-    router.resolveAutoVisionTarget.mockReturnValue("gemini_4_hydrogen" as never);
+    vi.stubEnv("OPENAI_API_KEY", "g-test");
+    router.resolveAutoVisionTarget.mockReturnValue("gpt_6_luna" as never);
     const res = await POST(
       request({
         dataUrl: PNG_DATA_URL,
@@ -259,12 +248,9 @@ describe("POST /api/media — auto routing", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith(
-      "budget",
-      vision.supportsVision,
-    );
+    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith("budget");
     const body = await res.json();
-    expect(body.usage.target).toBe("gemini_4_hydrogen");
+    expect(body.usage.target).toBe("gpt_6_luna");
     // Routing is a choice, not a fallback — the client re-labels from
     // usage.target without a fallback banner.
     expect(body.fallbackFrom).toBeUndefined();
@@ -276,15 +262,12 @@ describe("POST /api/media — auto routing", () => {
       request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4", auto: true }),
     );
     expect(res.status).toBe(200);
-    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith(
-      "balanced",
-      vision.supportsVision,
-    );
+    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith("balanced");
   });
 
   it("503s before any hold when auto's pick has no key configured", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
-    router.resolveAutoVisionTarget.mockReturnValue("opus_5_5" as never);
+    router.resolveAutoVisionTarget.mockReturnValue("opus_5_6" as never);
     const res = await POST(request({ dataUrl: PNG_DATA_URL, auto: true }));
     expect(res.status).toBe(503);
     expect(spend.reserveSpend).not.toHaveBeenCalled();
@@ -294,7 +277,7 @@ describe("POST /api/media — auto routing", () => {
     // Not the client's pinned fallback: the request was aimed at what routing
     // picked, so that is what the retry fell back FROM.
     vi.stubEnv("ANTHROPIC_API_KEY", "a-test");
-    router.resolveAutoVisionTarget.mockReturnValue("opus_5_5" as never);
+    router.resolveAutoVisionTarget.mockReturnValue("opus_5_6" as never);
     vision.isVisionConfigError.mockReturnValue(true);
     vision.visionFallbackTarget.mockReturnValue("gpt_6_2_sol");
     vision.describeImage
@@ -305,7 +288,7 @@ describe("POST /api/media — auto routing", () => {
     );
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.fallbackFrom).toBe("opus_5_5");
+    expect(body.fallbackFrom).toBe("opus_5_6");
     expect(body.usage.target).toBe("gpt_6_2_sol");
   });
 });

@@ -103,7 +103,7 @@ export function GenerateSheet({
           <PressableButton
             subtle
             onClick={() => void copyPrompt()}
-            className="btn-laser flex min-h-[44px] grow items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-laser flex min-h-[44px] grow items-center justify-center px-4 text-sm"
           >
             {copied ? (
               <span className="inline-flex items-center gap-1">
@@ -117,7 +117,7 @@ export function GenerateSheet({
           {savedId ? (
             <Link
               href={`/library/${savedId}`}
-              className="flex min-h-[44px] grow items-center justify-center rounded-xl bg-pulse px-4 text-sm text-on-laser"
+              className="flex min-h-[44px] grow items-center justify-center rounded-full bg-pulse px-4 text-sm text-on-laser"
             >
               <span className="inline-flex items-center gap-1">
                 Saved
@@ -125,7 +125,7 @@ export function GenerateSheet({
               </span>
             </Link>
           ) : saveQueued ? (
-            <span className="font-body flex min-h-[44px] grow items-center justify-center rounded-xl bg-amber px-4 text-xs text-on-laser">
+            <span className="font-body flex min-h-[44px] grow items-center justify-center rounded-full bg-amber px-4 text-xs text-on-laser">
               Queued — syncs when online
             </span>
           ) : (
@@ -133,7 +133,7 @@ export function GenerateSheet({
               type="button"
               onClick={save}
               disabled={saving || !generated}
-              className="btn-secondary flex min-h-[44px] grow items-center justify-center rounded-xl px-4 text-sm disabled:opacity-50"
+              className="btn-secondary flex min-h-[44px] grow items-center justify-center px-4 text-sm disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save to library"}
             </button>
@@ -152,7 +152,7 @@ export function GenerateSheet({
               onClick={() => pickEngine(t.id)}
               className={`tap-44 font-body rounded-full px-3 py-1.5 text-xs transition-colors ${
                 engine === t.id
-                  ? "selected-ink bg-laser font-medium text-on-laser"
+                  ? "is-on font-medium"
                   : "glass text-silver hover:text-chalk"
               }`}
             >
@@ -172,7 +172,7 @@ export function GenerateSheet({
           placeholder={
             editorDraft ? "Using your editor prompt…" : "Describe what to generate…"
           }
-          className="glass font-body w-full resize-y rounded-xl bg-transparent p-3 text-base text-text placeholder:text-muted focus:outline-none"
+          className="field font-body w-full resize-y px-4 py-3 text-base text-text placeholder:text-muted focus:outline-none"
         />
 
         <div className="glass rounded-2xl p-4">

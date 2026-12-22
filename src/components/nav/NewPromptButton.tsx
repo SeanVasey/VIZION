@@ -1,57 +1,33 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { usePressable } from "@/components/ui/use-pressable";
 import { useUIStore } from "@/stores/ui";
 import { saveDraftAction } from "@/lib/drafts/actions";
-import { showsNewPromptFab } from "./visibility";
-import { useKeyboardVisible } from "./use-keyboard-visible";
 
 /**
- * "New prompt" — a floating action button on Library and Settings that takes
- * the user back to an empty composer.
+ * "New prompt" — the round button in the green bar on Library and Settings. It
+ * takes the user back to an empty composer. Enhance has its own way to start
+ * over, so it does not carry this one.
  *
- * It is only on those two surfaces: /enhance already owns this action (the
- * composer's own Clear), and a second control for it there would compete.
+ * It sits in the sticky bar, not over the content: as a floating button it
+ * covered model names on Library and "Save changes" on Settings.
  *
  * WHY IT ASKS. The composer draft persists, so "start a new prompt" is
- * destructive whenever there is text in it. Rather than wipe it, or wipe-then-
- * offer-undo (a toast the user may never see on the page they just left), the
- * button offers the choice the situation actually poses: keep this work in the
- * account, or throw it away. With an empty composer there is nothing to lose,
- * so it skips straight to /enhance — no dialog in front of a one-tap action
- * that cannot cost anything.
+ * destructive whenever there is text in it. The button offers the choice the
+ * situation actually poses: keep this work in the account, or throw it away.
+ * With an empty composer there is nothing to lose, so it goes straight there.
  *
  * The local draft is cleared ONLY after a save reports ok. A failed save that
- * still cleared would destroy the work the user just asked to keep, which is
- * the worst outcome available here; `unavailable` (drafts migration pending) is
- * treated as exactly that kind of failure.
- *
- * Surface: a frosted Laser lens (`.fab-glass`) rather than a solid fill. It is
- * the only Laser fill that floats OVER content instead of sitting in the flow,
- * so it is the only one that can hide something — 82% over a saturated blur
- * lets the covered card read as tone while the accent stays the loudest thing
- * on the screen. The measurements behind that number are on the CSS rule.
- *
- * Position: the token-driven lane every other floating element uses
- * (`--bottom-nav-h` + the home-indicator inset), so clearance tracks the nav by
- * construction rather than by a duplicated magic number. It shares that lane
- * with Toast, which sits at z-[80] and will cover the button for the few
- * seconds a toast is up — accepted, because in this button's own flow the page
- * has already changed and the FAB is unmounted.
- *
- * Hidden while the software keyboard is up, for the reason BottomNav slides
- * away: iOS anchors fixed chrome to the layout viewport, so it would otherwise
- * float mid-screen over the content being typed into.
+ * still cleared would destroy the work the user just asked to keep;
+ * `unavailable` (drafts migration pending) is exactly that kind of failure.
  */
-export function NewPromptFab() {
-  const pathname = usePathname();
+export function NewPromptButton() {
   const router = useRouter();
   const { toast } = useToast();
-  const keyboardVisible = useKeyboardVisible();
   const { pressed, handlers } = usePressable();
 
   const editorDraft = useUIStore((s) => s.editorDraft);
@@ -62,8 +38,6 @@ export function NewPromptFab() {
 
   const [askOpen, setAskOpen] = useState(false);
   const [pending, startAction] = useTransition();
-
-  if (!showsNewPromptFab(pathname)) return null;
 
   const hasDraft = editorDraft.trim() !== "";
 
@@ -124,36 +98,10 @@ export function NewPromptFab() {
         aria-label="New prompt"
         data-pressed={pressed || undefined}
         {...handlers}
-        inert={keyboardVisible || undefined}
-        className={[
-          // btn-laser is --on-laser ink on a Laser fill, never the reverse
-          // (§6). rounded-full wins over its 12px radius because utilities
-          // layer after components.
-          //
-          // fab-glass frosts that fill to 82% over a saturated blur, and owns
-          // the depth shadow the class list used to carry as a `shadow-[…]`
-          // utility. That move is load-bearing, not tidying: a utility-layer
-          // box-shadow beat the base-layer :focus-visible ring at equal
-          // specificity, so this button had no keyboard focus indicator at
-          // all. `.fab-glass:focus-visible` composes the ring back in front
-          // of the shadow.
-          "pressable btn-laser fab-glass fixed z-40 flex h-14 w-14 items-center justify-center rounded-full",
-          "transition-opacity duration-200 motion-reduce:transition-none",
-          keyboardVisible ? "pointer-events-none opacity-0" : "opacity-100",
-        ].join(" ")}
-        style={{
-          bottom:
-            "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--float-gap))",
-          // Anchored to the APP COLUMN's trailing edge, not the viewport
-          // corner: every other floating surface (sheets, side pickers) holds
-          // the max-w-screen-sm column, and `right-4` left this button 248px
-          // into empty canvas at 1280px (audit VAR-14). Below 640px the max()
-          // resolves to the original 1rem, so phones are untouched.
-          right: "max(1rem, calc((100vw - 640px) / 2 + 1rem))",
-        }}
+        className="pressable btn-laser flex h-11 w-11 items-center justify-center rounded-full"
       >
         {/* Plus on a 24px grid, 1.5px stroke, rounded caps (style-guide §1.4). */}
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-7 w-7">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-6 w-6">
           <path
             d="M12 5v14M5 12h14"
             stroke="currentColor"
@@ -181,7 +129,7 @@ export function NewPromptFab() {
               type="button"
               onClick={discardThenStart}
               disabled={pending}
-              className="btn-secondary flex min-h-[44px] w-full items-center justify-center px-5 text-sm text-flare disabled:opacity-50"
+              className="btn-destructive flex min-h-[44px] w-full items-center justify-center px-5 text-sm disabled:opacity-50"
             >
               Discard
             </button>

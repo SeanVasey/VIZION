@@ -183,97 +183,6 @@ describe("the ink split is declared in all three blocks", () => {
   });
 });
 
-describe("the ultra ink is declared for dark and both light paths (globals.css)", () => {
-  // --ultra-ink lives in globals.css — tokens.css is LOCKED — so the
-  // tokens.css-scoped harness above cannot see it. The same two contracts are
-  // pinned here: the light theme exists twice, and the ink must clear text AA
-  // over every real backdrop. It composites over tokens.css's surfaces, so
-  // THEMES still supplies the backdrops.
-  const GLOBALS = strip(read("src/styles/globals.css"));
-  const decls = [...GLOBALS.matchAll(/--ultra-ink:\s*(#[0-9a-f]{6})/gi)].map(
-    (m) => m[1]!,
-  );
-
-  it("declares the token exactly three times (dark, light, system-light)", () => {
-    expect(decls).toHaveLength(3);
-    // Authored dark-first beside --glass-still: both light paths identical,
-    // dark its own value — the shape the tokens.css check above pins.
-    expect(decls[1]).toBe(decls[2]);
-    expect(decls[0]).not.toBe(decls[1]);
-  });
-
-  it("clears WCAG AA text contrast on every surface, in every theme", () => {
-    const inkFor: Record<(typeof THEMES)[number]["name"], string> = {
-      dark: decls[0]!,
-      light: decls[1]!,
-      "system-light": decls[2]!,
-    };
-    for (const { name, block } of THEMES) {
-      const ink = parseColor(inkFor[name]) as RGB;
-      for (const [surface, bg] of Object.entries(backdrops(block))) {
-        expect(
-          contrast(ink, bg),
-          `--ultra-ink on ${name}/${surface}`,
-        ).toBeGreaterThanOrEqual(AA_TEXT);
-      }
-    }
-  });
-
-  describe("its shimmer partner --ultra-ink-hi (the hold-slider caption)", () => {
-    const his = [...GLOBALS.matchAll(/--ultra-ink-hi:\s*(#[0-9a-f]{6})/gi)].map(
-      (m) => m[1]!,
-    );
-
-    it("is declared the same three times, in the same shape", () => {
-      expect(his).toHaveLength(3);
-      expect(his[1]).toBe(his[2]);
-      expect(his[0]).not.toBe(his[1]);
-    });
-
-    it("clears AA everywhere too — so does every frame of the sweep", () => {
-      // The caption animates a gradient BETWEEN these two inks, so pinning
-      // both ends pins the whole animation: no frame can be less contrasting
-      // than the worse of them.
-      const hiFor: Record<(typeof THEMES)[number]["name"], string> = {
-        dark: his[0]!,
-        light: his[1]!,
-        "system-light": his[2]!,
-      };
-      for (const { name, block } of THEMES) {
-        const ink = parseColor(hiFor[name]) as RGB;
-        for (const [surface, bg] of Object.entries(backdrops(block))) {
-          expect(
-            contrast(ink, bg),
-            `--ultra-ink-hi on ${name}/${surface}`,
-          ).toBeGreaterThanOrEqual(AA_TEXT);
-        }
-      }
-    });
-
-    it("moves AWAY from the surface in each theme, never merely brightens", () => {
-      // The failure this exists to prevent: a shimmer built from a bright
-      // wash raises contrast on dark and drops it below AA on light — the
-      // laser-on-light class of bug, one hue over. Being strictly MORE
-      // contrasting than its partner is the property that makes the effect
-      // theme-safe by construction rather than by measurement.
-      const pairs: [(typeof THEMES)[number]["name"], string, string][] = [
-        ["dark", decls[0]!, his[0]!],
-        ["light", decls[1]!, his[1]!],
-        ["system-light", decls[2]!, his[2]!],
-      ];
-      for (const [name, base, hi] of pairs) {
-        const theme = THEMES.find((t) => t.name === name)!;
-        for (const [surface, bg] of Object.entries(backdrops(theme.block))) {
-          expect(
-            contrast(parseColor(hi) as RGB, bg),
-            `--ultra-ink-hi vs --ultra-ink on ${name}/${surface}`,
-          ).toBeGreaterThan(contrast(parseColor(base) as RGB, bg));
-        }
-      }
-    });
-  });
-});
-
 // ---------------------------------------------------------------------------
 
 /** Every source file under src/, so a new call site can't slip past. */
@@ -438,5 +347,50 @@ describe("the crop dialog behaves like the dialog it declares itself to be", () 
     expect(cropper).toMatch(/drag\.moved \|\| e\.type !== "pointerup"/);
     // Focusable, or the arrow handler can never receive a key.
     expect(cropper).toMatch(/tabIndex=\{0\}/);
+  });
+});
+
+describe("the quiet fill and the green panel (globals.css, ADR-0021)", () => {
+  const GLOBALS = strip(read("src/styles/globals.css"));
+  const fills = [...GLOBALS.matchAll(/--fill-quiet:\s*(#[0-9a-f]{6})/gi)].map(
+    (m) => parseColor(m[1]!) as RGB,
+  );
+  const lift = Number(
+    /--fill-quiet:\s*color-mix\(in srgb, var\(--text\) (\d+)%, var\(--glass-still\)\)/.exec(
+      GLOBALS,
+    )![1],
+  );
+  const tints = [
+    ...GLOBALS.matchAll(
+      /--glass-still:\s*color-mix\(in srgb, var\(--onyx\) (\d+)%, var\(--void\)\)/g,
+    ),
+  ].map((m) => Number(m[1]) / 100);
+
+  it("declares the fill for dark and both light paths", () => {
+    expect(fills).toHaveLength(3);
+    expect(fills[1]).toEqual(fills[2]);
+    expect(tints).toHaveLength(3);
+  });
+
+  THEMES.forEach(({ name, block }, i) => {
+    const token = (t: string) => parseColor(resolve(block, t)) as RGB;
+    const card = over(token("onyx"), tints[i]!, token("void"));
+    const onCard = over(token("text"), lift / 100, card);
+    for (const role of ["text", "silver", "accent-ink"]) {
+      it(`${name}: --${role} reads on the fill, on a page and on a card`, () => {
+        expect(contrast(token(role), fills[i]!)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrast(token(role), onCard)).toBeGreaterThanOrEqual(AA_TEXT);
+      });
+    }
+    it(`${name}: a control on a card is not the colour of the card`, () => {
+      expect(contrast(onCard, card)).toBeGreaterThan(1.1);
+    });
+  });
+
+  it("ink reads on green, and on the tints controls take there", () => {
+    const ink = parseColor(resolve(DARK_BLOCK, "on-laser")) as RGB;
+    const green = parseColor(resolve(DARK_BLOCK, "laser")) as RGB;
+    expect(contrast(ink, green)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(ink, over(ink, 0.09, green))).toBeGreaterThanOrEqual(AA_TEXT);
   });
 });

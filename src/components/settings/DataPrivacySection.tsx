@@ -77,7 +77,7 @@ export function DataPrivacySection({ deleteError }: { deleteError?: string }) {
           type="button"
           onClick={clearDraft}
           disabled={editorDraft.trim() === ""}
-          className="glass font-body min-h-[44px] shrink-0 rounded-xl px-4 text-sm text-text hover-hair transition-colors disabled:opacity-50"
+          className="btn-secondary min-h-[44px] shrink-0 px-4 text-sm disabled:opacity-50"
         >
           Clear draft
         </button>
@@ -104,7 +104,7 @@ export function DataPrivacySection({ deleteError }: { deleteError?: string }) {
           type="button"
           onClick={exportData}
           disabled={exporting}
-          className="glass font-body min-h-[44px] shrink-0 rounded-xl px-4 text-sm text-text hover-hair transition-colors disabled:opacity-60"
+          className="btn-secondary min-h-[44px] shrink-0 px-4 text-sm disabled:opacity-60"
         >
           {exporting ? "Exporting…" : "Export"}
         </button>
@@ -124,7 +124,7 @@ export function DataPrivacySection({ deleteError }: { deleteError?: string }) {
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="btn-destructive font-body min-h-[44px] shrink-0 rounded-xl px-4 text-sm"
+          className="btn-destructive font-body min-h-[44px] shrink-0 px-4 text-sm"
         >
           Delete…
         </button>

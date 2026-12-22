@@ -1,33 +1,20 @@
 "use client";
 
-import { memo, useRef, useState } from "react";
+import { memo, useRef } from "react";
 import { MODES, type ModeId } from "@/lib/constants";
 import { MODE_BLURB } from "@/lib/enhance/modes";
 
 /**
- * Mode instrument (remediation R5.1).  ONE glass chassis with six equal cells
- * (grid repeat(6,1fr)), icon-over-label, and a sliding Laser "lens-lock"
- * indicator behind the active cell — the same aperture motion as the brand
- * mark.  Active cell text/icon = --on-laser; inactive cell ICONS carry the
- * brand green via --accent-ink (Laser on dark, deep green on light — never raw
- * laser as a stroke on a light surface, §6) while their labels stay Silver.
- * Cell labels and the help-strip blurbs use `.cap-trim` so their glyphs — not
- * the font's ascent/descent headroom — are what gets vertically centered in
- * each pill.  Symmetric at 360/390/430px.
+ * The mode selector, and the headline of the screen (ADR-0021).
  *
- * A one-line helper sits IN FLOW below the rig (above the composer): plain
- * secondary text showing one mode description — the hovered/focused cell,
- * falling back to the active mode. (The 2026-07 UX audit demoted the old
- * onyx card + caret: the explanation is guidance, not a surface, and must
- * not cost a full card of vertical space.)  That ruling still stands and is
- * why the helper carries `.ambient-scrim` rather than a glass tier: the
- * scrim is a FILL only — no hairline, no sheen, no blur — added because
- * this is the one caption with nothing between it and the ambient layer,
- * where a drifting bloom spends most of the light-theme Silver contrast
- * margin. A glass tier here would have re-created exactly the card the
- * audit removed; a wash costs no card and no caret.  All six blurbs stay
- * stacked in one grid cell, so the line is sized by the longest description
- * and never shifts layout as the described mode changes.
+ * The chosen mode's name is set as large as the panel allows, with one line
+ * saying what it does, over six round icon buttons. The buttons carry no
+ * printed label: the name above them IS the label, it changes the moment one
+ * is tapped, and picking a mode costs nothing until ENHANCE. Each still has its
+ * own accessible name, and a tooltip for a mouse.
+ *
+ * All six blurbs stay stacked in one grid cell, so the line is sized by the
+ * longest and nothing below moves as the mode changes.
  */
 export const ModeRig = memo(function ModeRig({
   activeMode,
@@ -42,29 +29,44 @@ export const ModeRig = memo(function ModeRig({
   );
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  /** Transient hover/focus preview; the helper falls back to the active mode. */
-  const [previewMode, setPreviewMode] = useState<ModeId | null>(null);
-  const shownMode = previewMode ?? activeMode;
-
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
+      {/* Hidden from assistive tech: the checked radio already says it. Keyed,
+          so the new name wipes in each time. */}
+      <p
+        key={activeMode}
+        aria-hidden="true"
+        data-mode-name=""
+        className="display-xl display-xl-in uppercase text-text"
+      >
+        {MODES[activeIndex]!.label}
+      </p>
+      <div id="mode-help-strip" className="mt-1.5 grid items-start">
+        {MODES.map((mode) => {
+          const shown = mode.id === activeMode;
+          return (
+            <p
+              key={mode.id}
+              aria-hidden={!shown}
+              className={[
+                "font-body col-start-1 row-start-1 text-[0.9375rem] font-medium leading-snug text-text min-[390px]:text-base",
+                shown ? "" : "invisible",
+              ].join(" ")}
+            >
+              {MODE_BLURB[mode.id]}
+            </p>
+          );
+        })}
+      </div>
+
       {/* A radiogroup, not a tablist: this is a pick-one control with no panels,
           and radios carry the arrow-key + roving-tabindex contract implemented
-          below (WCAG AA — previously the roles promised keys that did nothing). */}
+          below (WCAG AA). */}
       <div
         role="radiogroup"
         aria-label="Enhancement mode"
-        // Grid columns derive from MODES.length, not a hardcoded 6 (DSN-006):
-        // a seventh mode reflows the chassis instead of overflowing it. The
-        // keyboard nav already used MODES.length; this closes the last two
-        // literals (grid + indicator width).
-        style={{ gridTemplateColumns: `repeat(${MODES.length}, minmax(0, 1fr))` }}
-        className="glass relative grid gap-0 rounded-2xl p-1"
+        className="relative mt-2.5 flex justify-between [--mode-d:2.75rem] min-[360px]:[--mode-d:3rem]"
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            setPreviewMode(null);
-            return;
-          }
           const last = MODES.length - 1;
           let next: number;
           switch (e.key) {
@@ -90,15 +92,19 @@ export const ModeRig = memo(function ModeRig({
           cellRefs.current[next]?.focus();
         }}
       >
-        {/* Sliding lens-lock indicator — one sixth wide, translates to the cell. */}
+        {/* The selection: one disc that slides from button to button. Its
+            wrapper is exactly one step wide, so a step is 100% of itself. */}
         <span
           aria-hidden="true"
-          className="selected-ink pointer-events-none absolute inset-y-1 left-1 rounded-xl bg-laser transition-transform [transition-duration:var(--motion-slide)] [transition-timing-function:var(--ease-out)]"
+          data-mode-disc=""
+          className="pointer-events-none absolute inset-y-0 left-0 z-[1] transition-transform [transition-duration:var(--motion-slide)] [transition-timing-function:var(--ease-out)]"
           style={{
-            width: `calc((100% - 0.5rem) / ${MODES.length})`,
-            transform: `translateX(calc(${activeIndex} * 100%))`,
+            width: `calc((100% - var(--mode-d)) / ${MODES.length - 1})`,
+            transform: `translateX(${activeIndex * 100}%)`,
           }}
-        />
+        >
+          <span className="block h-[var(--mode-d)] w-[var(--mode-d)] rounded-full bg-laser" />
+        </span>
         {MODES.map((mode, i) => {
           const active = activeMode === mode.id;
           return (
@@ -106,85 +112,25 @@ export const ModeRig = memo(function ModeRig({
               key={mode.id}
               type="button"
               role="radio"
+              aria-label={mode.label}
               aria-checked={active}
+              title={mode.label}
               tabIndex={active ? 0 : -1}
               ref={(el) => {
                 cellRefs.current[i] = el;
               }}
-              aria-describedby={shownMode === mode.id ? "mode-help-strip" : undefined}
+              aria-describedby={active ? "mode-help-strip" : undefined}
               onClick={() => onSelect(mode.id)}
-              onMouseEnter={() => setPreviewMode(mode.id)}
-              onMouseLeave={() => setPreviewMode(null)}
-              onFocus={() => setPreviewMode(mode.id)}
-              onBlur={() => setPreviewMode(null)}
-              className={[
-                // Type is uniform 10px / tight tracking at EVERY width and the
-                // cell keeps only px-0.5, because the two 8-char labels
-                // (Condense, Reformat) wrap otherwise — the 11px ≥360 step and
-                // px-1 both cost more horizontal room than the widest word has,
-                // even at 320. Pinned across 320–430 by authed.spec's "one
-                // line" guard so the fit can't silently regress again.
-                "font-body relative z-10 flex min-h-[56px] flex-col items-center justify-center gap-1 overflow-hidden rounded-xl px-0 py-2 text-[0.625rem] font-medium transition-colors",
-                active ? "text-on-laser" : "text-silver hover:text-chalk",
-              ].join(" ")}
+              className="relative flex h-[var(--mode-d)] w-[var(--mode-d)] items-center justify-center rounded-full bg-[color-mix(in_srgb,currentColor_9%,transparent)]"
             >
-              {/* Inactive icons take the theme-aware green; the active icon
-                  inherits the cell's --on-laser so it stays legible on the
-                  Laser lens-lock fill. */}
-              <ModeIcon id={mode.id} className={active ? undefined : "text-accent"} />
-              {/* Tracking lives HERE, not only on the button: this span's own
-                  letter-spacing beats an inherited value, so a cell-level class
-                  never reaches the label — the trap that let Condense/Reformat
-                  overflow before. `tracking-tight` at every width is the
-                  compaction that (with px-0.5 and 10px above) fits all six on
-                  one line 320–430.
-                  overflow-wrap:anywhere is the 200%-text-scale valve (audit
-                  VAR-01), left intact: at default sizes every label fits and
-                  nothing breaks, but under OS/browser font scaling a single
-                  word may exceed the cell — breaking mid-word and letting the
-                  cell grow taller beats clipping to fragments ('xpan', 'nden').
-                  `anywhere`, not break-words: this span is a FLEX item, and
-                  overflow-wrap:break-word does not lower min-content sizing
-                  there, so the word sized the box and clipped instead of
-                  breaking (measured). */}
-              <span className="cap-trim leading-none tracking-tight [overflow-wrap:anywhere]">
-                {mode.label}
+              <span
+                className={`relative z-[2] transition-colors ${
+                  active ? "text-on-laser" : "text-text"
+                }`}
+              >
+                <ModeIcon id={mode.id} />
               </span>
             </button>
-          );
-        })}
-      </div>
-
-      {/* Mode helper — concise secondary text, still not a card, but scrimmed:
-          this is the one on-screen caption sitting directly on the ambient
-          layer, and a bloom passing behind --silver text spends most of that
-          pair's contrast headroom, thin enough that an overlapping bloom or
-          the particle canvas's glow could take it below AA. `.ambient-scrim`
-          is a fill and nothing else — a glass tier here would give a one-line
-          caption a hairline and a sheen and make it read heavier than the
-          mode rail it describes. The stacked blurbs share one grid cell: the
-          tallest reserves the height (the scrim's padding is constant
-          regardless of which mode is shown, so it doesn't reintroduce a
-          layout shift on switch), the shown one cross-fades in. No aria-live:
-          hover-driven changes would chatter; aria-describedby on the shown
-          cell carries the association instead. */}
-      <div
-        id="mode-help-strip"
-        className="ambient-scrim grid items-start rounded-xl px-3 py-1.5 text-center"
-      >
-        {MODES.map((mode) => {
-          const shown = mode.id === shownMode;
-          return (
-            <p
-              key={mode.id}
-              aria-hidden={!shown}
-              className={[
-                "font-body col-start-1 row-start-1 text-balance text-xs leading-snug text-silver transition-opacity duration-150",
-                shown ? "opacity-100" : "opacity-0",
-              ].join(" ")}
-            >
-              {MODE_BLURB[mode.id]}
-            </p>
           );
         })}
       </div>
@@ -193,12 +139,12 @@ export const ModeRig = memo(function ModeRig({
 });
 
 /** 1.5px-stroke, rounded-join icons on a 24px grid (style-guide §1.4). */
-function ModeIcon({ id, className }: { id: ModeId; className?: string }) {
+function ModeIcon({ id }: { id: ModeId }) {
   const common = {
     viewBox: "0 0 24 24",
     fill: "none",
     "aria-hidden": true,
-    className: ["h-5 w-5 transition-colors", className].filter(Boolean).join(" "),
+    className: "h-[1.375rem] w-[1.375rem]",
   } as const;
   const stroke = {
     stroke: "currentColor",

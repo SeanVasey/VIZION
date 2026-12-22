@@ -101,7 +101,7 @@ export function CollectionSheet({
                     value={renameDraft}
                     onChange={(e) => setRenameDraft(e.target.value)}
                     maxLength={60}
-                    className="glass font-body min-w-0 flex-1 rounded-xl bg-transparent px-4 py-2.5 text-base text-text focus:outline-none"
+                    className="field font-body min-w-0 flex-1 px-4 py-2.5 text-base text-text focus:outline-none"
                   />
                   <button
                     type="button"
@@ -112,7 +112,7 @@ export function CollectionSheet({
                         () => setRenaming(null),
                       )
                     }
-                    className="btn-laser min-h-[44px] shrink-0 rounded-xl px-4 text-sm"
+                    className="btn-laser min-h-[44px] shrink-0 px-4 text-sm"
                   >
                     Save
                   </button>
@@ -129,8 +129,8 @@ export function CollectionSheet({
                   className={rowClass}
                 >
                   <span className="min-w-0 truncate">
-                    {c.name}
-                    <span className="ml-1.5 text-xs text-silver">{c.count}</span>
+                    {/* A real space: these are inline, so a margin alone reads "Drafts4". */}
+                    {c.name} <span className="ml-0.5 text-xs text-silver">{c.count}</span>
                   </span>
                   {current && (
                     <span aria-label="Current collection" className="text-accent">
@@ -186,13 +186,13 @@ export function CollectionSheet({
             onChange={(e) => setCreateDraft(e.target.value)}
             placeholder="New collection…"
             maxLength={60}
-            className="glass font-body min-w-0 flex-1 rounded-xl bg-transparent px-4 py-2.5 text-base text-text placeholder:text-silver focus:outline-none"
+            className="field font-body min-w-0 flex-1 px-4 py-2.5 text-base text-text placeholder:text-silver focus:outline-none"
           />
           <button
             type="button"
             disabled={pending || createDraft.trim() === ""}
             onClick={createAndMove}
-            className="btn-laser min-h-[44px] shrink-0 rounded-xl px-4 text-sm"
+            className="btn-laser min-h-[44px] shrink-0 px-4 text-sm"
           >
             Create
           </button>

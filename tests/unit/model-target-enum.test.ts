@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LEGACY_TARGET_IDS, TARGET_MODELS, type TargetModelId } from "@/lib/constants";
+import { RENAMED_TARGET_IDS, STORED_MODELS, type StoredTargetId } from "@/lib/constants";
 import {
   describeWriteError,
   enumMismatch,
@@ -151,7 +151,8 @@ function readGeneratedLabels(): string[] {
 
 const ops = readEnumOps();
 const migratedLabels = replayEnum(ops);
-const rosterIds: string[] = TARGET_MODELS.map((m) => m.id);
+/** Live plus retired: every id a stored row may carry. */
+const storedIds: string[] = STORED_MODELS.map((m) => m.id);
 
 describe("model_target enum contract", () => {
   it("replays every migration cleanly onto the pre-repo baseline", () => {
@@ -161,11 +162,13 @@ describe("model_target enum contract", () => {
     expect(new Set(migratedLabels).size).toBe(migratedLabels.length);
   });
 
-  it("creates exactly the ids the roster offers (a roster entry needs a migration)", () => {
-    const missingInDb = rosterIds.filter((id) => !migratedLabels.includes(id));
-    const orphanedInDb = migratedLabels.filter((l) => !rosterIds.includes(l));
+  it("holds exactly the ids the app knows, live and retired", () => {
+    const missingInDb = storedIds.filter((id) => !migratedLabels.includes(id));
+    const orphanedInDb = migratedLabels.filter((l) => !storedIds.includes(l));
     // Named separately so a failure says WHICH side is behind. `missingInDb`
     // non-empty is the bug that shipped: the app offers a model the enum lacks.
+    // An orphan is a label whose saved prompts would lose their model's name:
+    // dropping a model means moving it to RETIRED_MODELS, never deleting it.
     expect({ missingInDb, orphanedInDb }).toEqual({ missingInDb: [], orphanedInDb: [] });
   });
 
@@ -179,50 +182,40 @@ describe("model_target enum contract", () => {
     expect([...generated].sort()).toEqual([...migratedLabels].sort());
   });
 
-  it("pins the generated union to the roster union at compile time", () => {
+  it("pins the generated union to the stored-id union at compile time", () => {
     // This assignment is the real assertion: if the two unions diverge,
     // `Equal<…>` resolves to `false` and `npm run typecheck` fails here.
     type Equal<A, B> =
       (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-    const unionsMatch: Equal<Enums<"model_target">, TargetModelId> = true;
+    const unionsMatch: Equal<Enums<"model_target">, StoredTargetId> = true;
     expect(unionsMatch).toBe(true);
   });
 
-  it("maps every renamed-away id in LEGACY_TARGET_IDS to a current target", () => {
-    // A rename with no legacy entry leaves stale localStorage pointing at an id
-    // that no longer exists, which 400s on /api/enhance (lessons: 2026-07).
+  it("maps every renamed-away id to the label its rows carry now", () => {
     for (const op of ops) {
       if (op.kind !== "rename") continue;
-      const mapped = LEGACY_TARGET_IDS[op.from];
+      const mapped = RENAMED_TARGET_IDS[op.from];
       expect(
         mapped,
-        `${op.migration} renamed '${op.from}' with no LEGACY_TARGET_IDS entry`,
+        `${op.migration} renamed '${op.from}' with no RENAMED_TARGET_IDS entry`,
       ).toBeDefined();
       expect(
-        rosterIds,
-        `LEGACY_TARGET_IDS['${op.from}'] → '${mapped}' is not a live target`,
+        migratedLabels,
+        `RENAMED_TARGET_IDS['${op.from}'] → '${mapped}' is not a label in the DB`,
       ).toContain(mapped);
     }
   });
 
-  it("keeps the migration set inside the ids the enhance route accepts", () => {
-    // /api/enhance and savePromptAction both gate on TARGET_MODELS, so a label
-    // the DB has but the roster dropped can never be written — it would be a
-    // dead enum value, not a runtime failure. Asserted separately from the
-    // roster check so the two directions can't be confused in a failure report.
-    expect(migratedLabels.every((l) => rosterIds.includes(l))).toBe(true);
-  });
-
   it("never reuses a renamed-away id as a live target", () => {
     // Reviving a retired id would silently inherit the old value's rows.
-    for (const legacy of Object.keys(LEGACY_TARGET_IDS)) {
-      expect(rosterIds).not.toContain(legacy);
+    for (const legacy of Object.keys(RENAMED_TARGET_IDS)) {
+      expect(storedIds).not.toContain(legacy);
     }
   });
 
-  it("has a LEGACY_TARGET_IDS entry for every rename and no invented ones", () => {
+  it("has a RENAMED_TARGET_IDS entry for every rename and no invented ones", () => {
     const renamedAway = ops.filter((o) => o.kind === "rename").map((o) => o.from);
-    expect(Object.keys(LEGACY_TARGET_IDS).sort()).toEqual(
+    expect(Object.keys(RENAMED_TARGET_IDS).sort()).toEqual(
       [...new Set(renamedAway)].sort(),
     );
   });

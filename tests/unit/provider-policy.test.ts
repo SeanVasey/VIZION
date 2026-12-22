@@ -36,9 +36,6 @@ describe("provider key env correspondence (PRV-004)", () => {
   const perFile: Record<string, string[]> = {
     "anthropic.ts": [PROVIDER_KEY_ENV.anthropic],
     "openai.ts": [PROVIDER_KEY_ENV.openai],
-    "google.ts": [PROVIDER_KEY_ENV.google],
-    "mistral.ts": [PROVIDER_KEY_ENV.mistral],
-    "xai.ts": [PROVIDER_KEY_ENV.xai],
   };
   for (const [file, envs] of Object.entries(perFile)) {
     it(`${file} reads exactly its PROVIDER_KEY_ENV name`, () => {
@@ -48,22 +45,6 @@ describe("provider key env correspondence (PRV-004)", () => {
       }
     });
   }
-
-  it("openai-compat.ts declares each compat provider's PROVIDER_KEY_ENV name", () => {
-    const src = read("src", "lib", "providers", "openai-compat.ts");
-    for (const provider of [
-      "deepseek",
-      "meta",
-      "minimax",
-      "moonshot",
-      "perplexity",
-      "qwen",
-      "zai",
-    ] as const) {
-      const env = PROVIDER_KEY_ENV[provider];
-      expect(src, `${provider} → ${env}`).toMatch(new RegExp(`keyEnv:\\s*"${env}"`));
-    }
-  });
 });
 
 describe("uniform connection policy (PRV-002)", () => {
@@ -73,9 +54,7 @@ describe("uniform connection policy (PRV-002)", () => {
   //
   // DERIVED, not listed. A hardcoded roster asserts the policy over the files
   // that existed the day it was written, and the next adapter is simply not
-  // covered — which is the same failure as `google.ts` sitting outside the
-  // deadline rollout for five review rounds because it "wasn't shaped like an
-  // adapter". A module that wraps a provider stream IS a streaming adapter, so
+  // covered. A module that wraps a provider stream IS a streaming adapter, so
   // let the code say so: calling withIdleTimeout is the definition.
   const PROVIDER_DIR = join(ROOT, "src", "lib", "providers");
   const streamingSdkFiles = sourceFiles(PROVIDER_DIR)
@@ -88,20 +67,11 @@ describe("uniform connection policy (PRV-002)", () => {
     // A derived list that silently evaluates to [] would make every assertion
     // below vacuous — the loop would pass by running zero times. Pin the floor
     // and the known members so a broken derivation fails loudly instead.
-    expect(streamingSdkFiles).toEqual(
-      expect.arrayContaining([
-        "anthropic.ts",
-        "mistral.ts",
-        "openai-compat.ts",
-        "openai.ts",
-        "xai.ts",
-      ]),
-    );
-    expect(streamingSdkFiles.length).toBeGreaterThanOrEqual(5);
+    expect(streamingSdkFiles).toEqual(["anthropic.ts", "openai.ts"]);
   });
 
   it("every provider that opens a connection takes a budget first", () => {
-    // The companion to the roster above, and the rule google.ts broke: a
+    // The companion to the roster above: a
     // module does not escape the policy by being shaped differently. Anything
     // in providers/ that constructs an SDK client or issues a raw fetch must
     // derive its bound from the invocation's one wall.
@@ -121,7 +91,7 @@ describe("uniform connection policy (PRV-002)", () => {
       "a provider module that opens a connection must bound it via providerBudget()",
     ).toEqual([]);
     // Guard the guard: if the detector stops matching, this says so.
-    expect(opensConnection.length).toBeGreaterThanOrEqual(6);
+    expect(opensConnection.length).toBeGreaterThanOrEqual(3);
   });
 
   for (const file of streamingSdkFiles) {
@@ -242,31 +212,6 @@ describe("uniform connection policy (PRV-002)", () => {
     expect(src).toMatch(/deadline,/);
   });
 
-  it("google.ts resets its abort clock on every chunk, on the CALLER's wall", () => {
-    // Gemini is a raw fetch with no SDK to wrap, so it carries the same policy
-    // by hand: one AbortController, a total backstop, and an idle timer
-    // re-armed inside the read loop.
-    //
-    // Being hand-rolled is precisely why it was the last adapter still arming
-    // a fresh 285s total: it did not LOOK like the SDK adapters, so when the
-    // route began passing a deadline this file was threaded it and then never
-    // read it. "Every adapter except the one shaped differently" is how an
-    // invariant survives five review rounds and still fails in production.
-    const src = read("src", "lib", "providers", "google.ts");
-    expect(src).toContain("PROVIDER_IDLE_MS");
-    expect(src).toMatch(
-      /const \{ deadline, timeoutMs \} = providerBudget\(\s*"google",\s*opts\.deadline,?\s*\)/,
-    );
-    // The total is cut from the wall, and the idle timer can never outlast it.
-    expect(src).toMatch(
-      /setTimeout\(\s*\(\)\s*=>\s*controller\.abort\(\),\s*timeoutMs\)/,
-    );
-    expect(src).toMatch(/Math\.min\(PROVIDER_IDLE_MS,\s*remainingMs\(deadline\)\)/);
-    // Re-armed AFTER a successful read — an idle timer set once is just a
-    // total deadline wearing a different name.
-    expect(src).toMatch(/await reader\.read\(\);[\s\S]{0,200}?armIdle\(\)/);
-  });
-
   it("vision.ts keeps a flat deadline, because /api/media is bounded", () => {
     // Deliberately NOT the streaming policy: one-shot analysis under a
     // maxDuration=60 route, where a whole-request deadline is correct. It has
@@ -275,7 +220,6 @@ describe("uniform connection policy (PRV-002)", () => {
     const src = read("src", "lib", "providers", "vision.ts");
     expect(src).toMatch(/timeout:\s*MEDIA_TIMEOUT_MS/);
     expect(src).toMatch(/maxRetries:\s*PROVIDER_MAX_RETRIES/);
-    expect(src).toMatch(/AbortSignal\.timeout\(MEDIA_TIMEOUT_MS\)/);
   });
 
   it("the enhance route's window stays above the adapters' total backstop", () => {

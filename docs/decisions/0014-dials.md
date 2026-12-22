@@ -1,7 +1,8 @@
 # 14. Dials: the slider is the control, not an accelerator over one
 
 Date: 2026-08-11
-Status: accepted (supersedes the interaction model of
+Status: capsule and gesture engine superseded by [0022](./0022-slider-in-place.md)
+(2026-12-22), `use-hold-drag.ts` deleted (supersedes the interaction model of
 [0012](./0012-hold-slider.md) — the gesture machinery, the focus pair, the
 exclusive claim and the whole edge-case ledger it accumulated over
 twenty-two review passes are RETAINED and still live in

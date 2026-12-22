@@ -26,7 +26,7 @@ const VERB: Record<ActivityType, string> = {
 export function ActivityFeed({ events }: { events: Event[] }) {
   return (
     <section aria-label="Activity">
-      <h2 className="font-body mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wider text-silver">
+      <h2 className="font-body mb-2 flex items-center gap-1.5 text-lg font-semibold text-text">
         {/* Stroked history mark on the 24px grid — replaces the old ⟲ emoji,
             which rendered in the platform font next to real SVG icons. */}
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
@@ -41,13 +41,13 @@ export function ActivityFeed({ events }: { events: Event[] }) {
         Activity
       </h2>
       {events.length === 0 ? (
-        <div className="glass rounded-2xl p-5 text-center text-sm text-muted">
+        <div className="glass rounded-3xl p-5 text-center text-sm text-muted">
           Your activity feed will stream created, enhanced, saved, shared, and restored
           events.
         </div>
       ) : (
         // overflow-hidden clips the row hover fill to the rounded corners.
-        <ul className="glass flex flex-col divide-y divide-hair overflow-hidden rounded-2xl">
+        <ul className="glass flex flex-col divide-y divide-hair overflow-hidden rounded-3xl">
           {events.map((e) => {
             const title =
               e.meta && typeof e.meta === "object" && "title" in e.meta

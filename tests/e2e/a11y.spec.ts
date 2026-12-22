@@ -23,7 +23,7 @@ async function analyze(page: import("@playwright/test").Page): Promise<AxeResult
   // time, so a scan landing inside the footer's rise-and-fade (0.8s delay +
   // 0.8s ramp, fill `both`) measures translucent text over the canvas and
   // reports a contrast violation the resting page does not have. Infinite
-  // animations (the ambient blooms) never finish and are exempt; everything
+  // animations (the dial's one-time hint) never finish and are exempt; everything
   // finite must be done before axe looks.
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => {

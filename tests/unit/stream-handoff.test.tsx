@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useUIStore } from "@/stores/ui";
 import { useEnhanceViewStore } from "@/stores/enhance-view";
@@ -112,16 +112,13 @@ describe("streaming → result handoff", () => {
   });
 });
 
-describe("ENHANCE pending state", () => {
-  it("pairs a spinner with a label, so meaning never depends on motion", () => {
+describe("while a run is in flight", () => {
+  it("replaces the composer with the run and one way to stop it", () => {
     mockMutation.isPending = true;
-    const { container } = renderComposer();
-    const button = screen
-      .getAllByRole("button")
-      .find((b) => /Enhancing/.test(b.textContent ?? ""));
-    expect(button).toBeTruthy();
-    // Reduced-motion freezes the ring; the text is what still communicates.
-    expect(container.querySelector(".spinner")).not.toBeNull();
-    expect(button!.textContent).toMatch(/Enhancing…/);
+    renderComposer();
+    expect(screen.queryByLabelText("Prompt input")).toBeNull();
+    expect(screen.queryByRole("button", { name: /enhanc/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(mockMutation.reset).toHaveBeenCalledTimes(1);
   });
 });

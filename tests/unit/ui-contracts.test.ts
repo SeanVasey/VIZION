@@ -5,11 +5,10 @@ import { describe, expect, it } from "vitest";
 /**
  * The scroll-smoothness contract.
  *
- * Frosted glass is expensive to MOVE: every `.glass` panel makes the
- * compositor snapshot, blur and re-composite its backdrop once per frame, and
- * a library screen holds a dozen of them. Three mechanisms keep a scroll
- * gesture inside its frame budget, and each is easy to break from a distance —
- * hence these guards.
+ * Backdrop blur is expensive to MOVE: the compositor snapshots, blurs and
+ * re-composites once per frame. Panels are opaque now (ADR-0019), so only the
+ * chrome bars and the FAB still pay it; the mechanisms below keep a scroll
+ * gesture inside its frame budget, and each is easy to break from a distance.
  */
 const ROOT = join(__dirname, "..", "..");
 const CSS = readFileSync(join(ROOT, "src", "styles", "globals.css"), "utf8");
@@ -35,147 +34,20 @@ describe("UI contracts", () => {
      * to an opaque fill made the library/settings greys visibly shift with
      * every gesture — the resting composite varies with the ambient ground
      * behind each panel, so no scroll-time restyle can match it. The
-     * contract is now that there is NONE: panels keep blur, grain and fill
-     * in motion. The e2e scroll specs assert the same from a real engine.
+     * contract is that there is NONE: a panel looks the same in motion as
+     * at rest. The e2e scroll specs assert the same from a real engine.
      */
     it("has no [data-scrolling] .glass rule — scroll-time panel restyles are banned", () => {
       expect(
         block(/^\[data-scrolling\]\s+\.glass\b/),
-        "a scroll-time .glass restyle is back; read the scroll-gate comment in globals.css",
+        "a scroll-time .glass restyle is back; read this block's header",
       ).toBe("");
     });
 
-    it("stands down the FAB's lens only, with the prefixed property", () => {
-      // The FAB earns the one remaining gate: it is FIXED over the list, so
-      // its snapshot is re-blurred on every frame of every scroll — and its
-      // 82%-Laser fill makes the swap invisible in a way the panels' varying
-      // grey composites never were. Safari still needs the prefixed property.
-      const decls = block(/^\[data-scrolling\]\s+\.fab-glass::before$/);
-      expect(decls, "no [data-scrolling] .fab-glass::before rule").not.toBe("");
-      expect(decls).toMatch(/(^|[\s;])backdrop-filter:\s*none/);
-      expect(decls).toMatch(/-webkit-backdrop-filter:\s*none/);
-    });
-
-    it("scopes the scroll gate to the FAB alone", () => {
-      // An allowlist, not a count: anything else joining the gate — panels,
-      // chrome bars (~0.42-opaque, text would read through them unblurred),
-      // ambient layers — re-introduces a two-state rendering somewhere.
-      const heads = [...RULES.matchAll(/([^{}]+)\{/g)]
-        .map((m) => m[1]!.trim())
-        .filter((h) => h.includes("[data-scrolling]"));
-      expect(new Set(heads)).toEqual(new Set(["[data-scrolling] .fab-glass::before"]));
-    });
-
-    it("keeps the chrome bars discoverable to the halo's clamp", () => {
-      // The halo clamps to the app's fixed bars by MEASURING them through the
-      // `data-chrome-bar` contract, because their real heights include
-      // env(safe-area-inset-*) — about 98px on a notched phone against the
-      // 64px `--bottom-nav-h` alone suggests, and no test here can emulate a
-      // non-zero inset (Codex review, PR #110). Losing the attribute would not
-      // fail anything else: the clamp silently falls back to the viewport
-      // edges and the halo paints into the bar again on exactly the devices no
-      // suite covers. Both bars, by their real class, must carry it.
-      const files = [
-        "src/components/ScreenHeader.tsx",
-        "src/components/nav/BottomNav.tsx",
-      ];
-      for (const file of files) {
-        const src = readFileSync(join(ROOT, file), "utf8");
-        expect(src, `${file} lost data-chrome-bar`).toContain('data-chrome-bar=""');
-      }
-    });
-
-    it("pauses the resting dial's pulse under a live capsule", () => {
-      // The blur's whole performance case is one filter pass over a backdrop
-      // that genuinely holds still, and "static" is a claim about the CONTENT
-      // beneath it, not about the layer (lessons.md, twentieth pass). The mini
-      // hint's ring is an `infinite` animation on the RESTING pill — the
-      // object dead centre under the halo — and `.hold-slider-conceal` hides
-      // that pill by OPACITY, so it is still painted and still invalidating.
-      // Unpaused, it would re-filter the halo every frame of every gesture.
-      expect(
-        block(/\[data-hold-gesture\]\s+\.hold-hint-pulse::after/),
-        "the mini-hint pulse is missing from the world-pause list",
-      ).toMatch(/animation-play-state:\s*paused/);
-    });
-  });
-
-  describe("the halo feathers, never plateaus", () => {
-    /**
-     * The 84% plateau that amendment 1b tuned for maximum obscuring read as a
-     * hard grey bubble extruding around the capsule (owner direction,
-     * 2026-08-15), and the halo now FEATHERS: a solid core no wider than half
-     * the ellipse, then a monotonic multi-stop decay to transparent at the
-     * edge. This pins the SHAPE, not the numbers — a retune can move stops,
-     * but a plateau past 50% or a cliff at the edge is the rejected look
-     * coming back. Applies to both layers: the blur's mask and the dim are
-     * one falloff drawn twice, and the dim is also what every stand-down
-     * rung ships, so it must carry the feather on its own.
-     */
-    type Stop = { alpha: number; at: number };
-
-    function alphaStops(gradient: string): Stop[] {
-      const out: Stop[] = [];
-      const re =
-        /(#000|transparent|rgba\(0,\s*0,\s*0,\s*([\d.]+)\)|color-mix\(in srgb,\s*var\(--void\)\s+([\d.]+)%,\s*transparent\))\s+([\d.]+)%/g;
-      for (const m of gradient.matchAll(re)) {
-        const alpha =
-          m[1] === "#000"
-            ? 1
-            : m[1] === "transparent"
-              ? 0
-              : m[2] !== undefined
-                ? Number(m[2])
-                : Number(m[3]!) / 100;
-        out.push({ alpha, at: Number(m[4]!) });
-      }
-      return out;
-    }
-
-    function expectFeathered(stops: Stop[], label: string): void {
-      expect(stops.length, `${label}: too few stops to feather`).toBeGreaterThanOrEqual(
-        6,
-      );
-      const last = stops[stops.length - 1]!;
-      expect(last.alpha, `${label}: must end transparent`).toBe(0);
-      expect(last.at, `${label}: the fade must reach the edge`).toBe(100);
-      for (let i = 1; i < stops.length; i++) {
-        expect(stops[i]!.at, `${label}: stop positions must increase`).toBeGreaterThan(
-          stops[i - 1]!.at,
-        );
-        expect(
-          stops[i]!.alpha,
-          `${label}: alpha must decay monotonically`,
-        ).toBeLessThanOrEqual(stops[i - 1]!.alpha);
-      }
-      const peak = stops[0]!.alpha;
-      const coreEnd = stops.filter((s) => s.alpha === peak).pop()!;
-      expect(
-        coreEnd.at,
-        `${label}: a solid core past half the ellipse is a plateau again`,
-      ).toBeLessThanOrEqual(50);
-      const decay = stops.filter((s) => s.alpha < peak && s.alpha > 0);
-      expect(
-        decay.length,
-        `${label}: needs a gradual decay, not a cliff`,
-      ).toBeGreaterThanOrEqual(4);
-    }
-
-    it("feathers the blur's mask, identically in both prefixes", () => {
-      const decls = block(/^\.hold-slider-blur$/);
-      const masks = [
-        ...decls.matchAll(/mask-image:\s*radial-gradient\(([\s\S]*?)\);/g),
-      ].map((m) => m[1]!);
-      expect(masks, "expected the prefixed + unprefixed mask pair").toHaveLength(2);
-      expect(masks[0], "the -webkit- and standard masks must not drift").toBe(masks[1]);
-      expectFeathered(alphaStops(masks[0]!), ".hold-slider-blur mask");
-    });
-
-    it("feathers the dim with the same profile", () => {
-      const decls = block(/^\.hold-slider-scrim$/);
-      const gradient = decls.match(/background-image:\s*radial-gradient\(([\s\S]*?)\);/);
-      expect(gradient, "no radial-gradient on .hold-slider-scrim").not.toBeNull();
-      expectFeathered(alphaStops(gradient![1]!), ".hold-slider-scrim");
+    it("has no scroll gate at all", () => {
+      // The last one belonged to the floating button, which is gone. Anything
+      // joining a scroll gate re-introduces a two-state rendering somewhere.
+      expect(RULES).not.toContain("data-scrolling");
     });
   });
 
@@ -302,8 +174,7 @@ describe("UI contracts", () => {
      * A `backdrop-filter` makes an element a stacking context and a
      * containing block for `position: fixed` descendants — so a fixed
      * element inside a `.glass` subtree would anchor to the panel, not the
-     * viewport (and the FAB's gate still TOGGLES its filter mid-scroll,
-     * where a contained descendant would visibly re-anchor and jump). Every
+     * viewport. Every
      * fixed overlay in the app is either portaled to <body> or a root-level
      * sibling; this pins that down so a new one has to make the decision
      * consciously.
@@ -312,16 +183,7 @@ describe("UI contracts", () => {
       ["components/ui/Sheet.tsx", "portaled to <body>"],
       ["components/ui/Toast.tsx", "portaled to <body>"],
       ["components/editor/KeyboardActionBar.tsx", "portaled to <body>"],
-      ["components/ui/HoldSlider.tsx", "portaled to <body>"],
-      ["components/background/AmbientNebula.tsx", "root-level ambient layer"],
       ["components/nav/BottomNav.tsx", "root-level chrome"],
-      // Rendered in the (app) layout as a SIBLING of {children}, so its
-      // ancestors are SafeAreaProvider's div/main and ToastProvider's
-      // fragment — none of them .glass. It sits outside every page's panels,
-      // so no panel's stacking context can capture it — and its OWN gate
-      // ([data-scrolling] .fab-glass::before) toggles a filter on its pseudo,
-      // not on an ancestor of anything fixed.
-      ["components/nav/NewPromptFab.tsx", "authed-shell chrome, sibling of {children}"],
       ["components/settings/SettingsPanel.tsx", "root-level sibling in the panel"],
     ]);
 

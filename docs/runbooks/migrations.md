@@ -176,65 +176,44 @@ select proname, md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), 
 - **Enum values cannot be dropped in Postgres.** An `ADD VALUE` is permanent —
   a typo'd label is forever. This is what makes step 4 worth running before the
   deploy rather than after.
-- **A `RENAME VALUE` needs a `LEGACY_TARGET_IDS` entry** in
-  `src/lib/constants.ts` plus a `version` bump in the `ui.ts` persist config, or
-  a stale localStorage selection 400s on `/api/enhance`. The enum-contract test
-  fails if the entry is missing, and `tests/unit/ui-store.test.ts` ties the
-  persist version to the size of the legacy map so the bump cannot be forgotten.
-  The same map is what the SERVER folds a retired id forward with
-  (`resolveTargetId`, used by `/api/enhance`, `/api/media` and the library and
-  draft save actions): a rename and a deploy are not atomic for a client, so a
-  tab left open across the deploy, or a save queued in the offline outbox, still
-  presents last roster's id. With the entry it is resolved to the live id;
-  without it, it is a 400.
+- **Renaming a label and retiring a model are different changes.** `RENAME VALUE`
+  rewrites the model on every saved prompt, so use it only when the label itself
+  was wrong. When a model is replaced or dropped, `ADD VALUE` the new one, leave
+  the old label, and move its entry from `TARGET_MODELS` to `RETIRED_MODELS` in
+  `src/lib/constants.ts` with a successor. Saved prompts then keep the name of
+  the model that wrote them, and the migration is safe to apply while the
+  previous build is still live
+  ([ADR-0020](../decisions/0020-claude-and-openai-only.md)).
+- **A `RENAME VALUE` needs a `RENAMED_TARGET_IDS` entry** in
+  `src/lib/constants.ts`. Both kinds of change need a `version` bump in the
+  `ui.ts` persist config, or a device keeps a pick the picker can't show. The
+  enum-contract test fails if a rename has no entry, and
+  `tests/unit/ui-store.test.ts` ties the persist version to the size of both
+  lists.
+  The server reads the same lists through two functions. `resolveTargetId` finds
+  the live model to **run** (`/api/enhance`, `/api/media`, drafts).
+  `resolveStoredTargetId` finds the label to **record or filter by** (library
+  saves, the offline outbox) and leaves a retired id alone.
 
-## The 2026-11-28 roster pair — NOT yet applied to the hosted project
+## The 2026-12-22 roster change — applied to the hosted project
 
-Two migrations ship with the twenty-one-model roster, and **neither has been
-applied to the hosted project** as of 2026-11-28. Deploy the code before they
-are and the hosted `model_target` enum is behind the app's roster: every write
-for a renamed or new target fails with `22P02` — the 2026-07-25 incident above,
-at eighteen labels instead of four, and this time including the default target.
+`20261222204423_claude_openai_roster_2026_12.sql` adds three labels:
+`opus_5_6`, `sonnet_5_6` and `gpt_6_3_astra`. It renames nothing and rewrites no
+rows, so no content-hash backfill is needed. Applied on 2026-12-22 and confirmed
+by reading the hosted enum back; the filename carries the version the ledger
+recorded.
 
-| file                                            | what it does                                                                                                                                       |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20261128094340_frontier_roster_2026_11.sql`    | 14 × `RENAME VALUE` (the renamed slots) + 4 × `ADD VALUE IF NOT EXISTS` (`haiku_5_5`, `gemini_4_carbon`, `gemini_4_neon`, `muse_wonder_1_0`)       |
-| `20261128094348_rehash_after_roster_rename.sql` | re-runs the Q5 content-hash backfill so stored hashes match the renamed labels (and repairs what the `20260808` and `20260911` renames left stale) |
-
-Order, and why:
-
-1. **Apply `20261128094340`** on its own. `ALTER TYPE … ADD VALUE` cannot run
-   inside a transaction block (Supabase applies each migration independently).
-   The renames are the tight direction — this one renames the **default**
-   target (`opus_5` → `opus_5_5`), so the window touches every user who has
-   never picked a model. `deepseek_v4`, `sonar_pro` and `glm_5_3` keep their
-   labels.
-2. **Apply `20261128094348`** after the enum change has committed.
-3. **Deploy** the code immediately — apply → deploy, never the reverse, and
-   keep the gap short.
-4. **`npm run check:db-enum -- --strict`** to confirm the hosted enum caught
-   up with the roster.
-5. **Regenerate `src/lib/supabase/database.types.ts` from the live schema**
-   (step 3 of "Applying a migration") and expect no diff. The committed file
-   already lists the twenty-one labels, and it cannot have come from the hosted
-   schema, which has not moved — so until this step runs it agrees with the
-   migration _files_, which is exactly the state the 2026-07-25 incident hid
-   behind.
-
-Client side, the same renames are carried by fourteen new `LEGACY_TARGET_IDS`
-entries and the UI store's persist `version` bump (7 → 8); both are in the
-code already and need no operator step. What to check after the deploy:
-`MODEL_*` / `PRICE_*` overrides that outlived the move
-(`docs/runbooks/providers.md`).
+Any other database needs it before this build runs against it: until then every
+write for those three models fails with `22P02`, including the default target.
 
 ## What the guardrails cover
 
-| Check                                        | Catches                                                                                                              | Blind to                                    |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `npm run typecheck`                          | roster ids that disagree with the generated types union                                                              | a hand-edited types file                    |
-| `npm run test` (`model-target-enum.test.ts`) | a roster entry with no migration; generated types that disagree with the migrations; a rename with no legacy mapping | whether the hosted project applied anything |
-| `npm run check:db-enum -- --strict`          | the hosted enum missing a roster label                                                                               | schema beyond `model_target`                |
-| `npm run test` (`library-hash.test.ts`)      | the hash FORMULA drifting from the bytes Postgres computed (a fixture pinned against the hosted project)             | stored hashes left stale by a rename        |
+| Check                                        | Catches                                                                                                       | Blind to                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `npm run typecheck`                          | roster ids that disagree with the generated types union                                                       | a hand-edited types file                    |
+| `npm run test` (`model-target-enum.test.ts`) | a roster entry with no migration; generated types that disagree with the migrations; a rename with no mapping | whether the hosted project applied anything |
+| `npm run check:db-enum -- --strict`          | the hosted enum missing a roster label                                                                        | schema beyond `model_target`                |
+| `npm run test` (`library-hash.test.ts`)      | the hash FORMULA drifting from the bytes Postgres computed (a fixture pinned against the hosted project)      | stored hashes left stale by a rename        |
 
 The first two run in CI. The third needs credentials
 (`NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, or the anon key) and

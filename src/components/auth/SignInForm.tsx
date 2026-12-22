@@ -178,7 +178,7 @@ export function SignInForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="glass font-body w-full rounded-xl bg-transparent px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
+          className="field font-body w-full px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
         />
         {withPassword && (
           <>
@@ -195,7 +195,7 @@ export function SignInForm({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="glass font-body w-full rounded-xl bg-transparent px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
+              className="field font-body w-full px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
             />
           </>
         )}
@@ -203,7 +203,7 @@ export function SignInForm({
           subtle
           type="submit"
           disabled={busy}
-          className="btn-laser font-body flex min-h-[48px] items-center justify-center rounded-xl px-6 text-base"
+          className="btn-laser font-body flex min-h-[48px] items-center justify-center px-6 text-base"
         >
           {busy
             ? withPassword

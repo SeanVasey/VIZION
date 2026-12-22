@@ -6,6 +6,59 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Claude and OpenAI only (ADR-0020)
+
+- **Eight models from two developers**, down from twenty-one from twelve:
+  Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5, GPT-6.3 Astra, GPT-6.2 Sol,
+  GPT-6.1 Terra and GPT-6 Luna. Opus 5.6 is the default.
+- **New versions:** Opus 5.5 → 5.6, Sonnet 5.5 → 5.6, GPT-6.2 Astra → 6.3. Prices
+  are unchanged. Opus 5.6 needs 30-day data retention on the Anthropic
+  organization.
+- **Saved prompts keep the model that wrote them.** A prompt made with Grok still
+  says Grok in the Library, in exports and in the model filter. Drafts, a pinned
+  model and an open tab move to a current model instead.
+- **Every model has the full thinking dial.** On GPT-6.3 Astra, Max sends
+  `xhigh`, the highest level OpenAI accepts on the endpoint VIZION uses.
+- **Only two provider keys are read:** `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
+- **The database already has the three new model labels**
+  (`20261222204423_claude_openai_roster_2026_12.sql`, applied 2026-12-22). It
+  changed no rows. Any other database needs it before this build runs.
+
+### A new look, with the choices on top (ADR-0021)
+
+- **Every signed-in screen opens on a panel of the brand green** with one word at
+  full size: the mode you picked on Enhance, the screen's name on Library and
+  Settings.
+- **Mode, model and thinking are on top**, the prompt is under them, and ENHANCE
+  rests on the bottom nav. It all fits 393×660 without scrolling, in every mode.
+- **The result has its own screen.** Original and Enhanced are one switch,
+  additions are highlighted, and Copy, Save, Refine and More sit on one bar.
+  "Edit prompt" goes back with your words intact.
+- **The thinking slider is dragged where it lies.** The thumb stays under your
+  finger and glides to the nearest level when you let go; nothing pops up over
+  the page, and it is one colour (ADR-0022). Auto's routing slider in the model
+  sheet is the same control.
+- **A run can be stopped** without losing the prompt.
+- **"New prompt" moved into the top bar** on Library and Settings. As a floating
+  button it covered "Save changes".
+- **Paste no longer waits for the field to be focused.** Clear and the token
+  estimate appear once there is something to clear.
+- **The "Originals stored / not kept" switch moved** behind the `?` beside
+  Attach, still reachable before a file is attached.
+- **The moving background, the glow and the glass are gone.** Fields and buttons
+  share one quiet fill, and a chosen option looks the same everywhere.
+- Mode descriptions are shorter, so each fits one line on a phone.
+
+### Fixed
+
+- **Collection counts are read as their own word.** The Move to collection sheet
+  announced "Drafts4" to screen readers; it now says "Drafts 4".
+
+### Security
+
+- **`jsdom` 25 → 27**, which brings `parse5` 8.1.1 and clears
+  GHSA-wp8c-jm64-5g84. Development-only: neither package ships.
+
 ### Back on Turbopack
 
 `dev`, `build` and the Playwright web server drop `--webpack` and use

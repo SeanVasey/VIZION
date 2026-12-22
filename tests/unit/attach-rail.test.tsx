@@ -1,16 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { useUIStore } from "@/stores/ui";
 
 /**
- * The attach rail's hierarchy.
+ * Attach, its help, and the storage switch.
  *
- * The capability blurb ("images are analyzed; video contributes its first
- * frame…") used to sit permanently under the rail as a two-line paragraph, and
- * paying for it squeezed the attach control down to a 12px text link — the one
- * thing in the tray that has to read as "upload a file". The words now live
- * behind the rail's `?`, and the button gets its size back.
+ * Attach is one of three pills under the prompt (ADR-0019). What happens to a
+ * file, and whether the original is kept, sit behind the `?` beside it: the
+ * words were a permanent paragraph once, and the switch a permanent chip. The
+ * switch must stay reachable BEFORE anything is attached, because it applies at
+ * upload time.
  */
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -35,7 +37,7 @@ function renderTray() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useUIStore.setState({ mediaStoreByDefault: true, targetModel: "opus_5_5" });
+  useUIStore.setState({ mediaStoreByDefault: true, targetModel: "opus_5_6" });
 });
 
 describe("attach rail", () => {
@@ -55,7 +57,8 @@ describe("attach rail", () => {
   it("points aria-controls at the panel it actually opens", () => {
     renderTray();
     fireEvent.click(helpToggle());
-    expect(screen.getByText(BLURB).id).toBe(helpToggle().getAttribute("aria-controls"));
+    const panel = document.getElementById(helpToggle().getAttribute("aria-controls")!);
+    expect(panel).toContainElement(screen.getByText(BLURB));
   });
 
   it("closes the panel on Escape from the button that opened it", () => {
@@ -68,27 +71,36 @@ describe("attach rail", () => {
   it("gives the attach control the size of a real button, not a text link", () => {
     renderTray();
     const cls = attachButton().className;
-    expect(cls).toContain("text-sm"); // was text-xs
-    expect(cls).toContain("min-h-[44px]");
-    expect(cls).toContain("pill");
+    // `.tool-word` is where the size lives, shared with Paste and Template.
+    expect(cls).toContain("tool-word");
+    const css = readFileSync(join(__dirname, "../../src/styles/globals.css"), "utf8");
+    const rule = /\.tool-word\s*\{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).toMatch(/min-height:\s*(44px|2\.75rem)/);
     expect(cls).not.toContain("text-xs");
   });
 
-  it("gives the originals dial real pill chrome with a state dot", () => {
+  it("closes from inside the panel too, and hands focus back to the ?", () => {
     renderTray();
+    fireEvent.click(helpToggle());
+    const dial = screen.getByRole("button", { name: /^Originals/ });
+    dial.focus();
+    fireEvent.keyDown(dial, { key: "Escape" });
+    expect(screen.queryByText(BLURB)).toBeNull();
+    expect(helpToggle()).toHaveFocus();
+  });
+
+  it("offers the originals switch before anything is attached", () => {
+    renderTray();
+    expect(screen.queryByRole("button", { name: /^Originals/ })).toBeNull();
+    fireEvent.click(helpToggle());
+
     const dial = screen.getByRole("button", { name: /^Originals/ });
     expect(dial).toHaveAttribute("aria-pressed", "true");
     expect(dial).toHaveTextContent("stored");
-    // The app chip recipe (LibraryFilterSheet/DraftsToolbar's quiet arm) —
-    // reversing the earlier "smaller and quieter" bare-text ruling — plus the
-    // hit-area extender the ~30px visual still needs.
-    expect(dial.className).toContain("rounded-full");
-    expect(dial.className).toContain("glass");
-    expect(dial.className).toContain("text-xs");
-    expect(dial.className).toContain("tap-44");
-    // Never the CTA treatment: it must not compete with Attach/ENHANCE.
+    expect(dial.className).toContain("min-h-[44px]");
+    // Never the CTA treatment: it reports a preference.
     expect(dial.className).not.toContain("bg-laser");
-    // Stored = filled pulse dot (decorative; the word carries the state).
+    // Stored = filled dot (decorative; the word carries the state).
     expect(dial.querySelector(".bg-pulse")).not.toBeNull();
 
     fireEvent.click(dial);
@@ -96,8 +108,8 @@ describe("attach rail", () => {
     const off = screen.getByRole("button", { name: /^Originals/ });
     expect(off).toHaveAttribute("aria-pressed", "false");
     expect(off).toHaveTextContent("not kept");
-    expect(off.querySelector(".bg-pulse")).toBeNull();
     // Not-kept = hollow dot, so the state never rides on color alone.
-    expect(off.querySelector(".border-hair")).not.toBeNull();
+    expect(off.querySelector(".bg-pulse")).toBeNull();
+    expect(off.querySelector(".border-silver")).not.toBeNull();
   });
 });

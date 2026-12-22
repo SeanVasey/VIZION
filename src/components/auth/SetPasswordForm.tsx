@@ -33,7 +33,7 @@ export function SetPasswordForm() {
         required
         minLength={MIN_PASSWORD_LENGTH}
         placeholder="New password"
-        className="glass font-body w-full rounded-xl bg-transparent px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
+        className="field font-body w-full px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
       />
       <label htmlFor="confirm" className="sr-only">
         Confirm password
@@ -46,7 +46,7 @@ export function SetPasswordForm() {
         required
         minLength={MIN_PASSWORD_LENGTH}
         placeholder="Confirm password"
-        className="glass font-body w-full rounded-xl bg-transparent px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
+        className="field font-body w-full px-4 py-3 text-center text-base text-text placeholder:text-muted focus:outline-none"
       />
       {/* Stated, not discovered by rejection — and `minLength` says nothing
           about the character classes the server also enforces. */}
@@ -54,7 +54,7 @@ export function SetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="btn-laser flex min-h-[48px] items-center justify-center rounded-xl px-6 text-base"
+        className="btn-laser flex min-h-[48px] items-center justify-center px-6 text-base"
       >
         {pending ? "Saving…" : "Set password & continue"}
       </button>

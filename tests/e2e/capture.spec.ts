@@ -28,8 +28,8 @@ const DOCS = path.resolve(
 );
 
 // Settle every finite entrance animation before the shutter, so nothing is
-// caught mid-fade (the footer rise, the hero lockup). Infinite animations (the
-// ambient blooms) never finish and are left running — they are the backdrop.
+// caught mid-fade (the footer rise, the hero lockup). Infinite animations
+// (the dial's one-time hint) never finish and are left running.
 async function settle(page: Page) {
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => {

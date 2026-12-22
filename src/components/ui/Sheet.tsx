@@ -29,7 +29,7 @@ import { createPortal } from "react-dom";
  * momentum instead: the inline transition finishes the throw, and the
  * keyframe exit is skipped so the panel doesn't snap back to rest first.
  *
- * Portaled to <body>: .glass-chrome/.glass-nav are containing blocks for
+ * Portaled to <body>: a filtered or transformed ancestor is a containing block for
  * position:fixed descendants (their layer promotion — see globals.css), so an
  * overlay rendered inside either bar would anchor to the bar, not the
  * viewport. The scrim wrapper is the fixed element; the panel itself is

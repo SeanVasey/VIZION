@@ -62,7 +62,7 @@ beforeEach(() => {
   useUIStore.setState({
     editorDraft: "",
     activeMode: "clarify",
-    targetModel: "opus_5_5",
+    targetModel: "opus_5_6",
   });
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText: vi.fn(async () => {}) },
@@ -82,16 +82,22 @@ function runEnhanceFirst() {
   fireEvent.click(screen.getByRole("button", { name: /enhance/i }));
 }
 
+/** The three refinements are one tap behind Refine. */
+function refineWith(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Refine" }));
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
 describe("refinement chips (composer wiring)", () => {
   it("Make shorter re-runs with the CURRENT OUTPUT as input and refine.kind", () => {
     runEnhanceFirst();
-    fireEvent.click(screen.getByRole("button", { name: "Make shorter" }));
+    refineWith("Make shorter");
     expect(mockMutation.mutate).toHaveBeenCalledTimes(2);
     const [req] = mockMutation.mutate.mock.calls[1]!;
     expect(req).toMatchObject({
       input: "an enhanced prompt",
       mode: "clarify",
-      target: "opus_5_5",
+      target: "opus_5_6",
       refine: { kind: "shorter" },
     });
     expect(req.refine.baseInput).toBeUndefined();
@@ -99,7 +105,7 @@ describe("refinement chips (composer wiring)", () => {
 
   it("Keep my tone carries the author's ORIGINAL input as baseInput", () => {
     runEnhanceFirst();
-    fireEvent.click(screen.getByRole("button", { name: "Keep my tone" }));
+    refineWith("Keep my tone");
     const [req] = mockMutation.mutate.mock.calls[1]!;
     expect(req.refine).toEqual({ kind: "tone", baseInput: "my original words" });
   });
@@ -108,7 +114,7 @@ describe("refinement chips (composer wiring)", () => {
     useUIStore.setState({
       editorDraft: "",
       activeMode: "reformat",
-      targetModel: "opus_5_5",
+      targetModel: "opus_5_6",
       reformatFormat: "xml",
     });
     render(
@@ -122,7 +128,7 @@ describe("refinement chips (composer wiring)", () => {
     fireEvent.click(screen.getByRole("button", { name: /enhance/i }));
     const [first] = mockMutation.mutate.mock.calls[0]!;
     expect(first).toMatchObject({ mode: "reformat", format: "xml" });
-    fireEvent.click(screen.getByRole("button", { name: "More detail" }));
+    refineWith("More detail");
     const [refine] = mockMutation.mutate.mock.calls[1]!;
     // The SUBMITTED run's knob rides the refine — not the live rail state.
     expect(refine).toMatchObject({ format: "xml", refine: { kind: "detail" } });
@@ -130,9 +136,10 @@ describe("refinement chips (composer wiring)", () => {
 
   it("a refined result keeps the ORIGINAL submitted input for the save payload", () => {
     runEnhanceFirst();
-    fireEvent.click(screen.getByRole("button", { name: "More detail" }));
-    // The collapsed-original toggle labels the input side as the previous
-    // result after a refine — proof view.refined flowed through.
-    expect(screen.getByRole("button", { name: /previous result/i })).toBeTruthy();
+    refineWith("More detail");
+    // After a refine the switch calls its input side the previous result, not
+    // the original: proof view.refined flowed through.
+    expect(screen.getByRole("button", { name: "Previous" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Original" })).toBeNull();
   });
 });

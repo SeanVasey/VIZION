@@ -45,7 +45,7 @@ export function MediaPreviewSheet({
             onClick={(e) => {
               if (!url) e.preventDefault();
             }}
-            className={`btn-laser font-body flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-4 text-sm ${
+            className={`btn-laser font-body flex min-h-[44px] flex-1 items-center justify-center px-4 text-sm ${
               url ? "" : "pointer-events-none opacity-50"
             }`}
           >
@@ -54,7 +54,7 @@ export function MediaPreviewSheet({
           <button
             type="button"
             onClick={() => onRemove(asset)}
-            className="btn-destructive font-body flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-4 text-sm"
+            className="btn-destructive font-body flex min-h-[44px] shrink-0 items-center justify-center px-4 text-sm"
           >
             Remove
           </button>

@@ -6,7 +6,7 @@
  * renders (the unit suites) and lives here once so the pair cannot drift.
  *
  * The CHEVRON is now Target's alone (ADR-0014). It stays because Target
- * genuinely opens a list — seventeen models across twelve developers — while
+ * genuinely opens a list while
  * the Thinking dial, which opens a slider, trades it for the grip. That is
  * the whole rule the owner set: a control looks like a dropdown only if it
  * is one. Keep this glyph out of any control that does not open a menu.
@@ -18,7 +18,7 @@ export const PICKER_TRIGGER_FALLBACK_CLASS =
  *  glyph language; decorative, each trigger carries its own text). */
 export function PickerChevron() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-silver">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-silver">
       <path
         d="M8 10l4 4 4-4"
         fill="none"

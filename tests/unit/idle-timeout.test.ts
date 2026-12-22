@@ -76,7 +76,7 @@ describe("withIdleTimeout", () => {
     await expect(
       (async () => {
         // Chunks every 5ms — silence never approaches the 200ms idle budget.
-        for await (const v of withIdleTimeout(ticker(1_000, 5), "meta", {
+        for await (const v of withIdleTimeout(ticker(1_000, 5), "openai", {
           idleMs: 200,
           totalMs: 120,
           cancel: () => {
@@ -100,7 +100,7 @@ describe("withIdleTimeout", () => {
     const started = Date.now();
     await expect(
       (async () => {
-        for await (const v of withIdleTimeout(ticker(1_000, 5), "zai", {
+        for await (const v of withIdleTimeout(ticker(1_000, 5), "openai", {
           idleMs: 5_000,
           totalMs: 120,
         })) {
@@ -160,7 +160,7 @@ describe("withIdleTimeout", () => {
     const started = Date.now();
     await expect(
       (async () => {
-        for await (const v of withIdleTimeout(sdkLike(), "qwen", {
+        for await (const v of withIdleTimeout(sdkLike(), "openai", {
           idleMs: 40,
           // Stands in for `stream.controller.abort()`: settles the pending
           // read so the queued return() can run.
@@ -195,7 +195,7 @@ describe("withIdleTimeout", () => {
     const started = Date.now();
     await expect(
       (async () => {
-        for await (const v of withIdleTimeout(source, "zai", { idleMs: 20 })) void v;
+        for await (const v of withIdleTimeout(source, "openai", { idleMs: 20 })) void v;
       })(),
     ).rejects.toThrow(ProviderError);
     expect(Date.now() - started).toBeLessThan(4_000);
@@ -213,7 +213,7 @@ describe("withIdleTimeout", () => {
         returned = true;
       }
     }
-    for await (const v of withIdleTimeout(counted(), "xai", {
+    for await (const v of withIdleTimeout(counted(), "openai", {
       idleMs: 500,
       cancel: () => {
         cancelled = true;
@@ -231,7 +231,7 @@ describe("withIdleTimeout", () => {
       throw new Error("upstream exploded");
     }
     const run = async () => {
-      for await (const v of withIdleTimeout(broken(), "mistral", { idleMs: 500 })) void v;
+      for await (const v of withIdleTimeout(broken(), "openai", { idleMs: 500 })) void v;
     };
     await expect(run()).rejects.toThrow("upstream exploded");
   });
@@ -278,7 +278,7 @@ describe("providerBudget", () => {
   });
 
   it("takes a fresh wall when the caller offers none, for direct/adapter use", () => {
-    const { deadline, timeoutMs } = providerBudget("zai");
+    const { deadline, timeoutMs } = providerBudget("openai");
     expect(deadline).toBeGreaterThan(Date.now());
     expect(timeoutMs).toBeGreaterThan(0);
   });

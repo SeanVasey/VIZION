@@ -18,25 +18,13 @@ import type { LengthId } from "@/lib/enhance/lengths";
 import { createEnvelopeScanner } from "@/lib/providers/json-stream";
 import { streamAnthropic } from "@/lib/providers/anthropic";
 import { streamOpenAI } from "@/lib/providers/openai";
-import { streamGoogle } from "@/lib/providers/google";
-import { streamMistral } from "@/lib/providers/mistral";
-import { streamXAI } from "@/lib/providers/xai";
-import {
-  streamDeepSeek,
-  streamMeta,
-  streamMiniMax,
-  streamMoonshot,
-  streamPerplexity,
-  streamQwen,
-  streamZai,
-} from "@/lib/providers/openai-compat";
 
 interface EnhanceArgs {
   input: string;
   mode: ModeId;
   target: TargetModelId;
   /** Reasoning depth in the app's ladder vocabulary (validated — and for
-   *  Auto, resolved — by the route). Absent = the target has no knob. */
+   *  Auto, resolved — by the route). */
   thinkingLevel?: ThinkingLevel;
   /** Refinement pass over an already-enhanced prompt (validated by the route). */
   refine?: EnhanceRefine;
@@ -125,16 +113,6 @@ export async function* enhanceStream({
   const streams: Record<Provider, ProviderStream> = {
     anthropic: streamAnthropic,
     openai: streamOpenAI,
-    deepseek: streamDeepSeek,
-    google: streamGoogle,
-    meta: streamMeta,
-    minimax: streamMiniMax,
-    mistral: streamMistral,
-    moonshot: streamMoonshot,
-    perplexity: streamPerplexity,
-    qwen: streamQwen,
-    xai: streamXAI,
-    zai: streamZai,
   };
 
   const scanner = createEnvelopeScanner("output");
@@ -143,17 +121,14 @@ export async function* enhanceStream({
   let stopReason: string | undefined;
   let tokenIn = 0;
   let tokenOut = 0;
-  // Billed-but-invisible reasoning tokens (PRV-003) — only ever consulted by
-  // the no-usage fallback below; provider-reported usage is authoritative.
-  let reasoningFloor = 0;
 
   let refusalCategory: string | undefined;
 
   for await (const chunk of streams[cfg.provider](system, userInput, cfg.model, {
     thinkingLevel,
     // The TARGET's vocabulary, not the provider's: two models behind one
-    // adapter can accept different effort words (Gemini 4 Carbon vs Neon).
-    ...(cfg.effort ? { effortVocabulary: cfg.effort } : {}),
+    // adapter can accept different effort words (GPT-6.3 Astra vs 6.2 Sol).
+    effortVocabulary: cfg.effort,
     deadline,
   })) {
     if (chunk.text) {
@@ -175,7 +150,6 @@ export async function* enhanceStream({
     }
     if (chunk.stopReason) stopReason = chunk.stopReason;
     if (chunk.refusalCategory) refusalCategory = chunk.refusalCategory;
-    if (chunk.estReasoningTokens) reasoningFloor += chunk.estReasoningTokens;
   }
 
   // A provider that never reported usage (defensive) still must count against
@@ -187,7 +161,7 @@ export async function* enhanceStream({
     usageEstimated = true;
   }
   if (tokenOut === 0 && raw.length > 0) {
-    tokenOut = Math.ceil(raw.length / 4) + reasoningFloor;
+    tokenOut = Math.ceil(raw.length / 4);
     usageEstimated = true;
   }
 
@@ -259,9 +233,8 @@ export async function* enhanceStream({
 }
 
 /** Stop/finish wire values that mean "the model ran out of output budget"
- *  (Anthropic: max_tokens · OpenAI-compat: length · Gemini: MAX_TOKENS ·
- *  Mistral: model_length). */
-const LENGTH_STOPS = new Set(["length", "max_tokens", "MAX_TOKENS", "model_length"]);
+ *  (Anthropic: max_tokens · OpenAI: length). */
+const LENGTH_STOPS = new Set(["length", "max_tokens"]);
 
 /** Buffered form — a drain of the stream, so there is exactly one code path.
  *  No production caller (the route streams); its sole consumer is the
