@@ -20,9 +20,9 @@ All notable changes to VIZION are documented here. The format follows
 - **Every model has the full thinking dial.** On GPT-6.3 Astra, Max sends
   `xhigh`, the highest level OpenAI accepts on the endpoint VIZION uses.
 - **Only two provider keys are read:** `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
-- **Apply `20261222200000_claude_openai_roster_2026_12.sql` before deploying.**
-  It adds three model labels and changes no rows. Without it, saves and runs on
-  the three new versions fail.
+- **The database already has the three new model labels**
+  (`20261222204423_claude_openai_roster_2026_12.sql`, applied 2026-12-22). It
+  changed no rows. Any other database needs it before this build runs.
 
 ### A new look, with the choices on top (ADR-0021)
 

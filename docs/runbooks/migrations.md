@@ -195,19 +195,16 @@ select proname, md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), 
   `resolveStoredTargetId` finds the label to **record or filter by** (library
   saves, the offline outbox) and leaves a retired id alone.
 
-## The 2026-12-22 roster change — NOT yet applied to the hosted project
+## The 2026-12-22 roster change — applied to the hosted project
 
-`20261222200000_claude_openai_roster_2026_12.sql` adds three labels:
+`20261222204423_claude_openai_roster_2026_12.sql` adds three labels:
 `opus_5_6`, `sonnet_5_6` and `gpt_6_3_astra`. It renames nothing and rewrites no
-rows, so no content-hash backfill is needed.
+rows, so no content-hash backfill is needed. Applied on 2026-12-22 and confirmed
+by reading the hosted enum back; the filename carries the version the ledger
+recorded.
 
-1. **Apply it before the new build goes live.** Until it is, every write for
-   those three models fails with `22P02`, including the default target. The
-   previous build ignores labels it doesn't know, so there is no hurry between
-   the two steps.
-2. **`npm run check:db-enum -- --strict`** to confirm the hosted enum caught up.
-3. **Regenerate `src/lib/supabase/database.types.ts`** and expect no diff. The
-   three labels were added to it by hand.
+Any other database needs it before this build runs against it: until then every
+write for those three models fails with `22P02`, including the default target.
 
 ## What the guardrails cover
 
