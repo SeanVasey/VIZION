@@ -71,7 +71,6 @@ beforeEach(() => {
     targetModel: "opus_5_6",
     thinkingLevel: null,
     reformatFormat: null,
-    dialTipSeen: true,
   });
 });
 

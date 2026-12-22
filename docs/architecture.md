@@ -83,10 +83,10 @@ draft, a pinned pick or an open tab.
 
 ONE reasoning-depth dial, for every model ([ADR-0018](./decisions/0018-one-ladder.md)):
 **Auto · Low · Medium · High · Max**. Every model takes one.
-It is a slider, not a menu: `role="slider"` on the pill, arrow keys stepping the
-ladder, and a capsule track that expands over the pill under a tap or a hold
-([ADR-0014](./decisions/0014-dials.md)); at the screen's edge a held drag keeps
-stepping on a timer (edge auto-step, ADR-0018).
+It is a slider, not a menu, and it is dragged where it lies: `ui/StopSlider`
+under the model's line, with the thumb under the finger and a glide to the
+nearest stop on release ([ADR-0022](./decisions/0022-slider-in-place.md)). Arrow
+keys step it. Auto's routing slider in the model sheet is the same component.
 
 The level rides the enhance request in the app's vocabulary (validated
 server-side against `THINKING_LEVELS`); the **adapter** translates it onto the

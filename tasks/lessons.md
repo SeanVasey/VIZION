@@ -4214,3 +4214,16 @@ test:e2e` hard-fails in global-setup until
   not stop that; a wash in the panel's own colour does.
 - **`colorScheme` in a screenshot script is not the app's theme.** The profile's
   saved theme wins, so a "light" capture was dark. Assert `data-theme` first.
+
+## 2026-12-22 — The slider in place (ADR-0022)
+
+- **A control that opens a second copy of itself has two of everything to keep in
+  step**: position, size, colour, focus, who owns the finger. The capsule took
+  1,300 lines of gesture code to do what one element does by being dragged.
+- **An element moved by `translateX(100%)` still has a box out there.** A strip
+  the width of the thumb's travel, slid right, made the page scroll sideways with
+  nothing visible sticking out. Anchor it to the far end and slide it back:
+  overflow to the left does not scroll. Measure `scrollWidth` at every value, not
+  only at rest.
+- **Make a control's touch box, not its ink, clear its neighbour.** A 6px negative
+  margin looked right and took the bottom of the model button.

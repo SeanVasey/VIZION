@@ -1,7 +1,8 @@
 # 12. The hold-slider: a press-and-hold drag accelerator over a tap trigger
 
 Date: 2026-08-09
-Status: **superseded in part** by [0014](./0014-dials.md) (2026-08-11) —
+Status: superseded by [0022](./0022-slider-in-place.md) (2026-12-22): the code it
+describes is deleted. Before that, **superseded in part** by [0014](./0014-dials.md) (2026-08-11) —
 read that first. This document remains the reference for the GESTURE:
 `use-hold-drag`'s two-phase claim, the pointer/keyboard/concealment edge
 cases accumulated over twenty-two review passes, the focus pair, the

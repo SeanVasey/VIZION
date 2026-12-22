@@ -34,6 +34,10 @@ All notable changes to VIZION are documented here. The format follows
 - **The result has its own screen.** Original and Enhanced are one switch,
   additions are highlighted, and Copy, Save, Refine and More sit on one bar.
   "Edit prompt" goes back with your words intact.
+- **The thinking slider is dragged where it lies.** The thumb stays under your
+  finger and glides to the nearest level when you let go; nothing pops up over
+  the page, and it is one colour (ADR-0022). Auto's routing slider in the model
+  sheet is the same control.
 - **A run can be stopped** without losing the prompt.
 - **"New prompt" moved into the top bar** on Library and Settings. As a floating
   button it covered "Save changes".

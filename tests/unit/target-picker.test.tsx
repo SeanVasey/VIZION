@@ -278,13 +278,10 @@ describe("TargetPicker — Auto routing preference", () => {
 
   it("renders one dial, not three radios and not three segments", () => {
     // A second radiogroup nested in the sheet's would break the roving
-    // contract (A11Y-002). ADR-0014 replaced the Segmented that solved that
-    // with a slider, which solves it the same way — one control, one tab
-    // stop — and says the extra thing three equal cells could not: Budget →
-    // Quality is a RAMP, and the capsule's growing fill is that ramp.
+    // contract (A11Y-002). A slider is one control and one tab stop,
+    // and its growing line says Budget to Quality is a ramp.
     openWithPreference();
     const dial = screen.getByRole("slider", { name: /auto routing preference/i });
-    expect(dial).toHaveTextContent("Balanced");
     expect(dial.getAttribute("aria-valuetext")).toBe("Balanced");
     expect(screen.queryByRole("group", { name: /auto routing preference/i })).toBeNull();
     expect(screen.queryByRole("button", { name: "Quality" })).toBeNull();

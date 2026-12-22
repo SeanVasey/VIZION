@@ -48,26 +48,15 @@ describe("reduced-effects gate covers every ambient layer", () => {
     expect(GATED_SELECTORS.every((s) => s.includes("[data-reduced-effects]"))).toBe(true);
   });
 
-  it.each([
-    ".result-shimmer::before",
-    ".dev-edge",
-    ".skeleton",
-    // The capsule's frosted ground and the resting dial's pulse ring — both
-    // added with the halo redesign, both decorative, both therefore owing the
-    // toggle an answer.
-    ".hold-slider-glass",
-    ".hold-hint-pulse::after",
-    // The ultra flood (2026-08-15): under the toggle it settles instantly —
-    // at the ultra stops the fill simply IS violet, no sweep.
-    ".hold-slider-wash",
-    // The sheen (ADR-0018): endless motion over the fill, removed outright.
-    ".hold-slider-sheen",
-  ])("%s is gated", (selector) => {
-    expect(
-      GATED_SELECTORS.some((s) => s.endsWith(` ${selector}`)),
-      `no [data-reduced-effects] rule targets ${selector}`,
-    ).toBe(true);
-  });
+  it.each([".result-shimmer::before", ".dev-edge", ".skeleton", ".stop-slider *"])(
+    "%s is gated",
+    (selector) => {
+      expect(
+        GATED_SELECTORS.some((s) => s.endsWith(` ${selector}`)),
+        `no [data-reduced-effects] rule targets ${selector}`,
+      ).toBe(true);
+    },
+  );
 });
 
 describe("glass depth tokens", () => {
@@ -88,43 +77,5 @@ describe("glass depth tokens", () => {
     for (const match of TOKENS.matchAll(/--glass-sheen:\s*([^;]*);/g)) {
       expect(match[1]!.trim().startsWith("inset")).toBe(true);
     }
-  });
-
-  it("ships the halo's mask both prefixed and unprefixed", () => {
-    // The halo's soft edge is a mask over a backdrop-filter — the app's first
-    // use of mask-image anywhere. It carries the -webkit- prefix for the same
-    // reason backdrop-filter and background-clip: text do, and the unprefixed
-    // property so it survives the prefix's retirement. Measured 2026-08-11:
-    // Chromium gates the filter with it; the WebKitGTK e2e build paints no
-    // backdrop-filter at all, so real Safari is unverified — which is exactly
-    // why the localization lives in the ELEMENT'S BOX (HoldSlider sizes it)
-    // and this mask only softens the edge.
-    const rule = /\n\s*\.hold-slider-blur\s*\{([^}]*)\}/.exec(CSS);
-    expect(rule).not.toBeNull();
-    expect(rule![1]).toMatch(/-webkit-mask-image:\s*radial-gradient/);
-    expect(rule![1]).toMatch(/(^|[\s;])mask-image:\s*radial-gradient/);
-  });
-
-  it("localizes the dim instead of washing the viewport", () => {
-    // What shipped first was a flat `--void 62%` fill over `fixed inset-0`,
-    // which on the light theme is 62% of a near-white across the whole screen
-    // (owner's red X, 2026-08-11). The dim keeps its full-viewport BOX — it is
-    // the input shield — and localizes in its paint, so this rule must be a
-    // radial gradient reading the capsule's centre, never a flat fill.
-    const rule = /\n\s*\.hold-slider-scrim\s*\{([^}]*)\}/.exec(CSS);
-    expect(rule).not.toBeNull();
-    expect(rule![1]).toMatch(/background-image:\s*radial-gradient/);
-    expect(rule![1]).toMatch(/var\(--dial-cx/);
-    expect(rule![1]).not.toMatch(/background-color/);
-  });
-
-  it("composes the capsule's lift shadow over the sheen, never replacing it", () => {
-    // box-shadow is a single property: the lift has to restate the lit top
-    // edge the capsule still wears, and it draws first.
-    const rule = /\n\s*\.hold-slider-lift\s*\{([^}]*)\}/.exec(CSS);
-    expect(rule).not.toBeNull();
-    const shadow = /box-shadow:\s*([\s\S]*?);/.exec(rule![1]!)![1]!;
-    expect(shadow.trim().startsWith("var(--glass-sheen)")).toBe(true);
-    expect(shadow).toMatch(/var\(--void\)/);
   });
 });

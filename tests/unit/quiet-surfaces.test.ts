@@ -60,7 +60,7 @@ describe("the green panel", () => {
     // Laser text on Laser is the failure this scope exists to prevent, so
     // every text role has to be re-pointed, not just the obvious ones.
     const decls = rule(".laser-panel");
-    for (const role of ["text", "chalk", "silver", "muted", "accent-ink", "ultra-ink"]) {
+    for (const role of ["text", "chalk", "silver", "muted", "accent-ink"]) {
       expect(decls, `--${role}`).toMatch(new RegExp(`--${role}:\\s*var\\(--ink-fill\\)`));
     }
     expect(decls).toMatch(/--laser:\s*var\(--ink-fill\)/);

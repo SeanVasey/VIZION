@@ -166,47 +166,6 @@
     }
   }
 
-  /* Ultra-tier ink — the violet marking the two reasoning depths above High
-     (xhigh · max) in the thinking meter. Ink (glyph strokes / text) plus
-     TEXT-FREE fills only — the hold-slider's capsule fill carries it as pure
-     decoration (the label beside it is the readout), which the text-AA
-     measurements below cover with margin against the 3:1 non-text bar. It is
-     never a fill under --on-laser ink, and never developer identity — the
-     --dev-* corridor is library-list-only. Lives here, not in the
-     LOCKED tokens.css — same containment as --glass-still above — and is
-     declared THREE times for the same reason: the light theme exists twice
-     (explicit choice + system path). The owner picked the ChatGPT-electric
-     family (#ab68ff), which measures 4.499:1 on the composited dark glass
-     card (#23252A) — a hair under the 4.5:1 text bar — so dark is tuned to
-     #b47aff: same hue, 6.50:1 page / 5.24:1 glass / 5.57:1 surface. Light
-     #7c3aed measures 4.99:1 page / 5.56:1 glass / 5.50:1 surface. Every
-     theme/surface combo clears text AA (pinned in tests/unit/a11y.test.ts),
-     so this ink can never join laser's thin-stroke-on-light failure class. */
-  /* --ultra-ink-hi is the ultra ink's SHIMMER partner (the hold-slider's peak
-     caption). It moves AWAY from the surface in each theme — lighter on dark,
-     darker on light — so it is strictly more contrasting than --ultra-ink
-     rather than merely different. That direction is the whole point: a
-     shimmer built from a bright wash would have raised contrast on dark and
-     dropped it below AA on light, which is the failure class --accent-ink
-     exists to avoid. Because both stops clear AA, every frame of the sweep
-     does too, whatever phase it is caught in. Dark #d9c2ff: 11.0:1 page /
-     8.9:1 glass. Light #4c1d95: 11.6:1 page / 12.9:1 glass. Pinned in
-     tests/unit/a11y.test.ts beside its partner. */
-  :root {
-    --ultra-ink: #b47aff;
-    --ultra-ink-hi: #d9c2ff;
-  }
-  :root[data-theme="light"] {
-    --ultra-ink: #7c3aed;
-    --ultra-ink-hi: #4c1d95;
-  }
-  @media (prefers-color-scheme: light) {
-    :root[data-theme="system"] {
-      --ultra-ink: #7c3aed;
-      --ultra-ink-hi: #4c1d95;
-    }
-  }
-
   body {
     /* No background here: html carries the token ground, and it guards
        overscroll too. */
@@ -319,638 +278,114 @@
     border-radius: 16px;
   }
 
-  /* The hold-slider's capsule fill (ui/HoldSlider). The eased width snap
-     between detents is the control's structural motion, so both stand-downs
-     collapse it to an instant jump: the OS-level preference and the app's
-     own reduced-effects knob (stamped on <html> by ReducedEffectsManager).
-     The gesture itself is unaffected — this gates presentation only.
+  /* The slider (ui/StopSlider, ADR-0022). Drawn in currentColor, so it is ink
+     on the green panel and the text colour on a sheet. `--slider-ground` is
+     whatever it sits on, for the stops the filled line has passed.
 
-     WIDTH only, deliberately: the fill no longer carries a background of its
-     own. It is a window onto the ramp below, which is anchored to the TRACK
-     and therefore never repaints as the window grows (HoldSlider's
-     rampGradient note). That removed the old background-color leg of this
-     transition along with the thing it was smoothing. */
-  .hold-slider-fill {
-    transition: width var(--motion-quick) ease-out;
+     Only transforms move: the thumb rides a strip exactly as wide as its own
+     travel, so a percentage is a position. During a drag there is no
+     transition, which is what keeps the thumb under the finger; on release it
+     glides to its stop. */
+  .stop-slider {
+    --thumb: 26px;
+    --slider-ground: var(--fill-quiet);
+    position: relative;
+    display: flex;
+    height: 44px;
+    align-items: center;
+    cursor: pointer;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-fill {
-      transition: none;
-    }
+  .laser-panel .stop-slider {
+    --slider-ground: var(--laser-fill);
   }
-  [data-reduced-effects] .hold-slider-fill {
-    transition: none;
+  .stop-slider-track {
+    position: relative;
+    width: 100%;
+    height: var(--thumb);
   }
-
-  /* The ramp itself — the gradient is composed in HoldSlider from the live
-     detent list, so nothing about the COLOR lives here; this rule owns only
-     how it is painted. Sized to the track, pinned left, clipped by the fill. */
-  .hold-slider-ramp {
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-  }
-
-  /* The starfield: specks drifting inside the fill, the reference control's
-     texture. Four radial gradients on one 96x48 tile, translated by exactly
-     one tile width so the loop is seamless — no image, no canvas, nothing for
-     the CSP to allow, and one compositor-friendly background-position
-     animation for the whole field.
-
-     It is an ORNAMENT and it lives under a capsule that also freezes the
-     world (data-hold-gesture), so it is one of the very few animations
-     deliberately NOT in that pause list: pausing the thing the gesture exists
-     to show would be self-defeating, and the focus blur already stands down
-     over any backdrop that cannot hold still (dynamicBackdrop). Both
-     stand-downs remove it outright rather than freezing it — a static
-     starfield is speckle, not texture. */
-  .hold-slider-stars {
-    background-image:
-      radial-gradient(1.5px 1.5px at 14px 12px, rgba(255, 255, 255, 0.95), transparent),
-      radial-gradient(1px 1px at 47px 30px, rgba(255, 255, 255, 0.7), transparent),
-      radial-gradient(1.5px 1.5px at 68px 17px, rgba(255, 255, 255, 0.55), transparent),
-      radial-gradient(1px 1px at 88px 36px, rgba(255, 255, 255, 0.8), transparent);
-    background-size: 96px 48px;
-    background-repeat: repeat;
-    animation: hold-slider-stars 7s linear infinite;
-  }
-  @keyframes hold-slider-stars {
-    to {
-      background-position: -96px 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-stars {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-stars {
-    display: none;
-  }
-
-  /* The ultra flood (the reference recording's wash, and the owner's ask,
-     2026-08-15: "once it reaches the purples, the purple takes over the
-     entire gradient and washes over it"). Mounted while the CURRENT detent's
-     tone is ultra, so it costs nothing below that tier.
-
-     Mechanics (ADR-0018, superseding the 2026-08-15 slide). The first cut
-     slid a 300%-wide image with a transparent left and a solid right third
-     across the element — which put a MOVING EDGE inside the fill, and a
-     moving edge with a 26%-wide fade is a block travelling across the
-     track ("little … purple blocks", owner, 2026-09-11). The wash is now two
-     layers of motion with no edge in either: an OPACITY entrance (the
-     violet fades up over the grey ramp in place), and a slow, endless,
-     alternating background-position drift of a soft ultra → ultra-hi →
-     ultra gradient at 200% width, so the settled fill breathes rather than
-     sits. Ease-in-out both ways and `alternate`, so there is no loop seam.
-     Both stand-downs settle it instantly and hold it still — at the ultra
-     stops the fill simply IS violet. */
-  .hold-slider-wash {
-    background-image: linear-gradient(
-      90deg,
-      var(--ultra-ink) 0%,
-      color-mix(in srgb, var(--ultra-ink) 78%, var(--ultra-ink-hi)) 35%,
-      var(--ultra-ink-hi) 55%,
-      color-mix(in srgb, var(--ultra-ink) 78%, var(--ultra-ink-hi)) 75%,
-      var(--ultra-ink) 100%
-    );
-    background-size: 200% 100%;
-    background-position: 0% 0;
-    animation:
-      hold-slider-wash-in 700ms ease-out forwards,
-      hold-slider-wash-drift 5.5s ease-in-out infinite alternate;
-  }
-  @keyframes hold-slider-wash-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes hold-slider-wash-drift {
-    to {
-      background-position: 100% 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-wash {
-      animation: none;
-      opacity: 1;
-      background-image: none;
-      background-color: var(--ultra-ink);
-    }
-  }
-  [data-reduced-effects] .hold-slider-wash {
-    animation: none;
-    opacity: 1;
-    background-image: none;
-    background-color: var(--ultra-ink);
-  }
-
-  /* The sheen (ADR-0018): a soft band of light sweeping the fill, endlessly,
-     at every stop — the "dynamically moving" the owner asked for, kept OUT
-     of the ramp itself so the level colours stay pinned to their detents.
-     A 300%-wide image whose middle third carries one faint, wide,
-     symmetric highlight; the drift alternates so the band never jumps.
-     Chalk-based so it inverts with the theme (a white band on the light
-     theme's pale fill would vanish; a chalk band there is dark and reads as
-     a passing shadow, which is the same gesture). Same pause-list
-     classification as the starfield: capsule-internal, above the halo,
-     never invalidates the filtered backdrop. Both stand-downs remove it —
-     a static band is a stripe. */
-  .hold-slider-sheen {
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      transparent 38%,
-      color-mix(in srgb, var(--chalk) 14%, transparent) 50%,
-      transparent 62%,
-      transparent 100%
-    );
-    background-size: 300% 100%;
-    background-position: 0% 0;
-    animation: hold-slider-sheen 4.2s ease-in-out infinite alternate;
-    mix-blend-mode: screen;
-  }
-  @keyframes hold-slider-sheen {
-    to {
-      background-position: 100% 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-sheen {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-sheen {
-    display: none;
-  }
-
-  /* The arrival burst — a dotted ring blooming off the thumb at the top stop.
-     One-shot, decorative, pointer-inert; both stand-downs drop it entirely
-     (an un-animated ring is just a stray circle sitting on the track). */
-  .hold-slider-burst {
-    animation: hold-slider-burst 520ms ease-out forwards;
-  }
-  @keyframes hold-slider-burst {
-    from {
-      opacity: 0.9;
-      transform: translate(-50%, -50%) scale(0.55);
-    }
-    to {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(1.5);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-burst {
-      display: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-burst {
-    display: none;
-  }
-
-  /* The peak caption ("costs more, takes longer") — a shimmer sweeps it once,
-     left to right, the way the reference control lights its warning word by
-     word.
-
-     The sweep is CONTRAST-SAFE by construction, which is why it is built from
-     two inks rather than a wash of white: every stop is --ultra-ink or the
-     MORE-contrasting --ultra-ink-hi, so the darkest pixel in the animation is
-     the token that already clears AA on all three surfaces in both themes
-     (tokens are pinned in tests/unit/a11y.test.ts). A highlight that merely
-     brightened would have inverted on the light theme and failed there.
-     Under either stand-down the gradient is dropped and the text renders in
-     flat --ultra-ink. */
-  .hold-slider-caption {
-    color: var(--ultra-ink);
-    background-image: linear-gradient(
-      90deg,
-      var(--ultra-ink) 0%,
-      var(--ultra-ink) 35%,
-      var(--ultra-ink-hi) 50%,
-      var(--ultra-ink) 65%,
-      var(--ultra-ink) 100%
-    );
-    background-size: 260% 100%;
-    background-position: 100% 0;
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: hold-slider-caption 1.8s ease-out forwards;
-  }
-  @keyframes hold-slider-caption {
-    to {
-      background-position: 0 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-caption {
-      background-image: none;
-      -webkit-text-fill-color: var(--ultra-ink);
-      animation: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-caption {
-    background-image: none;
-    -webkit-text-fill-color: var(--ultra-ink);
-    animation: none;
-  }
-
-  /* The wrapped pill fades out while its overlay capsule is up — the capsule
-     visually REPLACES the control (the reference behaviour), instead of a
-     narrower track letting the pill's tail peek out beside it. Same two
-     stand-downs as the fill: presentation only, the gesture is unaffected. */
-  .hold-slider-conceal {
-    transition: opacity var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-conceal {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-conceal {
-    transition: none;
-  }
-  /* Transitions are inventory too (twenty-first pass): this fade is the
-     one TRANSITION on backdrop content that activation itself triggers —
-     it ran beneath the just-mounted blur, re-filtering every frame of
-     var(--motion-quick) at every motion-enabled gesture start, which is
-     exactly the per-frame cost the static-backdrop mitigation exists to
-     avoid. Under the gesture the conceal snaps instead (the same
-     presentation the two stand-downs above already ship); the fade-BACK
-     keeps its motion — release removes the attribute and the blur in the
-     same teardown, so the return transition runs with no filter above
-     it. The eighteenth pass's sweep enumerated `animation:` declarations
-     only; backdrop TRANSITIONS triggered by gesture state are the same
-     inventory, and this is the only one (release-time fades are exempt
-     by construction — the blur is already gone). */
-  [data-hold-gesture] .hold-slider-conceal {
-    transition: none;
-  }
-
-  /* The thumb's detent-to-detent glide, and its tone core's cross-fade — the
-     same eased snap (and the same two stand-downs) as the fill it rides. The
-     core DOES transition its background where the fill no longer does: it is
-     a single flat swatch that genuinely changes color per detent, not a
-     window onto a ramp that was already painted. */
-  .hold-slider-thumb {
-    transition: left var(--motion-quick) ease-out;
-  }
-  .hold-slider-core {
-    transition: background-color var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-thumb,
-    .hold-slider-core {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-thumb,
-  [data-reduced-effects] .hold-slider-core {
-    transition: none;
-  }
-
-  /* The capsule's own ground — the "super opaque glass" tier (owner
-     direction, 2026-08-11: "the popup with the blurred background and the
-     slider has glass backgrounds super opaque blurring the content").
-
-     Deliberately NOT a new general member of the .glass family. It exists
-     because this is the one surface in the app that floats over a blur of its
-     own making: the halo paints at z-84 and the capsule at z-85, so this
-     filter samples an already-blurred backdrop and the capsule reads as a
-     pane in FRONT of the treated region. `.glass-solid` (opaque, no filter)
-     could not say that — it read as a flat chip sitting on the halo.
-
-     92% of the already-composited --glass-still keeps it firmly on the opaque
-     side of the family, so the tone inks on it measure as they do on
-     .glass-solid, while leaving just enough alpha for the frost beneath to
-     register as depth rather than as content. The radius is heavier than
-     .glass's 16px on purpose: it is softening something already soft, and
-     anything lighter reads as a second helping of the same blur instead of a
-     separate pane.
-
-     It goes on the rounded box INSIDE the track, never on the track itself —
-     the track is `position: fixed`, and a backdrop-filter on fixed chrome is
-     the iOS async-scrolling trap (lessons.md 777).
-     Nothing scrolls under a live capsule (the shield sees to that), so this
-     is belt-and-braces rather than a live bug — but the safe shape costs
-     nothing here, since the inner box is the one that is actually round and
-     actually visible. */
-  .hold-slider-glass {
-    background-color: color-mix(in srgb, var(--glass-still) 92%, transparent);
-    background-image: var(--grain, none);
-    -webkit-backdrop-filter: blur(40px) saturate(1.3);
-    backdrop-filter: blur(40px) saturate(1.3);
-    border: 1px solid var(--hair);
-  }
-  /* The frost stands down WITH the halo blur, not independently: both gates
-     null the halo below, and a frost left filtering an unblurred backdrop is
-     a smear on live content rather than a pane over a lens. Falling back to
-     flat --glass-still lands it exactly on .glass-solid, which is the surface
-     the capsule wore before this rule existed.
-
-     These two gates are the CSS half only. The THIRD stand-down —
-     `dynamicBackdrop`, for a streaming run whose surface cannot hold still —
-     is a JS-side withdrawal that never renders the halo element, so no rule
-     here can observe it; HoldSlider swaps this class for `.glass-solid`
-     instead. Any future gate on the halo has to answer the same question:
-     is it expressible in CSS, or does it live where the element does? */
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-glass {
-      background-color: var(--glass-still);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-  [data-reduced-effects] .hold-slider-glass {
-    background-color: var(--glass-still);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /* The edge shadow that drops the capsule and its level chip over the halo
-     ("shadows dropping over at the edge blurs to give it style"). Two casts:
-     a tight contact shadow that seats the object, and a wide soft one that
-     puts real distance between it and the blurred region.
-
-     COMPOSED, sheen first — box-shadow is a single property, and so
-     the lit top edge has to be restated here to survive.
-     Neither node this lands on is focusable — they are aria-hidden overlay
-     decoration — so unlike .glass there is no :focus-visible
-     variant to re-compose; that is a property of these two call sites, not a
-     licence for the next one.
-
-     Void-based rather than a literal rgba so it inverts with the theme: a
-     fixed black cast under a near-white light-theme capsule was the same
-     mistake --scrim-heavy already exists to prevent. No reduced-* gate — a
-     static shadow on a control's own surface is not background decoration,
-     the same call the other shadows make. */
-  .hold-slider-lift {
-    box-shadow:
-      var(--glass-sheen),
-      0 2px 10px color-mix(in srgb, var(--void) 42%, transparent),
-      0 20px 52px -14px color-mix(in srgb, var(--void) 72%, transparent);
-  }
-
-  /* The resting mini-track inside the pill (HoldSlider's HoldSliderHint) —
-     the affordance that replaced three grip ticks. Its fill and thumb move on
-     the same eased snap as the capsule's, because it is the same control at
-     pill scale and a hint that jumped while the capsule glided would read as
-     a different widget. */
-  .hold-hint-fill {
-    transition:
-      width var(--motion-quick) ease-out,
-      background-color var(--motion-quick) ease-out;
-  }
-  .hold-hint-thumb {
-    transition: left var(--motion-quick) ease-out;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-hint-fill,
-    .hold-hint-thumb {
-      transition: none;
-    }
-  }
-  [data-reduced-effects] .hold-hint-fill,
-  [data-reduced-effects] .hold-hint-thumb {
-    transition: none;
-  }
-
-  /* The press-and-hold pulse: a ring blooming off the mini thumb until the
-     user has driven any dial once (the host gates it on the same dialTipSeen
-     flag as the coach line, so both hints leave together). This is the
-     owner's "animation to press and hold to drag and slide it" — the moving
-     half of making the button obvious, where the mini-track is the static
-     half. Both stand-downs remove it outright rather than freezing it: a
-     stopped ring is a stray circle around the thumb. */
-  .hold-hint-pulse::after {
-    content: "";
+  .stop-slider-rail {
     position: absolute;
-    inset: -4px;
-    border-radius: 9999px;
-    border: 1.5px solid color-mix(in srgb, var(--silver) 55%, transparent);
-    animation: hold-hint-pulse 2.6s ease-out infinite;
+    inset: calc(50% - 4px) 0 auto;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, currentColor 20%, transparent);
   }
-  @keyframes hold-hint-pulse {
-    0% {
-      opacity: 0.8;
-      transform: scale(0.62);
-    }
-    60%,
-    100% {
-      opacity: 0;
-      transform: scale(1.55);
-    }
+  .stop-slider-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background-color: currentColor;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-hint-pulse::after {
-      display: none;
-    }
+  .stop-slider-travel {
+    position: absolute;
+    inset: 0 calc(var(--thumb) / 2);
+    pointer-events: none;
   }
-  [data-reduced-effects] .hold-hint-pulse::after {
-    display: none;
+  .stop-slider-stop {
+    position: absolute;
+    top: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, currentColor 55%, transparent);
   }
-
-  /* The focus pair behind an active hold-slider: while the capsule is up,
-     everything else drops back so the eye holds only the track, the thumb,
-     the level chip, and its tone; release returns the composer instantly.
-
-     Two layers, on purpose. The BLUR layer is static — it mounts complete,
-     carries no transition or animation, and nothing beneath it moves while
-     the gesture lives: use-hold-drag stamps [data-hold-gesture] on <html>
-     for the gesture's lifetime, which holds every idle animation (the
-     play-state list below) — so
-     the backdrop is genuinely filtered once, not re-filtered per frame
-     behind an animating background (Codex review, PR #103 sixth pass).
-     That distinction is the whole 2026-08-09 lesson ("the ambient blur no
-     longer queues input"): the regression was per-frame filter work; a
-     static filter over a static backdrop is a one-time cost (measured:
-     see ADR-0012 amendment 4). The DIM layer above it carries the
-     entrance fade, so the blur layer never animates. Both stand-downs
-     drop the blur entirely and make the dim instant — dim-only is exactly
-     the pre-blur shipped behaviour.
-
-     Both are LOCAL to the capsule (owner direction, 2026-08-11: "the entire
-     screen shouldn't white out … it should popup and blur out the direct area
-     underneath it and that blurring fades into the area … that becomes clear
-     again"). They get there from opposite ends, and the asymmetry is the
-     point: the DIM keeps its viewport-covering box because it is also the
-     input shield, and localizes in its PAINT — a background gradient, which
-     never affects hit-testing. The BLUR localizes in its BOX, which HoldSlider
-     sizes to the halo, and only SOFTENS that box with a mask.
-
-     Splitting it that way is what makes the mask non-load-bearing, which
-     matters because of what the 2026-08-11 measurement found. Chromium gates
-     a backdrop-filter with mask-image exactly as intended (soft elliptical
-     falloff, verified by render). WebKitGTK could not answer the question:
-     that build paints NO backdrop-filter at all — plain, masked, or on a
-     promoted ::before — while `filter: blur` works on the same page, so it is
-     the compositor and not the syntax, and it means the whole .glass family's
-     blur has only ever been asserted there by computed style, never rendered.
-     Real Safari/iOS therefore remains unmeasured (ios-verification.md). The
-     degradation ladder is honest at every rung: mask honoured → soft halo;
-     mask dropped → hard-edged but still LOCAL halo, seamed by the dim's
-     slightly wider ellipse; filter dropped → dim only, which is already the
-     shipped stand-down. None of them is the full-viewport wash. */
-  .hold-slider-blur {
-    -webkit-backdrop-filter: blur(38px) saturate(1.05);
-    backdrop-filter: blur(38px) saturate(1.05);
-    /* Inscribed in the element's own box, so the halo's extent is HoldSlider's
-       geometry and this rule only has to say "fade to nothing at the edge".
-       Paired prefixes for the same reason backdrop-filter and
-       background-clip: text carry them.
-
-       FEATHERED, superseding the 84% plateau (owner direction, 2026-08-15:
-       the plateau's edge read as a hard grey bubble extruding around the
-       capsule; the treatment should "feather into" the page instead). The
-       amendment-1b measurement round optimized these stops for maximum
-       obscuring — the plateau IS the lever for that, and that method note
-       still holds: if obscuring ever outranks softness again, widen the
-       solid core and re-measure with the high-pass metric rather than
-       reaching for the blur radius. Today the ranking is reversed by
-       direction, and the profile below is an eased falloff: solid to 45%,
-       then alpha stepping down on an ease-out so no single stop reads as
-       an edge. The dim's gradient is this same falloff drawn in paint —
-       edit the two stop lists together or the halo grows a seam. */
-    -webkit-mask-image: radial-gradient(
-      ellipse closest-side,
-      #000 0%,
-      #000 45%,
-      rgba(0, 0, 0, 0.86) 58%,
-      rgba(0, 0, 0, 0.62) 70%,
-      rgba(0, 0, 0, 0.36) 81%,
-      rgba(0, 0, 0, 0.14) 91%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      ellipse closest-side,
-      #000 0%,
-      #000 45%,
-      rgba(0, 0, 0, 0.86) 58%,
-      rgba(0, 0, 0, 0.62) 70%,
-      rgba(0, 0, 0, 0.36) 81%,
-      rgba(0, 0, 0, 0.14) 91%,
-      transparent 100%
-    );
+  .stop-slider-stop[data-passed] {
+    background-color: var(--slider-ground);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-blur {
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
+  .stop-slider-thumb {
+    position: absolute;
+    top: 0;
+    right: calc(var(--thumb) / -2);
+    width: var(--thumb);
+    height: var(--thumb);
+    border-radius: 999px;
+    background-color: currentColor;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  [data-reduced-effects] .hold-slider-blur {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .stop-slider[data-held] .stop-slider-thumb {
+    transform: scale(1.2);
   }
-  /* The dim. Was a flat `color-mix(in srgb, var(--void) 62%, transparent)`
-     set inline in HoldSlider — the last hardcoded backdrop colour left in a
-     component, and on the light theme 62% of a near-white (#eef0f4) laid edge
-     to edge, which is precisely the "white out" the owner rejected. Now a
-     radial wash centred on the capsule and gone by the halo's edge, at a
-     little over half the old strength: the capsule's own frost and lift carry
-     the separation the flat dim used to buy by force.
-     The four --dial-* properties come from HoldSlider (viewport pixels); the
-     fallbacks keep this rule legible, and renderable, on its own.
-
-     These stops and the blur's mask are ONE falloff drawn twice — same
-     feathered profile, same knee — and if they drift the dim's edge and the
-     blur's edge stop landing together. The old shape held near-full strength
-     to 84% and dropped over the last 16%, which is where the "grey bubble"
-     the owner rejected came from (2026-08-15): a plateau's end is an edge
-     wherever it sits. The feather trades some mid-band obscuring (measured
-     and accepted — see the mask's note) for an ellipse with no findable
-     boundary, and it is also what the dim-only stand-down rungs ship, so
-     the softness survives every engine that drops the mask or the filter. */
-  .hold-slider-scrim {
-    background-image: radial-gradient(
-      var(--dial-rx, 260px) var(--dial-ry, 300px) at var(--dial-cx, 50%)
-        var(--dial-cy, 50%),
-      color-mix(in srgb, var(--void) 58%, transparent) 0%,
-      color-mix(in srgb, var(--void) 52%, transparent) 45%,
-      color-mix(in srgb, var(--void) 38%, transparent) 62%,
-      color-mix(in srgb, var(--void) 22%, transparent) 78%,
-      color-mix(in srgb, var(--void) 9%, transparent) 90%,
-      transparent 100%
-    );
-    animation: hold-slider-scrim-in var(--motion-quick) ease-out;
+  .stop-slider-fill,
+  .stop-slider-travel {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* On the green panel there is no blur under this, so it carries the hiding
-     alone: the same falloff, denser. */
-  .hold-slider-scrim.on-panel {
-    background-image: radial-gradient(
-      var(--dial-rx, 260px) var(--dial-ry, 300px) at var(--dial-cx, 50%)
-        var(--dial-cy, 50%),
-      color-mix(in srgb, var(--laser-fill) 94%, transparent) 0%,
-      color-mix(in srgb, var(--laser-fill) 90%, transparent) 45%,
-      color-mix(in srgb, var(--laser-fill) 72%, transparent) 62%,
-      color-mix(in srgb, var(--laser-fill) 44%, transparent) 78%,
-      color-mix(in srgb, var(--laser-fill) 18%, transparent) 90%,
-      transparent 100%
-    );
+  .stop-slider[data-dragging] .stop-slider-fill,
+  .stop-slider[data-dragging] .stop-slider-travel {
+    transition: none;
   }
-  @keyframes hold-slider-scrim-in {
-    from {
-      opacity: 0;
-    }
+  /* The ring goes on the thumb, which is what the keys move. */
+  .stop-slider:focus-visible {
+    box-shadow: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hold-slider-scrim {
-      animation: none;
-    }
+  .stop-slider:focus-visible .stop-slider-thumb {
+    box-shadow: var(--focus-ring);
   }
-  [data-reduced-effects] .hold-slider-scrim {
-    animation: none;
+  /* Its room is the host's bottom padding, always there, so reaching the last
+     stop never moves the page. */
+  .stop-slider-note {
+    position: absolute;
+    top: 39px;
+    right: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
   }
-
-  /* The world pauses under the gesture: everything that animates at rest
-     beneath the focus blur holds its frame while [data-hold-gesture] is up, so
-     the filtered backdrop is genuinely static. Stream-time motion (sweep,
-     beacon, caret, spinner, the arriving tokens themselves) is content, not
-     ornament: it is not paused, and the blur stands down instead (HoldSlider's
-     dynamicBackdrop). Resuming is free — play-state, not a restart. */
-  [data-hold-gesture] .footer-fade-in,
-  [data-hold-gesture] .sheet-in,
-  [data-hold-gesture] .hold-hint-pulse::after {
-    animation-play-state: paused;
+  .stop-slider-note[data-shown] {
+    opacity: 1;
   }
-  /* The pause list is the OUTCOME of a full sweep of every `animation:`
-     declaration, not a drip (eighteenth pass caught the footer's one-shot
-     0.8s entrance — the earlier inventory grepped `infinite` and missed
-     entrances). `.sheet-in` is here because it is SHARED, not sheet-only
-     (twentieth pass): the Toast card and the diff's sticky toolbar wear
-     the same entrance, carry no role="dialog" for the activation probe,
-     and can be mid-rise as a slide engages (or mount under a live
-     capsule — the entrance then waits at its first frame, invisible, and
-     plays on release; the toast's sr-only announcement is a separate
-     node and is never delayed). For a true Sheet the pause is vacuous —
-     a sheet still cannot ENTER under a capsule (shield + probe) — it is
-     defense against exactly the consumer drift that put the other two
-     on this class. Classification of everything else: the overlay's own
-     scrim entrance must keep running (exempt by omission); stream-time
-     ornaments (sweep, beacon, caret, skeleton, spinner, tail) only ever
-     animate while dynamicBackdrop already stands the blur down (the
-     composer's spinners render only while pending — re-verified,
-     twentieth pass); `.sheet-in-side` and `.scrim-in` stay exempt as
-     dialog-locked TODAY, and any non-dialog adopter must join this list
-     — that is precisely how `.sheet-in` got here; the mini-hint's pulse
-     (twenty-third pass) is the one ADDITION the halo redesign owes this
-     list, and it is the sharpest case yet for keeping it: an `infinite`
-     ring on the RESTING pill, which is the object sitting dead centre
-     under the halo. The pill is concealed while the capsule is up, but
-     `.hold-slider-conceal` conceals by OPACITY — still painted, still
-     invalidating, so an unpaused ring would have re-filtered the blur
-     every frame for the life of every gesture; and sheet EXIT
-     may overlap a new press by at most its 180ms self-terminating fade —
-     pausing that would freeze a vanishing surface mid-fade for the whole
-     gesture, a worse artifact than 180ms of re-filtering. The ultra
-     wash (`.hold-slider-wash`, 2026-08-15) is exempt for the starfield's
-     own reason: it is capsule-INTERNAL — the thing the gesture exists to
-     show — and it lives above the halo, not beneath it, so it never
-     invalidates the filtered backdrop. */
+  [data-reduced-effects] .stop-slider * {
+    transition: none;
+  }
 
   /* The green top (ADR-0021). Every screen opens on a solid Laser panel that
      holds its name and its choices; the page below it is quiet.
@@ -963,14 +398,13 @@
 
      The two fills are read from :root (--laser-fill / --ink-fill, declared
      with the base tokens) because this rule redefines --laser itself. Sheets
-     and the dial's capsule are portaled to <body>, so they stay outside. */
+     are portaled to <body>, so they stay outside. */
   .laser-panel {
     --text: var(--ink-fill);
     --chalk: var(--ink-fill);
     --silver: var(--ink-fill);
     --muted: var(--ink-fill);
     --accent-ink: var(--ink-fill);
-    --ultra-ink: var(--ink-fill);
     --laser: var(--ink-fill);
     --on-laser: var(--laser-fill);
     --on-text: var(--laser-fill);
@@ -1014,7 +448,7 @@
      room for the prompt. */
   .display-xl {
     font-family: var(--font-display);
-    font-size: min(7rem, 27vw, 30vh - 5.9rem);
+    font-size: min(7rem, 27vw, 30vh - 7.2rem);
     line-height: 0.79;
     letter-spacing: -0.005em;
     margin-left: -0.036em;

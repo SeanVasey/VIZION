@@ -13,9 +13,7 @@ import { useEnhanceViewStore } from "@/stores/enhance-view";
 import {
   MAX_INPUT_CHARS,
   MODE_LABEL,
-  THINKING_LADDER,
   THINKING_LEVEL_LABEL,
-  type AutoPreference,
   type ModeId,
   type ThinkingLadderLevel,
 } from "@/lib/constants";
@@ -26,12 +24,7 @@ import { TargetPicker } from "@/components/models/TargetPicker";
 import { ThinkingDial } from "@/components/models/ThinkingDial";
 import { PickerChevron } from "@/components/models/picker-trigger";
 import { targetLabel } from "@/components/models/target-label";
-import {
-  THINKING_DETENTS,
-  THINKING_PEAK_CAPTION,
-} from "@/components/models/dial-detents";
-import { DialCoachTip } from "@/components/editor/DialCoachTip";
-import { HoldSliderTrigger, type Detent } from "@/components/ui/HoldSlider";
+
 import { TransformationDiff } from "@/components/diff/TransformationDiff";
 import { StreamingResult } from "@/components/diff/StreamingResult";
 import { PartialOutput } from "@/components/diff/PartialOutput";
@@ -63,12 +56,10 @@ const FIELD_MIN_PX = 96;
 const FIELD_MAX_VH = 0.42;
 const FIELD_MAX_FLOOR_PX = 240;
 
-/** The model and thinking controls: two halves of one line on the green
- *  panel, in the same type, so they read as a pair. */
-const OPTION_LINE_CLASS =
-  "font-body flex min-h-[46px] min-w-0 items-center gap-1 text-[0.9375rem] font-medium text-text min-[390px]:text-base";
-const MODEL_OPTION_CLASS = `${OPTION_LINE_CLASS} max-w-full`;
-const DIAL_OPTION_CLASS = `${OPTION_LINE_CLASS} w-full gap-2.5`;
+/** The model control's line on the green panel. The thinking word beside it
+ *  uses the same size (ThinkingDial). */
+const MODEL_OPTION_CLASS =
+  "font-body flex min-h-[44px] min-w-0 max-w-full items-center gap-1 justify-self-start text-[0.9375rem] font-medium text-text min-[390px]:text-base";
 
 /** Whether this browser can hand over the clipboard. It never changes in a
  *  session, so there is nothing to subscribe to; the server snapshot is what
@@ -448,61 +439,6 @@ export function EnhanceComposer() {
       ? `$${capUsage.todayCost.toFixed(2)} of $${capUsage.capUsd.toFixed(2)} daily cap used`
       : null;
 
-  // Stable-identity so the memoized ThinkingDial holds across stream flushes
-  // (PERF-006) — the inline arrow it replaces was a fresh function each render.
-  // Any change through the dial — keyboard step at rest or capsule commit —
-  // proves the control was understood, so it retires the how-to line. Reads
-  // the flag imperatively rather than subscribing: the composer must not
-  // re-render on a hint's state, and writing an already-true flag would
-  // otherwise churn every subscriber (the handleUse pattern, PERF-003).
-  const onThinkingChange = useCallback(
-    (next: ThinkingLadderLevel | null) => {
-      const store = useUIStore.getState();
-      if (!store.dialTipSeen) store.setDialTipSeen(true);
-      setThinkingLevel(next);
-    },
-    [setThinkingLevel],
-  );
-
-  // The thinking dial's ladder (ADR-0012 → 0014 → 0018): [Auto, Low, Medium,
-  // High, Max] — THINKING_DETENTS, one frozen list for every model, so the
-  // capsule is the same five stops whatever is selected and the memoized
-  // dial inside the wrapper never rebuilds on a target switch.
-  const thinkingSelectedIndex = thinkingLevel
-    ? THINKING_LADDER.indexOf(thinkingLevel) + 1
-    : 0;
-  const onThinkingCommit = useCallback(
-    (index: number) => {
-      const store = useUIStore.getState();
-      if (!store.dialTipSeen) store.setDialTipSeen(true);
-      // Index 0 is the Auto detent — the store's own "no level" signal.
-      setThinkingLevel(index === 0 ? null : (THINKING_LADDER[index - 1] ?? null));
-    },
-    [setThinkingLevel],
-  );
-  const thinkingLiveLabel = useCallback(
-    (detent: Detent) =>
-      `${autoTarget ? "Auto" : targetLabel(targetModel)} · ${detent.label}`,
-    [autoTarget, targetModel],
-  );
-
-  // The routing dial retires the how-to line too (Codex review, PR #109).
-  // The line names the gesture, not one rail — "tap a dial… or press and
-  // hold" — so a user whose FIRST dial is Auto's has already demonstrated it,
-  // and coming back to the composer to be told how would be the tip lying
-  // about what it knows. Wired here rather than inside TargetPicker: that
-  // picker is entirely prop-driven (Settings renders it with no store at all)
-  // and reaching into the UI store from it would trade that away for one
-  // flag. Stable identity, so the memoized picker still holds (PERF-006).
-  const onAutoPreferenceChange = useCallback(
-    (next: AutoPreference) => {
-      const store = useUIStore.getState();
-      if (!store.dialTipSeen) store.setDialTipSeen(true);
-      setAutoPreference(next);
-    },
-    [setAutoPreference],
-  );
-
   // Persist Polish's revert decisions with the result they belong to — as
   // component state in the diff they died on navigation while the result now
   // survives, silently shipping the model's fully-accepted output (Codex
@@ -551,7 +487,7 @@ export function EnhanceComposer() {
       aria-label="Enhance"
       className="stage flex flex-col focus:outline-none focus-visible:shadow-none"
     >
-      <div data-dial-panel="" className="laser-panel laser-drop">
+      <div className="laser-panel laser-drop">
         <div className="mx-auto max-w-screen-sm px-5">
           {showResult ? (
             <RunLine
@@ -567,7 +503,7 @@ export function EnhanceComposer() {
               onEdit={view ? handleEdit : undefined}
             />
           ) : (
-            <div className="pb-2 pt-2.5">
+            <div className="pb-3.5 pt-2.5">
               <ModeRig activeMode={activeMode} onSelect={setActiveMode} />
 
               {/* Shape — Reformat only. Naming the shape is what separates Reformat
@@ -607,11 +543,11 @@ export function EnhanceComposer() {
                 />
               )}
 
-              {/* Model and thinking, one line. The model takes what its name
-                  needs and the dial's track takes the rest. */}
+              {/* Model and thinking on one line, and the thinking slider across
+                  the full width under them. */}
               <div
                 data-composer-options=""
-                className="mt-1 grid grid-cols-[minmax(0,max-content)_minmax(7.5rem,1fr)] items-center gap-4 min-[360px]:grid-cols-[minmax(0,max-content)_minmax(11rem,1fr)]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"
               >
                 <TargetPicker
                   plain
@@ -621,54 +557,17 @@ export function EnhanceComposer() {
                   auto={autoTarget}
                   onAutoChange={setAutoTarget}
                   autoPreference={autoPreference}
-                  onAutoPreferenceChange={onAutoPreferenceChange}
+                  onAutoPreferenceChange={setAutoPreference}
                   triggerClassName={MODEL_OPTION_CLASS}
-                  // The tuning dial's capsule lives inside this picker's sheet, so the
-                  // stream state it needs travels with it — see TargetPicker's
-                  // `streaming`.
-                  streaming={isPending || enhanceMutation.stream.active}
                 />
-                {/* ONE reasoning-depth dial for every model (ADR-0018): Auto · Low ·
-                    Medium · High · Max, translated onto each provider's own vocabulary
-                    server-side. "Auto" sends nothing and the route resolves a
-                    task-shaped default.
-
-                    `latchOnTap`: a tap opens the track over this exact line and leaves
-                    it up — a tap-then-tap is what keeps every stop reachable without a
-                    drag (WCAG 2.5.7). A hold or a sideways slide still scrubs in one
-                    motion. detentMarker="bar": rising ticks say LADDER, and tell this
-                    capsule apart from the budget capsule's equal dots.
-
-                    dynamicBackdrop while a run is in flight: the stream surface keeps
-                    repainting beneath the overlay, so the focus BLUR stands down to
-                    the dim-only presentation. The dial deliberately stays live mid-run
-                    (dialing the NEXT run), so this state is real. */}
-                <HoldSliderTrigger
-                  detents={THINKING_DETENTS}
-                  selectedIndex={thinkingSelectedIndex}
-                  liveLabel={thinkingLiveLabel}
-                  onCommit={onThinkingCommit}
-                  enabled
-                  latchOnTap
-                  onPanel
-                  className="flex w-full min-w-0"
-                  detentMarker="bar"
-                  peakCaption={THINKING_PEAK_CAPTION}
-                  dynamicBackdrop={isPending || enhanceMutation.stream.active}
-                >
-                  <ThinkingDial
-                    label="Thinking depth"
-                    value={thinkingLevel}
-                    onChange={onThinkingChange}
-                    triggerClassName={DIAL_OPTION_CLASS}
-                    holdHint
-                  />
-                </HoldSliderTrigger>
+                {/* One dial for every model (ADR-0018). Auto sends nothing and
+                    the route picks a default to suit the task. */}
+                <ThinkingDial
+                  label="Thinking depth"
+                  value={thinkingLevel}
+                  onChange={setThinkingLevel}
+                />
               </div>
-              {/* The one-time "how do I drive this" line, under the dial it is
-                  about. The tuning dial inside the model sheet is the same
-                  mechanism, so learning it once covers both. */}
-              <DialCoachTip />
             </div>
           )}
         </div>

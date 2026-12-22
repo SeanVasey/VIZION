@@ -26,10 +26,7 @@ export function ScreenHeader({
 }) {
   return (
     <>
-      {/* data-chrome-bar: the contract ui/HoldSlider reads to know where the
-          app's fixed chrome actually is. Measured, never assumed — this bar's
-          height includes env(safe-area-inset-top), which no constant can
-          predict and no desktop engine can emulate (Codex review, PR #110). */}
+      {/* data-chrome-bar marks the two fixed bars for the e2e layout checks. */}
       <header data-chrome-bar="" className="laser-bar sticky top-0 z-40">
         <div className="laser-panel">
           <div className="mx-auto flex h-[var(--bar-h)] max-w-screen-sm items-center justify-between gap-3 pl-5 pr-3">
