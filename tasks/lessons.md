@@ -4159,9 +4159,11 @@ test:e2e` hard-fails in global-setup until
 
 ## 2026-12-22 — Prompt first, quiet surfaces (ADR-0019, step 1)
 
-- **Hit-test a fold claim, don't just measure it.** ENHANCE is sticky, so a
-  composer one row too tall still looks complete while the button sits on top of
-  the model picker. The e2e uses trial clicks on every control in every mode.
+- **Hit-test a fold claim, don't just measure it, and not with a trial click.**
+  ENHANCE is sticky, so a composer one row too tall still looks complete while
+  the button sits on top of the model picker. Playwright's trial click scrolls
+  and retries when its first hit test misses, so "nothing scrolled" failed one
+  run in 24 on a page that never scrolls by itself. Ask `elementFromPoint`.
 - **`typeof navigator` is not a browser check.** Node has a `navigator` with no
   clipboard, so a render-time test gives the server and the browser different
   trees. It was masked while Paste also needed focus. Use
@@ -4175,3 +4177,6 @@ test:e2e` hard-fails in global-setup until
   on the port and the old process serves a mismatched build, which looks like
   broken hydration. Start `node node_modules/next/dist/bin/next` and keep its
   pid.
+- **jsdom 25 reported inline `<span>`s as separate words in accessible names.**
+  jsdom 27 does not, which exposed a count announced as "Drafts4". A margin is
+  not a space: put one in the markup when two inline pieces are separate words.

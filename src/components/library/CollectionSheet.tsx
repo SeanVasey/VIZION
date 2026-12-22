@@ -129,8 +129,8 @@ export function CollectionSheet({
                   className={rowClass}
                 >
                   <span className="min-w-0 truncate">
-                    {c.name}
-                    <span className="ml-1.5 text-xs text-silver">{c.count}</span>
+                    {/* A real space: these are inline, so a margin alone reads "Drafts4". */}
+                    {c.name} <span className="ml-0.5 text-xs text-silver">{c.count}</span>
                   </span>
                   {current && (
                     <span aria-label="Current collection" className="text-accent">

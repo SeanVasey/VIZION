@@ -544,7 +544,7 @@ function AttachmentTrayImpl({
             "Storage full — remove media below"
           ) : (
             <span>
-              Attach<span className="sr-only"> media</span>
+              Attach <span className="sr-only">media</span>
             </span>
           )}
         </button>

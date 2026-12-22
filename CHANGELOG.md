@@ -28,6 +28,16 @@ Step 1 of 3 in the simplification pass
   Enhance. Mode and model icons are neutral.
 - Mode descriptions are shorter, so each fits one line on a phone.
 
+### Fixed
+
+- **Collection counts are read as their own word.** The Move to collection sheet
+  announced "Drafts4" to screen readers; it now says "Drafts 4".
+
+### Security
+
+- **`jsdom` 25 → 27**, which brings `parse5` 8.1.1 and clears
+  GHSA-wp8c-jm64-5g84. Development-only: neither package ships.
+
 ### Back on Turbopack
 
 `dev`, `build` and the Playwright web server drop `--webpack` and use

@@ -263,8 +263,25 @@ test.describe("authenticated app", () => {
     // composer one row too tall still LOOKS complete while the button sits on
     // top of the model picker.
     await page.setViewportSize({ width: 393, height: 660 });
-    const reachable = (controls: import("@playwright/test").Locator[]) =>
-      Promise.all(controls.map((c) => c.click({ trial: true, timeout: 2_000 })));
+    // Not a trial click: when its first hit test lands mid-relayout, Playwright
+    // scrolls the page and tries again, which is the very thing being ruled out.
+    const reachable = async (controls: import("@playwright/test").Locator[]) => {
+      for (const control of controls) {
+        await expect
+          .poll(
+            () =>
+              control.evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                const x = r.left + r.width / 2;
+                return [r.top + 3, r.top + r.height / 2, r.bottom - 3].every((y) =>
+                  el.contains(document.elementFromPoint(x, y)),
+                );
+              }),
+            { message: `${control} is uncovered`, timeout: 2_000 },
+          )
+          .toBe(true);
+      }
+    };
     const nav = page.getByRole("navigation", { name: "Primary" });
     const enhance = page.getByRole("button", { name: /ENHANCE/ });
 
