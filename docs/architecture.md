@@ -68,13 +68,29 @@ A single `enhance(input, mode, target)` interface fans out to model-specific for
 - **GPT-6.2 Sol** — terse directive instructions; exact output format or schema spelled out where a machine-readable result is wanted.
 - **GPT-6.1 Terra** — goal-first directive brief; the balanced mid tier.
 - **GPT-6 Luna** — short self-contained prompts, explicit format; the small, fast tier.
+- **DeepSeek V4 Pro** — plain complete problem statement, reasoning left to the engine, explicit format.
+- **Gemini 4 Carbon** — goal, constraints and finished-answer criteria, planning left to the engine; the deep-reasoning tier.
+- **Gemini 4 Neon** — concrete well-scoped instructions with explicit grounding; for engineering work, files, interfaces and acceptance criteria named outright.
+- **Gemini Helium** — concrete grounded instructions in a tight brief; goal and constraints in separate blocks; the fast tier.
+- **Gemini 3.5 Flash-Lite** — one short self-contained task with an explicit output shape; the smallest tier.
+- **Muse Wonder 1.0** — goal and done-criteria up front, the route left to the engine; numbered constraints, output contract near the top.
+- **Muse Spark 1.3** — explicit goal up front, numbered constraints, output contract at the top.
+- **MiniMax M4 · M3.1 Flash** — tight ordered brief; goal, constraints, and deliverable up front.
+- **Mistral Large 4** — concise front-loaded instructions; economy over scaffolding.
+- **Kimi K3.1 Pro** — clear goal + constraints with key context front-loaded; long-context friendly.
+- **Hydra 1 Flash · Sonar** — research-brief phrasing: scope, time window, source/citation expectations.
+- **Qwen4 Max** — well-separated task/context/format sections; language expectations stated.
+- **Grok 4.7** — direct plain-spoken instructions, inline context, explicit output format.
+- **GLM-5.4** — labeled task/context/constraints/format parts; acceptance criteria stated.
 
-Eight targets from two developers
-([ADR-0020](./decisions/0020-claude-and-openai-only.md); the text of each
+Twenty-four targets from twelve developers
+([ADR-0023](./decisions/0023-all-developers-return.md); the text of each
 convention is `TARGET_CONVENTIONS` in `src/lib/providers/formatters.ts`). Model
-strings live in server config so swaps are a config change, not a refactor.
+strings live in server config so swaps are a config change, not a refactor. Six
+of the developers (DeepSeek, Meta, MiniMax, Moonshot, Qwen, Z.ai) speak the OpenAI
+chat shape and share `openai-compat.ts`; the other six have an adapter each.
 
-Sixteen earlier targets are **retired**: they can't be picked or run, but saved
+Six earlier targets are **retired**: they can't be picked or run, but saved
 prompts written by them keep their name and colour. `RETIRED_MODELS` in
 `src/lib/constants.ts` lists them, each with the live model that takes over a
 draft, a pinned pick or an open tab.
@@ -82,7 +98,9 @@ draft, a pinned pick or an open tab.
 ### Thinking dial
 
 ONE reasoning-depth dial, for every model ([ADR-0018](./decisions/0018-one-ladder.md)):
-**Auto · Low · Medium · High · Max**. Every model takes one.
+**Auto · Low · Medium · High · Max**. It is hidden for a pinned model whose API has
+no depth setting (Perplexity's two; `TARGET_HAS_THINKING` in
+`src/lib/constants.ts`) and always shown under Auto.
 It is a slider, not a menu, and it is dragged where it lies: `ui/StopSlider`
 under the model's line, with the thumb under the finger and a glide to the
 nearest stop on release ([ADR-0022](./decisions/0022-slider-in-place.md)). Arrow
@@ -93,32 +111,38 @@ server-side against `THINKING_LEVELS`); the **adapter** translates it onto the
 model's own words through one table, `providerEffort` in
 `src/lib/providers/errors.ts`. The vocabulary is chosen **per target**
 (`TARGETS[id].effort` in `src/lib/providers/config.ts`), not per provider
-(ADR-0018, Amendment 1): GPT-6.3 Astra stops at `xhigh` on Chat Completions,
-where the other OpenAI models go on to `max`.
+(ADR-0018, Amendment 1), because two models from one developer can differ:
+GPT-6.3 Astra stops at `xhigh` where the other OpenAI models go on to `max`, and
+Gemini 4 Carbon stops at `high` where Neon and Helium add `xhigh`.
 
-| Vocabulary | Targets                                       | Parameter              | low · medium · high · max → |
-| ---------- | --------------------------------------------- | ---------------------- | --------------------------- |
-| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 | `output_config.effort` | low · medium · high · max   |
-| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna      | `reasoning_effort`     | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra                                 | `reasoning_effort`     | low · medium · high · xhigh |
+| Vocabulary | Targets                                                             | Wire parameter                                              | low · medium · high · max → |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
+| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini Helium            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon · Gemini 3.5 Flash-Lite           | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
+| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
+| `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |
+| none       | Hydra 1 Flash · Sonar                                               | nothing is sent                                             | the dial is hidden          |
 
-Both rows are monotone and keep the ends honest: Low is the model's cheapest
-word, Max its costliest. `minimal` and `xhigh` remain in the wire vocabulary for
-old drafts and stores. `minimal` goes out as `low`; `xhigh` is a real word on
-both and rides through.
+Every row is monotone and keeps the ends honest: Low is the model's cheapest word,
+Max its costliest. `minimal` and `xhigh` remain in the wire vocabulary for old
+drafts and stores. `minimal` goes out as `low`; `xhigh` rides through where it is a
+real word and folds onto `high` where it is not.
 
 "Auto" (the default) sends no level from the client; the **route** resolves it
 to the app's own default for the job, using the same tier split routing uses
 (`defaultThinkingLevel` in `src/lib/enhance/auto-target.ts`). A heavy job —
 a structure-inventing mode, or a long or media-bearing input — gets `high`. A
-light job gets `medium`. Vendor defaults are not inherited by an untuned run.
+light job gets `medium`, or `low` where the model has no medium of its own
+(`hasDistinctMedium`). Vendor defaults are not inherited by an untuned run.
 The route echoes what it chose as
-`resolvedThinking` on the result — present only when the dial was on Auto — and the result meta reads it back as, for example,
+`resolvedThinking` on the result — present only when the dial was on Auto and the model has a depth setting — and the result meta reads it back as, for example,
 "· Medium thinking (auto)". The selection persists as one value in the UI
 store, whatever the model.
 
 A completed turn the model **declined** — a refusal stop reason (`refusal`,
-`content_filter`; `REFUSAL_STOPS`) with nothing
+`content_filter`, Gemini's `SAFETY` family; `REFUSAL_STOPS`) with nothing
 decoded — is raised as `ProviderRefusalError` and reaches the client as a 422
 error event that says the model declined, rather than as "non-JSON response".
 

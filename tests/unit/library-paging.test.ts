@@ -130,9 +130,9 @@ describe("cursor", () => {
 
 describe("parseLibraryParams — stored model ids", () => {
   it("filters by the model that WROTE the prompt, retired or not", () => {
-    // Folding a retired id to its successor here would answer "show me my Grok
-    // prompts" with GPT ones, and leave the Grok ones unfilterable.
-    expect(parseLibraryParams({ model: "grok_4_7" }).model).toBe("grok_4_7");
+    // Folding a retired id to its successor here would answer "show me my
+    // GLM-5.3 prompts" with GLM-5.4 ones, and leave the 5.3 ones unfilterable.
+    expect(parseLibraryParams({ model: "glm_5_3" }).model).toBe("glm_5_3");
     expect(parseLibraryParams({ model: "opus_5_5" }).model).toBe("opus_5_5");
     expect(parseLibraryParams({ model: "opus_5_6" }).model).toBe("opus_5_6");
   });

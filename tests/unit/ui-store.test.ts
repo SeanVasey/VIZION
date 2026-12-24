@@ -44,22 +44,22 @@ describe("useUIStore", () => {
     });
     // Renamed, then retired — a v0 store must still land on a model that runs.
     expect(migrate({ targetModel: "gemini_pro_3_1" }, 0)).toMatchObject({
-      targetModel: "sonnet_5_6",
+      targetModel: "gemini_helium",
     });
     expect(migrate({ targetModel: "gemini_3_5_thinking" }, 4)).toMatchObject({
-      targetModel: "sonnet_5_6",
+      targetModel: "gemini_helium",
     });
     expect(migrate({ targetModel: "opus_4_8" }, 1)).toMatchObject({
       targetModel: "opus_5_6",
     });
     expect(migrate({ targetModel: "llama_4_maverick" }, 2)).toMatchObject({
-      targetModel: "gpt_6_1_terra",
+      targetModel: "muse_spark_1_3",
     });
     expect(migrate({ targetModel: "kimi_k2_6" }, 3)).toMatchObject({
-      targetModel: "sonnet_5_6",
+      targetModel: "kimi_k3_1_pro",
     });
     expect(migrate({ targetModel: "minimax_m2_7" }, 3)).toMatchObject({
-      targetModel: "haiku_5_5",
+      targetModel: "minimax_m3_1_flash",
     });
     // Current IDs pass through; unknown IDs fall back to the default.
     expect(migrate({ targetModel: "fable_5_2" }, 0)).toMatchObject({
@@ -127,7 +127,7 @@ describe("useUIStore", () => {
         },
         6,
       ),
-    ).toMatchObject({ targetModel: "sonnet_5_6", thinkingLevel: "low" });
+    ).toMatchObject({ targetModel: "gemini_helium", thinkingLevel: "low" });
     expect(
       migrate({ targetModel: "fable_5", thinkingLevels: { fable_5_2: "max" } }, 6),
     ).toMatchObject({
@@ -153,9 +153,9 @@ describe("useUIStore", () => {
     const migrate = useUIStore.persist.getOptions().migrate!;
     for (const [legacy, current] of [
       ["fable_5", "fable_5_2"],
-      ["gemini_3_6_flash", "sonnet_5_6"],
-      ["grok_4_5", "gpt_6_2_sol"],
-      ["glm_5_2", "gpt_6_1_terra"],
+      ["gemini_3_6_flash", "gemini_helium"],
+      ["grok_4_5", "grok_4_7"],
+      ["glm_5_2", "glm_5_4"],
     ] as const) {
       expect(migrate({ targetModel: legacy }, 6)).toMatchObject({ targetModel: current });
     }
@@ -171,13 +171,13 @@ describe("useUIStore", () => {
       ["gpt_5_6_sol", "gpt_6_2_sol"],
       ["gpt_5_6_terra", "gpt_6_1_terra"],
       ["gpt_5_6_luna", "gpt_6_luna"],
-      ["gemini_3_8_flash", "sonnet_5_6"],
-      ["muse_spark_1_1", "gpt_6_1_terra"],
-      ["minimax_m3", "haiku_5_5"],
-      ["mistral_large_3", "gpt_6_1_terra"],
-      ["kimi_k3", "sonnet_5_6"],
-      ["qwen3_8_max", "gpt_6_1_terra"],
-      ["grok_4_6", "gpt_6_2_sol"],
+      ["gemini_3_8_flash", "gemini_helium"],
+      ["muse_spark_1_1", "muse_spark_1_3"],
+      ["minimax_m3", "minimax_m3_1_flash"],
+      ["mistral_large_3", "mistral_large_4"],
+      ["kimi_k3", "kimi_k3_1_pro"],
+      ["qwen3_8_max", "qwen4_max"],
+      ["grok_4_6", "grok_4_7"],
     ] as const) {
       // A v7 store keeps its chosen thinking level across the rename.
       expect(migrate({ targetModel: legacy, thinkingLevel: "high" }, 7)).toMatchObject({
@@ -209,6 +209,6 @@ describe("useUIStore", () => {
       version: useUIStore.persist.getOptions().version,
       renamed: Object.keys(RENAMED_TARGET_IDS).length,
       retired: RETIRED_MODELS.length,
-    }).toEqual({ version: 9, renamed: 26, retired: 16 });
+    }).toEqual({ version: 10, renamed: 26, retired: 6 });
   });
 });

@@ -13,6 +13,7 @@ import { useEnhanceViewStore } from "@/stores/enhance-view";
 import {
   MAX_INPUT_CHARS,
   MODE_LABEL,
+  TARGET_HAS_THINKING,
   THINKING_LEVEL_LABEL,
   type ModeId,
   type ThinkingLadderLevel,
@@ -96,6 +97,9 @@ export function EnhanceComposer() {
   const setTargetModel = useUIStore((s) => s.setTargetModel);
   const thinkingLevel = useUIStore((s) => s.thinkingLevel);
   const setThinkingLevel = useUIStore((s) => s.setThinkingLevel);
+  // Hidden only for a pinned model with no depth to set (Perplexity's). The
+  // stored level waits for the next model that can use it.
+  const showThinking = autoTarget || TARGET_HAS_THINKING[targetModel];
   const editorDraft = useUIStore((s) => s.editorDraft);
   const setEditorDraft = useUIStore((s) => s.setEditorDraft);
 
@@ -499,7 +503,19 @@ export function EnhanceComposer() {
                     ? "Auto"
                     : targetLabel(targetModel)
               }
-              level={view ? view.submitted.thinkingLevel : (thinkingLevel ?? undefined)}
+              level={
+                view
+                  ? // `!== false`: a restored result can name a model this build
+                    // no longer lists.
+                    TARGET_HAS_THINKING[
+                      view.result.resolvedTarget ?? view.submitted.target
+                    ] !== false
+                    ? view.submitted.thinkingLevel
+                    : undefined
+                  : showThinking
+                    ? (thinkingLevel ?? undefined)
+                    : undefined
+              }
               onEdit={view ? handleEdit : undefined}
             />
           ) : (
@@ -547,7 +563,9 @@ export function EnhanceComposer() {
                   the full width under them. */}
               <div
                 data-composer-options=""
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"
+                className={`grid items-center gap-x-4 ${
+                  showThinking ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"
+                }`}
               >
                 <TargetPicker
                   plain
@@ -562,11 +580,13 @@ export function EnhanceComposer() {
                 />
                 {/* One dial for every model (ADR-0018). Auto sends nothing and
                     the route picks a default to suit the task. */}
-                <ThinkingDial
-                  label="Thinking depth"
-                  value={thinkingLevel}
-                  onChange={setThinkingLevel}
-                />
+                {showThinking && (
+                  <ThinkingDial
+                    label="Thinking depth"
+                    value={thinkingLevel}
+                    onChange={setThinkingLevel}
+                  />
+                )}
               </div>
             </div>
           )}

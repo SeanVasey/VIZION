@@ -1,4 +1,4 @@
-import type { ThinkingLevel } from "@/lib/constants";
+import { normalizeThinkingLevel, type ThinkingLevel } from "@/lib/constants";
 import type { Provider } from "@/lib/providers/config";
 
 /** Raised when a provider's API key is absent — surfaced as a 503 to the client
@@ -57,8 +57,17 @@ export class ProviderRefusalError extends Error {
 }
 
 /** Stop/finish wire values that mean "the model declined" (Anthropic:
- *  refusal · OpenAI: content_filter). */
-export const REFUSAL_STOPS: ReadonlySet<string> = new Set(["refusal", "content_filter"]);
+ *  refusal · OpenAI-compat: content_filter · Gemini: SAFETY, PROHIBITED_CONTENT,
+ *  BLOCKLIST, SPII, RECITATION). */
+export const REFUSAL_STOPS: ReadonlySet<string> = new Set([
+  "refusal",
+  "content_filter",
+  "SAFETY",
+  "PROHIBITED_CONTENT",
+  "BLOCKLIST",
+  "SPII",
+  "RECITATION",
+]);
 
 /**
  * The sentence a provider's HTTP failure becomes, and the log line beside it.
@@ -68,7 +77,8 @@ export const REFUSAL_STOPS: ReadonlySet<string> = new Set(["refusal", "content_f
  * on it. A 401/403 from ANY provider is the SERVER'S key being refused (a
  * revoked, expired, wrong-region or wrong-namespace key), never something the
  * prompt did; a 404 is the pinned model id no longer served on that key.
- * This says so in one place, for every adapter,
+ * Both were already named for Gemini alone (the 2026-08 project-denied
+ * incident); this generalizes that message to every adapter, in one place,
  * so the next refusal reads the same on every target and names the env var
  * an operator has to replace. `console.warn` survives the production strip,
  * so the deployment logs carry the status too.
@@ -107,12 +117,17 @@ export interface ProviderStreamChunk {
    *  measurement with a heuristic. */
   usageSnapshot?: boolean;
   /** Provider-reported stop/finish reason, raw wire value ("max_tokens",
-   *  "length", …). Lets the adapter tell "hit the output
+   *  "length", "MAX_TOKENS", …). Lets the adapter tell "hit the output
    *  ceiling" apart from "returned a malformed envelope". */
   stopReason?: string;
   /** The provider's refusal category, when a refusal stop carried one
    *  (Anthropic `stop_details.category`). Display-only. */
   refusalCategory?: string;
+  /** Reasoning tokens the provider BILLS as output but that never appear in
+   *  `text` (stripped <think> spans, `reasoning_content` deltas). A floor
+   *  contribution for the adapter's no-usage fallback estimate only —
+   *  ignored whenever the provider reports real usage (PRV-003). */
+  estReasoningTokens?: number;
 }
 
 /** Per-request tuning an adapter may honor. `thinkingLevel` is the user's
@@ -144,33 +159,95 @@ export interface ProviderRequestOptions {
  * where "Max" becomes whatever this model's API calls its top.
  *
  * A vocabulary is named for its SHAPE, not for a vendor, and it is chosen PER
- * TARGET (`TARGETS[id].effort` in config.ts): GPT-6.3 Astra stops one word
+ * TARGET (`TARGETS[id].effort` in config.ts): Gemini 4 Carbon tops out at
+ * `high` where Neon and Helium add `xhigh`, and GPT-6.3 Astra stops one word
  * short of its own siblings on the endpoint we call.
  *
- *   ladder →  low   medium   high   max     who (2026-12-22)
- *   five      low   medium   high   max     Claude · GPT-6.2 Sol · 6.1 Terra · 6 Luna
- *   toXhigh   low   medium   high   xhigh   GPT-6.3 Astra (Chat Completions)
+ *   ladder →  low   medium   high   max     who (2026-12-24)
+ *   five      low   medium   high   max     Claude · GPT-6.2 Sol, 6.1 Terra, 6 Luna · Muse · MiniMax
+ *   toXhigh   low   medium   high   xhigh   GPT-6.3 Astra (Chat Completions) · Grok · Gemini 4 Neon, Helium
+ *   toHigh    low   medium   high   high    Gemini 4 Carbon, 3.5 Flash-Lite · Mistral Large 4
+ *   three     low   high     high   max     DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4
+ *   threeX    low   high     high   xhigh   Qwen4 Max
  *
- * The mapping is monotone, and Max always sends the most the endpoint takes,
- * because the peak caption promises "highest cost".
+ * Every row is monotone, and Max always sends the most the endpoint takes,
+ * because the peak caption promises "highest cost". Three-valued APIs collapse
+ * Medium onto High because their "high" IS their middle word; that is why Auto
+ * does not send Medium to them (`hasDistinctMedium` below).
  *
- * Sources: platform.claude.com effort docs · developers.openai.com/api/docs/
- * guides/reasoning and the per-model pages. `none` is never sent.
+ * Sources are each vendor's reasoning page, listed in
+ * docs/runbooks/providers.md. `none` is never sent.
  */
-export type EffortVocabulary = "five" | "toXhigh";
+export type EffortVocabulary = "five" | "toXhigh" | "toHigh" | "three" | "threeX";
 
-/** Translate a level onto an API's own effort word. Undefined in = undefined
- *  out (a direct adapter call left it unset). The legacy wire stop `minimal`
- *  folds onto `low`; `xhigh` is a real word on every API we call, so it rides
- *  through. */
+const EFFORT_TABLE: Record<EffortVocabulary, Record<ThinkingLevel, string>> = {
+  five: {
+    minimal: "low",
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "xhigh",
+    max: "max",
+  },
+  toXhigh: {
+    minimal: "low",
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "xhigh",
+    max: "xhigh",
+  },
+  toHigh: {
+    minimal: "low",
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "high",
+    max: "high",
+  },
+  three: {
+    minimal: "low",
+    low: "low",
+    medium: "high",
+    high: "high",
+    xhigh: "high",
+    max: "max",
+  },
+  threeX: {
+    minimal: "low",
+    low: "low",
+    medium: "high",
+    high: "high",
+    xhigh: "xhigh",
+    max: "xhigh",
+  },
+};
+
+/** Translate an app-ladder level onto an API's own effort word. Undefined
+ *  in = undefined out (the target has no knob, or a direct adapter call left
+ *  it unset). The wire-vocabulary legacy stops (`minimal`, `xhigh`) fold onto
+ *  the ladder first, except where the API genuinely serves `xhigh` — there it
+ *  rides through as its own value, since it is a real, distinct tier. */
 export function providerEffort(
   vocabulary: EffortVocabulary,
   level: ThinkingLevel | undefined,
 ): string | undefined {
   if (!level) return undefined;
-  if (level === "minimal") return "low";
-  if (level === "max" && vocabulary === "toXhigh") return "xhigh";
-  return level;
+  const table = EFFORT_TABLE[vocabulary];
+  const keepsXhigh =
+    vocabulary === "five" || vocabulary === "toXhigh" || vocabulary === "threeX";
+  return table[keepsXhigh ? level : normalizeThinkingLevel(level)];
+}
+
+/**
+ * Whether Medium is a word of its own on this API, or only a second name for
+ * High. Auto's "moderate" default reads this: sending Medium to a
+ * three-valued API lands on `high`, so the light tier would cost exactly what
+ * the heavy tier does and Auto would be choosing nothing. Derived from the
+ * table rather than listed, so a new vocabulary cannot be forgotten here.
+ */
+export function hasDistinctMedium(vocabulary: EffortVocabulary): boolean {
+  return providerEffort(vocabulary, "medium") !== providerEffort(vocabulary, "high");
 }
 
 /** Whether a level is in the provider's DEEP tier — the two top ladder stops,

@@ -5,6 +5,7 @@ import {
   AUTO_PREFERENCES,
   MAX_INPUT_CHARS,
   MODES,
+  TARGET_HAS_THINKING,
   THINKING_LEVELS,
   resolveTargetId,
   type AutoPreference,
@@ -169,7 +170,10 @@ export async function POST(request: NextRequest) {
   }
   const typedMode = mode as ModeId;
   // Auto routing resolves HERE — after the target gate that guarantees a real
-  // fallback id, and before anything below that reads the target.
+  // fallback id, and before every gate below that reads the target. The
+  // thinking gate reads TARGET_HAS_THINKING for the RESOLVED target, so
+  // resolving later would decide the dial against a model the user isn't
+  // going to get.
   //
   // Routing only needs to know WHETHER media is attached, so the cheap shape
   // check is enough; the array's full validation still runs below and still
@@ -187,11 +191,17 @@ export async function POST(request: NextRequest) {
   // Optional per-request reasoning depth — ONE ladder for every model
   // (ADR-0018). Legality is checked against the app's wire vocabulary; the
   // ADAPTER translates the level onto whatever its provider accepts, so no
-  // target can 400 a level another target offered.
+  // target can 400 a level another target offered. A target with no knob at
+  // all (Perplexity) simply gets nothing sent — advisory, never a
+  // 400: the user's dial position is a preference, not a claim about that
+  // provider's API.
   //
-  // "Auto" (no level sent) is resolved HERE, not left to the vendor. The tier
-  // split routing already uses picks `medium` for bounded jobs and `high` for
-  // structure-inventing ones (defaultThinkingLevel).
+  // "Auto" (no level sent) is resolved HERE, not left to the vendor: a
+  // vendor default is `max` on Kimi/GLM/Muse Wonder/MiniMax and `high` on
+  // most of the rest, which made the untuned path the slowest one for a
+  // grammar fix. The tier split routing already uses picks the moderate stop
+  // for bounded jobs — `medium`, or `low` where the target's API has no
+  // medium — and `high` for structure-inventing ones (defaultThinkingLevel).
   if (
     thinkingLevel !== undefined &&
     (typeof thinkingLevel !== "string" || !THINKING_LEVEL_IDS.has(thinkingLevel))
@@ -199,11 +209,13 @@ export async function POST(request: NextRequest) {
     return err(400, "Unknown thinking level.");
   }
   const hasMediaForTier = Array.isArray(mediaContext) && mediaContext.length > 0;
-  const typedThinkingLevel: ThinkingLevel =
-    (thinkingLevel as ThinkingLevel | undefined) ??
-    defaultThinkingLevel(typedMode, input.length, hasMediaForTier);
+  const typedThinkingLevel: ThinkingLevel | undefined = TARGET_HAS_THINKING[typedTarget]
+    ? ((thinkingLevel as ThinkingLevel | undefined) ??
+      defaultThinkingLevel(typedMode, input.length, hasMediaForTier, typedTarget))
+    : undefined;
   // What Auto chose, reported back like `resolvedTarget`: present ONLY when
-  // the dial was on Auto, so its presence is the signal. An explicit level is the user's own and needs no echo.
+  // the dial was on Auto and the target has a knob, so its presence is the
+  // signal. An explicit level is the user's own and needs no echo.
   const autoThinkingLevel: ThinkingLevel | undefined =
     thinkingLevel === undefined ? typedThinkingLevel : undefined;
   // Reformat's output shape. Validated for legality only — buildSystemPrompt
@@ -363,8 +375,9 @@ export async function POST(request: NextRequest) {
             // The `snapshot` gate is load-bearing, not defensive. Flooring
             // unconditionally would be just as wrong in the other direction:
             // chars-per-token varies with content, so for a provider that
-            // reports an accurate cumulative count mid-stream `ceil(chars/4)`
-            // can exceed the measurement — and the client's own Math.max would then hold that
+            // reports an accurate cumulative count mid-stream (Gemini sends
+            // usageMetadata on every frame) `ceil(chars/4)` can exceed the
+            // measurement — and the client's own Math.max would then hold that
             // inflated figure for the rest of the run. Replacing a measurement
             // with a heuristic and pricing it as exact is the same class of
             // error as the freeze this fixes. Only the adapter knows which

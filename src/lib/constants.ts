@@ -64,12 +64,12 @@ export const DEVELOPER_LABEL: Record<Developer, string> = {
   zai: "Z.ai",
 };
 
-/** The target models — Claude and OpenAI only (owner direction, 2026-12;
- *  ADR-0020). Strings are display labels; provider model strings live
- *  server-side so they can be swapped freely. IDs are also DB `model_target`
- *  enum values, so a new one needs a migration (see supabase/migrations).
- *  Array order IS display order everywhere: grouped by developer (per
- *  DEVELOPER_ORDER), best model first within each developer. */
+/** The target models: every developer's current API models (ADR-0023).
+ *  Strings are display labels; provider model strings live server-side so they
+ *  can be swapped freely. IDs are also DB `model_target` enum values, so a new
+ *  one needs a migration (see supabase/migrations). Array order IS display
+ *  order everywhere: grouped by developer (per DEVELOPER_ORDER), best model
+ *  first within each developer. */
 export const TARGET_MODELS = [
   { id: "fable_5_2", label: "Fable 5.2", developer: "anthropic" },
   { id: "opus_5_6", label: "Opus 5.6", developer: "anthropic" },
@@ -82,6 +82,30 @@ export const TARGET_MODELS = [
   { id: "gpt_6_2_sol", label: "GPT-6.2 Sol", developer: "openai" },
   { id: "gpt_6_1_terra", label: "GPT-6.1 Terra", developer: "openai" },
   { id: "gpt_6_luna", label: "GPT-6 Luna", developer: "openai" },
+  { id: "deepseek_v4", label: "DeepSeek V4 Pro", developer: "deepseek" },
+  // Google names Gemini by element, and the names don't sort themselves:
+  // Carbon is the strongest reasoner, Neon sits below it, Helium is the fast
+  // everyday model (it succeeded Hydrogen and carries no "4"), Flash-Lite the
+  // cheapest tier.
+  { id: "gemini_4_carbon", label: "Gemini 4 Carbon", developer: "google" },
+  { id: "gemini_4_neon", label: "Gemini 4 Neon", developer: "google" },
+  { id: "gemini_helium", label: "Gemini Helium", developer: "google" },
+  {
+    id: "gemini_3_5_flash_lite",
+    label: "Gemini 3.5 Flash-Lite",
+    developer: "google",
+  },
+  { id: "muse_wonder_1_0", label: "Muse Wonder 1.0", developer: "meta" },
+  { id: "muse_spark_1_3", label: "Muse Spark 1.3", developer: "meta" },
+  { id: "minimax_m4", label: "MiniMax M4", developer: "minimax" },
+  { id: "minimax_m3_1_flash", label: "MiniMax M3.1 Flash", developer: "minimax" },
+  { id: "mistral_large_4", label: "Mistral Large 4", developer: "mistral" },
+  { id: "kimi_k3_1_pro", label: "Kimi K3.1 Pro", developer: "moonshot" },
+  { id: "hydra_1_flash", label: "Hydra 1 Flash", developer: "perplexity" },
+  { id: "sonar", label: "Sonar", developer: "perplexity" },
+  { id: "qwen4_max", label: "Qwen4 Max", developer: "qwen" },
+  { id: "grok_4_7", label: "Grok 4.7", developer: "xai" },
+  { id: "glm_5_4", label: "GLM-5.4", developer: "zai" },
 ] as const satisfies readonly { id: string; label: string; developer: Developer }[];
 export type TargetModelId = (typeof TARGET_MODELS)[number]["id"];
 
@@ -91,8 +115,8 @@ export const DEFAULT_TARGET: TargetModelId = "opus_5_6";
 /**
  * Models that can no longer be picked but that stored rows still name.
  *
- * Retiring is not renaming. A prompt written by Grok was written by Grok, so
- * its row keeps that id, the library shows that name, and the DB enum keeps
+ * Retiring is not renaming. A prompt written by GLM-5.3 was written by GLM-5.3,
+ * so its row keeps that id, the library shows that name, and the DB enum keeps
  * the label. `successor` is only for what happens NEXT: a draft, a pinned
  * pick or an open tab that still names one of these runs on the successor —
  * the nearest live model by strength and price, so nobody who chose a cheap
@@ -113,68 +137,18 @@ export const RETIRED_MODELS = [
     successor: "gpt_6_3_astra",
   },
   {
-    id: "deepseek_v4",
-    label: "DeepSeek V4 Pro",
-    developer: "deepseek",
-    successor: "gpt_6_1_terra",
-  },
-  {
-    id: "gemini_4_carbon",
-    label: "Gemini 4 Carbon",
-    developer: "google",
-    successor: "opus_5_6",
-  },
-  {
-    id: "gemini_4_neon",
-    label: "Gemini 4 Neon",
-    developer: "google",
-    successor: "sonnet_5_6",
-  },
-  {
     id: "gemini_4_hydrogen",
     label: "Gemini 4 Hydrogen",
     developer: "google",
-    successor: "sonnet_5_6",
-  },
-  {
-    id: "muse_wonder_1_0",
-    label: "Muse Wonder 1.0",
-    developer: "meta",
-    successor: "opus_5_6",
-  },
-  {
-    id: "muse_spark_1_3",
-    label: "Muse Spark 1.3",
-    developer: "meta",
-    successor: "gpt_6_1_terra",
-  },
-  {
-    id: "minimax_m3_1_flash",
-    label: "MiniMax M3.1 Flash",
-    developer: "minimax",
-    successor: "haiku_5_5",
-  },
-  {
-    id: "mistral_large_4",
-    label: "Mistral Large 4",
-    developer: "mistral",
-    successor: "gpt_6_1_terra",
-  },
-  {
-    id: "kimi_k3_1_pro",
-    label: "Kimi K3.1 Pro",
-    developer: "moonshot",
-    successor: "sonnet_5_6",
+    successor: "gemini_helium",
   },
   {
     id: "sonar_pro",
     label: "Sonar Pro",
     developer: "perplexity",
-    successor: "sonnet_5_6",
+    successor: "sonar",
   },
-  { id: "qwen4_max", label: "Qwen4 Max", developer: "qwen", successor: "gpt_6_1_terra" },
-  { id: "grok_4_7", label: "Grok 4.7", developer: "xai", successor: "gpt_6_2_sol" },
-  { id: "glm_5_3", label: "GLM-5.3", developer: "zai", successor: "gpt_6_1_terra" },
+  { id: "glm_5_3", label: "GLM-5.3", developer: "zai", successor: "glm_5_4" },
 ] as const satisfies readonly {
   id: string;
   label: string;
@@ -331,6 +305,45 @@ export function normalizeThinkingLevel(level: ThinkingLevel): ThinkingLadderLeve
   if (level === "xhigh") return "high";
   return level;
 }
+
+/**
+ * Which targets take a per-request reasoning depth at all. A total record, so
+ * a new roster entry is a compile error here rather than a silent "no dial".
+ * `false` = the provider documents no knob, so the composer hides the Thinking
+ * dial for that target. Under Auto the dial always shows: routing may land on
+ * a model that has one.
+ *
+ * This is the CLIENT's view. The server's is `TARGETS[id].effort` in
+ * providers/config.ts, which says which vocabulary, not merely whether;
+ * tests/unit/models.test.tsx pins the two to each other.
+ */
+export const TARGET_HAS_THINKING: Record<TargetModelId, boolean> = {
+  fable_5_2: true,
+  opus_5_6: true,
+  sonnet_5_6: true,
+  haiku_5_5: true,
+  gpt_6_3_astra: true,
+  gpt_6_2_sol: true,
+  gpt_6_1_terra: true,
+  gpt_6_luna: true,
+  deepseek_v4: true,
+  gemini_4_carbon: true,
+  gemini_4_neon: true,
+  gemini_helium: true,
+  gemini_3_5_flash_lite: true,
+  muse_wonder_1_0: true,
+  muse_spark_1_3: true,
+  minimax_m4: true,
+  minimax_m3_1_flash: true,
+  mistral_large_4: true,
+  kimi_k3_1_pro: true,
+  // Perplexity documents no effort setting for either of its models.
+  hydra_1_flash: false,
+  sonar: false,
+  qwen4_max: true,
+  grok_4_7: true,
+  glm_5_4: true,
+};
 
 /** Auto-routing preferences — how Auto weighs strength against price when it
  *  picks the model. A wire vocabulary like the ids above: the client sends one

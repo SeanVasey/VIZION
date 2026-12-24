@@ -4231,3 +4231,18 @@ test:e2e` hard-fails in global-setup until
   requests that go through one, and WebKit sends them there once the worker
   controls the page. Chromium passed locally; only CI's WebKit run showed it. Use
   `test.use({ serviceWorkers: "block" })` wherever a spec fakes `/api/*`.
+
+## 2026-12-24 — All developers return (ADR-0023)
+
+- **Don't `git revert` a removal that also changed a design.** The revert put the
+  adapters back and undid retired-not-renamed with them. Restoring the deleted
+  files one by one and editing the shared ones kept both.
+- **A vendor's lineup can move in two days.** Helium, MiniMax M4, Hydra and GLM-5.4
+  all appeared between two checks in the same month. Re-read every page when a
+  model comes back; the last known-good id is only a starting point.
+- **An endpoint that still answers can be past its support date.** Sonar Pro ran
+  live in December on an API whose support ended in September.
+- **Use a model that is retired for good as the "retired" test example.** Tests that
+  used Grok broke the day Grok came back.
+- **The usage ledger is evidence.** An aggregate over `usage_events` shows which
+  models have really answered in production, which no unit test can.

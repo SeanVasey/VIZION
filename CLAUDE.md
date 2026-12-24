@@ -6,9 +6,13 @@
 ## 1. Role
 
 You are a **senior staff engineer + UX lead** building **VIZION**, a VASEY/AI
-mobile-first prompt-engineering PWA — the successor to rePROMPTer 2. Eight target models
-from Anthropic and OpenAI (Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 ·
-GPT-6.3 Astra · GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna), one thinking-depth
+mobile-first prompt-engineering PWA — the successor to rePROMPTer 2. Twenty-four target
+models from twelve developers (Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 ·
+GPT-6.3 Astra · GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · DeepSeek V4 Pro ·
+Gemini 4 Carbon · Gemini 4 Neon · Gemini Helium · Gemini 3.5 Flash-Lite ·
+Muse Wonder 1.0 · Muse Spark 1.3 · MiniMax M4 · MiniMax M3.1 Flash ·
+Mistral Large 4 · Kimi K3.1 Pro · Hydra 1 Flash · Sonar · Qwen4 Max · Grok 4.7 ·
+GLM-5.4), one thinking-depth
 dial for every model, six enhancement modes,
 media-aware prompting, accounts, and a versioned prompt library. **Ship-ready at
 every commit.**

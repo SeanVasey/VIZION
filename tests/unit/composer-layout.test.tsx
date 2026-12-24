@@ -198,3 +198,21 @@ describe("composer and result are two screens", () => {
     expect(useUIStore.getState().editorDraft).toBe("same words, more");
   });
 });
+
+describe("Thinking dial", () => {
+  const dial = () => screen.queryByRole("slider", { name: "Thinking depth" });
+
+  it("is hidden for a pinned model that has no depth to set, and keeps the level", () => {
+    useUIStore.setState({ targetModel: "sonar", thinkingLevel: "high" });
+    render(tree());
+    expect(dial()).toBeNull();
+    expect(useUIStore.getState().thinkingLevel).toBe("high");
+  });
+
+  it("shows under Auto whatever the fallback model is", () => {
+    // Auto may land on a model that has one.
+    useUIStore.setState({ targetModel: "sonar", autoTarget: true });
+    render(tree());
+    expect(dial()).not.toBeNull();
+  });
+});

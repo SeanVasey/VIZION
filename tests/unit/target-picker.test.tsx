@@ -57,8 +57,6 @@ describe("TargetPicker sheet", () => {
     const group = screen.getByRole("radiogroup", { name: /target model/i });
     const rows = within(group).getAllByRole("radio");
     expect(rows).toHaveLength(TARGET_MODELS.length);
-    // Only developers with a model to pick get a heading.
-    expect(screen.queryByText("Google")).toBeNull();
     const labels = rows.map((r) => r.textContent ?? "");
     for (const m of TARGET_MODELS) {
       expect(labels.filter((l) => l.includes(m.label))).toHaveLength(1);

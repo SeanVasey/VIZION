@@ -1,6 +1,7 @@
 # ADR-0020: Claude and OpenAI only
 
-- **Status:** accepted
+- **Status:** the roster is superseded by
+  [ADR-0023](./0023-all-developers-return.md); "retiring is not renaming" stands
 - **Date:** 2026-12-22
 
 ## Context

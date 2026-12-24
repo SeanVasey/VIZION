@@ -6,7 +6,26 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### All twelve developers are back, on current models (ADR-0023)
+
+- **Twenty-four models from twelve developers.** Claude and OpenAI are unchanged.
+  DeepSeek, Google, Meta, MiniMax, Mistral, Moonshot, Perplexity, Qwen, xAI and
+  Z.ai return.
+- **Google has four:** Gemini 4 Carbon, Gemini 4 Neon, Gemini Helium (released
+  2026-12-18, replaces Hydrogen) and Gemini 3.5 Flash-Lite.
+- **Also new:** MiniMax M4, GLM-5.4, and Perplexity's Sonar and Hydra 1 Flash.
+  Sonar Pro is gone: Perplexity's current API doesn't accept it. Perplexity runs
+  without web search, which is billed outside the daily cost cap.
+- **The Thinking dial is hidden for Sonar and Hydra**, which have no depth setting.
+- **Auto picks among every developer again**, except Perplexity. Only Budget's
+  choice for heavy jobs changes, to Mistral Large 4.
+- **Six database labels must be added before this build runs**
+  (`20261224120000_all_developers_roster_2026_12.sql`). No rows change.
+
 ### Claude and OpenAI only (ADR-0020)
+
+_Live from 2026-12-22 until the change above, which replaces its roster and keys._
+
 
 - **Eight models from two developers**, down from twenty-one from twelve:
   Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5, GPT-6.3 Astra, GPT-6.2 Sol,

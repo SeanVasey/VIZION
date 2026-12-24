@@ -206,6 +206,18 @@ recorded.
 Any other database needs it before this build runs against it: until then every
 write for those three models fails with `22P02`, including the default target.
 
+## The 2026-12-24 roster change — NOT yet applied to the hosted project
+
+`20261224120000_all_developers_roster_2026_12.sql` adds six labels:
+`gemini_helium`, `gemini_3_5_flash_lite`, `minimax_m4`, `hydra_1_flash`, `sonar`
+and `glm_5_4`. The other ten returning models already have theirs. It renames
+nothing and rewrites no rows.
+
+1. **Apply it before the new build goes live.** Until it is, every write for those
+   six models fails with `22P02`. The live build ignores labels it doesn't know.
+2. **Rename the file to the version the ledger records**, and say so here.
+3. **`npm run check:db-enum -- --strict`** to confirm the hosted enum caught up.
+
 ## What the guardrails cover
 
 | Check                                        | Catches                                                                                                       | Blind to                                    |

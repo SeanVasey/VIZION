@@ -49,8 +49,7 @@ chromium` — the same line CI uses (the two engines the configured projects
 - **Exercising the core flow needs real secrets**, none of which are in the
   repo: a Supabase project (`NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) **and** at least
-  one of the two provider keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) — one key
-  buys you that developer's models only. `.env.example` is the shape of record.
+  one of the twelve provider keys — one key buys you that developer's models only. `.env.example` is the shape of record.
 - **`supabase/migrations/` is the whole schema.** It starts at
   `create type public.theme` and builds every table, enum, storage bucket and
   RLS policy from nothing — point a bare local Supabase at it and you get the
