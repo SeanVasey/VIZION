@@ -1,7 +1,7 @@
 {
   "name": "VIZION",
   "short_name": "VIZION",
-  "description": "A VASEY/AI prompt-engineering studio — polish, clarify, expand, condense, reformat, and re-target prompts across sixteen target models from twelve AI developers.",
+  "description": "A VASEY/AI prompt-engineering studio — polish, clarify, expand, condense, reformat, and re-target prompts for current models from twelve AI developers.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",

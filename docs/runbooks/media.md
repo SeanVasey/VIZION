@@ -16,21 +16,24 @@ NEXT_PUBLIC_MEDIA_EXTRACTION=proxy   # default — vision via the model proxy
   description. Needs that provider's key. `/api/media` is a model route — same auth +
   rate limit + daily cost cap + usage logging as `/api/enhance`. With Auto routing
   on, the request carries `auto: true` and the route resolves the target itself
-  through the auto ladders filtered to configured targets
+  through the auto ladders filtered to vision-capable, configured targets
   (`resolveAutoVisionTarget`) before the pass runs.
 - **provider fallback**: when the selected model fails for a _config-shaped_ reason —
   missing key, a key the provider rejects (401/403), or an unknown model string
   (404) — the route retries once on the first _other_ configured provider
-  (Opus 5.6, then GPT-6.2 Sol — `VISION_FALLBACK_ORDER` in
-  `src/lib/providers/vision.ts`). Every model on the roster can see, so nothing is
-  redirected up front. The response carries `fallbackFrom` + the
+  (Opus 5.6, then GPT-6.2 Sol · Gemini Helium · Mistral Large 4 · Grok 4.7 ·
+  Muse Spark 1.3 · Kimi K3.1 Pro · Qwen4 Max · MiniMax M3.1 Flash · GLM-5.4 —
+  `VISION_FALLBACK_ORDER` in `src/lib/providers/vision.ts`, one entry per
+  provider). DeepSeek V4 Pro, Hydra 1 Flash and Sonar take text only, so a pass
+  aimed at them goes straight to that chain. The response carries `fallbackFrom` + the
   real `usage.target`; usage is logged (and the chip credited) against the
   model that actually analyzed, and the card shows a soft note.
 - **lowest effort, 4096 tokens of headroom**: every model reasons, and reasoning
   bills against the output cap before any JSON is written — a cap sized for the
   JSON alone can be spent on thinking and return **empty attributes with no
-  error**. So the vision call sends `low` instead of inheriting a vendor default,
-  and carries `VISION_MAX_TOKENS = 4096`.
+  error**. So the vision call sends the model's lowest effort word instead of
+  inheriting a vendor default (`max` on several), and carries
+  `VISION_MAX_TOKENS = 4096`. Gemini's call sets no output cap.
 - **on-device fallback** (also used for audio, when the flag is `ondevice`, or when the
   proxy is unconfigured/unreachable): canvas palette + dimensions for image/video, and
   duration for audio. No key, no network.

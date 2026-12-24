@@ -48,7 +48,7 @@ beforeEach(() => {
 describe("savePromptAction — which model a save is filed under", () => {
   it.each([
     ["opus_5_6", "opus_5_6"],
-    ["grok_4_7", "grok_4_7"], // retired: Grok wrote it, so Grok it stays
+    ["glm_5_3", "glm_5_3"], // retired: GLM-5.3 wrote it, so GLM-5.3 it stays
     ["opus_5", "opus_5_5"], // renamed: the label its other rows carry
   ])("files %s under %s", async (sent, stored) => {
     expect(await save(sent)).toMatchObject({ ok: true });

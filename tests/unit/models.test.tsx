@@ -8,6 +8,7 @@ import {
   resolveTargetId,
   TARGET_MODELS,
   TARGET_DEVELOPER,
+  TARGET_HAS_THINKING,
   THINKING_LADDER,
   THINKING_LEVELS,
   THINKING_LEVEL_LABEL,
@@ -21,28 +22,43 @@ import { TARGETS } from "@/lib/providers/config";
 import { TARGET_ROUTING } from "@/lib/providers/manifest";
 
 describe("model roster ordering", () => {
-  it("is Claude and OpenAI only, on the versions the owner named (2026-12)", () => {
-    expect(TARGET_MODELS.map((m) => m.label)).toEqual([
-      "Fable 5.2",
-      "Opus 5.6",
-      "Sonnet 5.6",
-      "Haiku 5.5",
-      "GPT-6.3 Astra",
-      "GPT-6.2 Sol",
-      "GPT-6.1 Terra",
-      "GPT-6 Luna",
+  it("offers every developer's current models, each on the vendor's own id (2026-12-24)", () => {
+    // Ids are case-sensitive and not derivable from the label: Helium carries no
+    // "4", MiniMax capitalizes, Perplexity prefixes. A wrong one 404s every call.
+    expect(TARGET_MODELS.map((m) => [m.label, TARGETS[m.id].model])).toEqual([
+      ["Fable 5.2", "claude-fable-5-2"],
+      ["Opus 5.6", "claude-opus-5-6"],
+      ["Sonnet 5.6", "claude-sonnet-5-6"],
+      ["Haiku 5.5", "claude-haiku-5-5"],
+      ["GPT-6.3 Astra", "gpt-6.3-astra"],
+      ["GPT-6.2 Sol", "gpt-6.2-sol"],
+      ["GPT-6.1 Terra", "gpt-6.1-terra"],
+      ["GPT-6 Luna", "gpt-6-luna"],
+      ["DeepSeek V4 Pro", "deepseek-v4-pro"],
+      ["Gemini 4 Carbon", "gemini-4-carbon"],
+      ["Gemini 4 Neon", "gemini-4-neon"],
+      ["Gemini Helium", "gemini-helium"],
+      ["Muse Wonder 1.0", "muse-wonder-1.0"],
+      ["Muse Spark 1.3", "muse-spark-1.3"],
+      ["MiniMax M4", "MiniMax-M4"],
+      ["MiniMax M3.1 Flash", "MiniMax-M3.1-Flash"],
+      ["Mistral Large 4", "mistral-large-4-0"],
+      ["Kimi K3.1 Pro", "kimi-k3.1-pro"],
+      ["Hydra 1 Flash", "perplexity/hydra-1-flash"],
+      ["Sonar", "perplexity/sonar"],
+      ["Qwen4 Max", "qwen4-max"],
+      ["Grok 4.7", "grok-4.7"],
+      ["GLM-5.4", "glm-5.4"],
     ]);
-    // The vendors' own ids: a wrong one 404s every call.
-    expect(TARGET_MODELS.map((m) => TARGETS[m.id].model)).toEqual([
-      "claude-fable-5-2",
-      "claude-opus-5-6",
-      "claude-sonnet-5-6",
-      "claude-haiku-5-5",
-      "gpt-6.3-astra",
-      "gpt-6.2-sol",
-      "gpt-6.1-terra",
-      "gpt-6-luna",
-    ]);
+    expect(new Set(TARGET_MODELS.map((m) => m.developer))).toEqual(
+      new Set(DEVELOPER_ORDER),
+    );
+  });
+
+  it("tells the client which models have a thinking dial, from the server's own record", () => {
+    // The composer hides the dial on this map; the route sends a level on it.
+    for (const m of TARGET_MODELS)
+      expect(TARGET_HAS_THINKING[m.id], m.id).toBe(TARGETS[m.id].effort !== undefined);
   });
 
   it("groups models by developer in the locked order (Anthropic, OpenAI, then alphabetical)", () => {
@@ -192,10 +208,12 @@ describe("resolveTargetId", () => {
     // a bad request.
     expect(resolveTargetId("opus_5_6")).toBe("opus_5_6");
     expect(resolveTargetId("opus_5_5")).toBe("opus_5_6");
-    expect(resolveTargetId("grok_4_7")).toBe("gpt_6_2_sol");
+    expect(resolveTargetId("glm_5_3")).toBe("glm_5_4");
+    // Retired in one roster, back in the next: itself again.
+    expect(resolveTargetId("grok_4_7")).toBe("grok_4_7");
     // Renamed, then retired: both steps in one call.
     expect(resolveTargetId("opus_5")).toBe("opus_5_6");
-    expect(resolveTargetId("gemini_pro_3_1")).toBe("sonnet_5_6");
+    expect(resolveTargetId("gemini_pro_3_1")).toBe("gemini_helium");
     const live = new Set<string>(TARGET_MODELS.map((m) => m.id));
     expect(live.has(DEFAULT_TARGET)).toBe(true);
     for (const id of [
@@ -219,7 +237,7 @@ describe("resolveTargetId", () => {
 
 describe("resolveStoredTargetId", () => {
   it("keeps the model that wrote a result, and only updates renamed labels", () => {
-    expect(resolveStoredTargetId("grok_4_7")).toBe("grok_4_7");
+    expect(resolveStoredTargetId("glm_5_3")).toBe("glm_5_3");
     expect(resolveStoredTargetId("opus_5_5")).toBe("opus_5_5");
     expect(resolveStoredTargetId("opus_5")).toBe("opus_5_5");
   });

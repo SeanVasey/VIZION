@@ -138,12 +138,12 @@ describe("Drafts list", () => {
   });
 
   it("resuming a draft aimed at a retired model lands on its successor", async () => {
-    renderList([{ ...CARD, target_model: "grok_4_7" }]);
+    renderList([{ ...CARD, target_model: "glm_5_3" }]);
     fireEvent.click(screen.getByRole("button", { name: /^the full saved body/ }));
     await vi.waitFor(() =>
       expect(useUIStore.getState().editorDraft).toBe("the full saved body"),
     );
-    expect(useUIStore.getState().targetModel).toBe("gpt_6_2_sol");
+    expect(useUIStore.getState().targetModel).toBe("glm_5_4");
   });
 
   it("resuming is a MOVE — the server copy is dropped", async () => {

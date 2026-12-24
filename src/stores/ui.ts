@@ -202,13 +202,14 @@ export const useUIStore = create<UIState>()(
       // v8: the 2026-11 roster renames (opus_5 → opus_5_5 and thirteen more).
       // v9: the 2026-12 cut to Claude and OpenAI; a retired pick moves to its
       // successor.
+      // v10: the other developers return.
       // No new migration LOGIC — the bump is the whole change, and it is not
       // optional: `migrate` runs only when the stored version differs, so a
       // roster change shipped under an unchanged version leaves every device that
       // had picked a renamed model holding an id the route 400s on. Every
       // roster rename bumps this (tests/unit/ui-store.test.ts pins it to the
       // legacy map's size so the two cannot move apart).
-      version: 9,
+      version: 10,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as Partial<UIState> & {
           thinkingLevels?: Record<string, unknown>;

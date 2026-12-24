@@ -191,11 +191,11 @@ describe("the developer mark", () => {
   });
 
   it("keeps the name and colour of a model that left the roster", () => {
-    // The prompt was written by Grok and stays Grok's, even though Grok can no
-    // longer be picked.
-    const { container } = renderBrowser([{ ...CARD, target_model: "grok_4_7" }]);
-    expect(row(container).style.getPropertyValue("--dev")).toBe("var(--dev-xai)");
-    expect(screen.getByText("Grok 4.7")).toBeTruthy();
+    // The prompt was written by GLM-5.3 and stays GLM-5.3's, even though that
+    // model can no longer be picked.
+    const { container } = renderBrowser([{ ...CARD, target_model: "glm_5_3" }]);
+    expect(row(container).style.getPropertyValue("--dev")).toBe("var(--dev-zai)");
+    expect(screen.getByText("GLM-5.3")).toBeTruthy();
   });
 });
 

@@ -34,6 +34,7 @@ vi.mock("@/lib/owner/settings", () => ({
 const vision = vi.hoisted(() => ({
   describeImage: vi.fn(),
   isVisionConfigError: vi.fn(),
+  supportsVision: vi.fn(() => true),
   visionFallbackTarget: vi.fn(),
 }));
 vi.mock("@/lib/providers/vision", () => vision);
@@ -65,6 +66,7 @@ beforeEach(() => {
   spend.reserveSpend.mockResolvedValue({ id: "r1", todayCost: 0.5, reservedUsd: 0.1 });
   spend.settleSpend.mockResolvedValue({ error: null });
   spend.releaseSpend.mockResolvedValue({ error: null });
+  vision.supportsVision.mockReturnValue(true);
   vision.isVisionConfigError.mockReturnValue(false);
   vision.describeImage.mockResolvedValue({
     attrs: { subject: "a beach", source: "proxy" },
@@ -137,9 +139,9 @@ describe("POST /api/media", () => {
 
   it("settles (not releases) a failure that reported usage (MED-004)", async () => {
     vision.describeImage.mockRejectedValue(
-      new ProviderError("openai", "policy stop", 400, { tokenIn: 80, tokenOut: 20 }),
+      new ProviderError("google", "policy stop", 400, { tokenIn: 80, tokenOut: 20 }),
     );
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "gpt_6_2_sol" }));
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "gemini_helium" }));
     expect(res.status).toBe(502);
     expect(spend.releaseSpend).not.toHaveBeenCalled();
     expect(spend.settleSpend).toHaveBeenCalledWith(
@@ -190,14 +192,21 @@ describe("POST /api/media", () => {
     );
   });
 
-  it("runs a retired model's request on its successor, and says so", async () => {
-    // A tab left open across the deploy still sends the old id.
-    vision.describeImage.mockResolvedValue({ attrs: {}, tokenIn: 10, tokenOut: 5 });
-    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "grok_4_7" }));
+  it("routes a text-only flagship to the fallback up front", async () => {
+    vision.supportsVision.mockReturnValue(false);
+    vision.visionFallbackTarget.mockReturnValue("opus_5_6");
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4" }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.usage.target).toBe("gpt_6_2_sol");
-    expect(body.fallbackFrom).toBeUndefined();
+    expect(body.fallbackFrom).toBe("deepseek_v4");
+  });
+
+  it("503s when no vision-capable provider is configured — before any hold", async () => {
+    vision.supportsVision.mockReturnValue(false);
+    vision.visionFallbackTarget.mockReturnValue(null);
+    const res = await POST(request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4" }));
+    expect(res.status).toBe(503);
+    expect(spend.reserveSpend).not.toHaveBeenCalled();
   });
 });
 
@@ -237,8 +246,8 @@ describe("POST /api/media — auto routing", () => {
   });
 
   it("resolves auto through the vision ladder and does NOT report it as a fallback", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "g-test");
-    router.resolveAutoVisionTarget.mockReturnValue("gpt_6_luna" as never);
+    vi.stubEnv("GOOGLE_API_KEY", "g-test");
+    router.resolveAutoVisionTarget.mockReturnValue("gemini_helium" as never);
     const res = await POST(
       request({
         dataUrl: PNG_DATA_URL,
@@ -248,9 +257,12 @@ describe("POST /api/media — auto routing", () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith("budget");
+    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith(
+      "budget",
+      vision.supportsVision,
+    );
     const body = await res.json();
-    expect(body.usage.target).toBe("gpt_6_luna");
+    expect(body.usage.target).toBe("gemini_helium");
     // Routing is a choice, not a fallback — the client re-labels from
     // usage.target without a fallback banner.
     expect(body.fallbackFrom).toBeUndefined();
@@ -262,7 +274,10 @@ describe("POST /api/media — auto routing", () => {
       request({ dataUrl: PNG_DATA_URL, target: "deepseek_v4", auto: true }),
     );
     expect(res.status).toBe(200);
-    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith("balanced");
+    expect(router.resolveAutoVisionTarget).toHaveBeenCalledWith(
+      "balanced",
+      vision.supportsVision,
+    );
   });
 
   it("503s before any hold when auto's pick has no key configured", async () => {

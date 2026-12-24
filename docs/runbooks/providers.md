@@ -8,14 +8,38 @@ The enhance engine routes each **target** to its provider. Keys are **server-sid
 ```
 ANTHROPIC_API_KEY=   # Fable 5.2 + Opus 5.6 + Sonnet 5.6 + Haiku 5.5
 OPENAI_API_KEY=      # GPT-6.3 Astra + GPT-6.2 Sol + GPT-6.1 Terra + GPT-6 Luna
+DEEPSEEK_API_KEY=    # DeepSeek V4 Pro
+GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini Helium
+META_API_KEY=        # Muse Wonder 1.0 + Muse Spark 1.3
+MINIMAX_API_KEY=     # MiniMax M4 + MiniMax M3.1 Flash
+MISTRAL_API_KEY=     # Mistral Large 4
+MOONSHOT_API_KEY=    # Kimi K3.1 Pro
+PERPLEXITY_API_KEY=  # Hydra 1 Flash + Sonar
+DASHSCOPE_API_KEY=   # Qwen4 Max (Alibaba Cloud Model Studio)
+XAI_API_KEY=         # Grok 4.7
+ZAI_API_KEY=         # GLM-5.4
 ```
 
-Eight targets, two keys
-([ADR-0020](../decisions/0020-claude-and-openai-only.md)). Keys for the vendors
-that left the roster (`GOOGLE_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY`,
-`DEEPSEEK_API_KEY`, `META_API_KEY`, `MINIMAX_API_KEY`, `MOONSHOT_API_KEY`,
-`PERPLEXITY_API_KEY`, `DASHSCOPE_API_KEY`, `ZAI_API_KEY`) are read by nothing and
-can be deleted from the Vercel project env once no older build needs them.
+Twenty-three targets, twelve keys
+([ADR-0023](../decisions/0023-all-developers-return.md)). All twelve names were
+set in the Vercel project (production and preview) on 2026-12-24. That shows a
+key exists, not that the vendor still accepts it.
+
+| Key                  | Where to create it                                    |
+| -------------------- | ----------------------------------------------------- |
+| `DEEPSEEK_API_KEY`   | platform.deepseek.com                                 |
+| `GOOGLE_API_KEY`     | Google AI Studio                                      |
+| `META_API_KEY`       | developer.meta.com (Meta Model API)                   |
+| `MINIMAX_API_KEY`    | platform.minimax.io (international)                   |
+| `MISTRAL_API_KEY`    | console.mistral.ai (a Codestral key is refused here)  |
+| `MOONSHOT_API_KEY`   | platform.moonshot.ai (international)                  |
+| `PERPLEXITY_API_KEY` | perplexity.ai → Settings → API                        |
+| `DASHSCOPE_API_KEY`  | Alibaba Cloud Model Studio (international, Singapore) |
+| `XAI_API_KEY`        | xAI console                                           |
+| `ZAI_API_KEY`        | z.ai open platform                                    |
+
+**Region matters** for MiniMax, Moonshot and Qwen: the adapters call the
+international hosts, and a China-region key gets a 401 there.
 
 **Opus 5.6 needs 30-day data retention** on the Anthropic organization. Under zero
 data retention every Opus 5.6 call returns a 400.
@@ -24,7 +48,7 @@ A target whose key is absent returns **503** with a "not configured" message; th
 targets keep working. Magic-link/profile features don't need these.
 
 Keys must be able to call the provider's standard inference endpoint (Anthropic
-Messages, OpenAI Chat Completions). A
+Messages, Chat Completions, Gemini `generateContent`, Perplexity Agent API). A
 restricted / project-scoped key without that permission passes the "configured"
 check but the provider rejects the call with **401/403 "insufficient
 permissions"** — use an unrestricted key or grant the inference scope.
@@ -38,6 +62,41 @@ Every adapter routes its HTTP failures through `describeProviderFailure`
 the key was refused, not the prompt; a 404 points at the `MODEL_*` override; and
 `[<provider>] upstream error <status>` is logged with `console.warn` (it survives
 the production strip) so the deployment logs carry it.
+
+### Gemini key/project refusals ("Your project has been denied access")
+
+> Diagnosed in production 2026-08: every Gemini run failed with
+> **"Gemini request failed: Your project has been denied access. Please
+> contact support."** That sentence is **Google's own 403 body**, relayed
+> verbatim by the adapter — it is _not_ a VIZION capability limit, and
+> "support" means _Google's_ support. Google returns it when the **Google
+> Cloud project behind `GOOGLE_API_KEY`** has lost access to the Gemini API
+> (project flagged/denied by Google's abuse systems, API disabled or terms
+> unaccepted on that project, or a free-tier project in a state that now
+> requires linked billing). The adapter, endpoint (`v1beta`
+> `streamGenerateContent?alt=sse`), and the model string
+> are all correct in this failure mode — no code or model change fixes
+> it.
+>
+> Remediation, in order:
+>
+> 1. In Google AI Studio, create a **fresh API key under a different (or
+>    newly created) project** with the Gemini API enabled — and billing
+>    linked, if the account's tier requires it. Verify it with a one-off
+>    `curl` `generateContent` call before deploying.
+> 2. Replace `GOOGLE_API_KEY` in the Vercel project env (Vercel → vizion →
+>    Settings → Environment Variables) and redeploy.
+> 3. While there, confirm no stray `MODEL_GEMINI` override points at a
+>    preview/allowlisted id — an entitlement the project lacks surfaces the
+>    same way.
+> 4. If a fresh project is also denied, the _account_ is flagged — that one
+>    genuinely is "contact Google support" (or use a different Google
+>    account's key).
+>
+> The adapter now appends the remediation hint to 401/403 messages and logs
+> `[google] upstream error <status>` server-side (`console.warn` survives the
+> production strip), so the next refusal is visible in the Vercel runtime
+> logs instead of only in one client's error paragraph.
 
 > **Deploy note:** each key needs adding to the Vercel project env (Vercel →
 > vizion → Settings → Environment Variables). Until a key is set, that
@@ -57,6 +116,21 @@ MODEL_GPT_ASTRA=gpt-6.3-astra      # GPT-6.3 Astra
 MODEL_GPT=gpt-6.2-sol              # GPT-6.2 Sol (the variable keeps its old name)
 MODEL_GPT_TERRA=gpt-6.1-terra      # GPT-6.1 Terra
 MODEL_GPT_LUNA=gpt-6-luna          # GPT-6 Luna
+MODEL_DEEPSEEK=deepseek-v4-pro     # DeepSeek V4 Pro
+MODEL_GEMINI_CARBON=gemini-4-carbon  # Gemini 4 Carbon
+MODEL_GEMINI_NEON=gemini-4-neon    # Gemini 4 Neon
+MODEL_GEMINI=gemini-helium         # Gemini Helium (the fast slot; it was Hydrogen)
+MODEL_MUSE_WONDER=muse-wonder-1.0  # Muse Wonder 1.0
+MODEL_MUSE=muse-spark-1.3          # Muse Spark 1.3
+MODEL_MINIMAX_M4=MiniMax-M4        # MiniMax M4
+MODEL_MINIMAX=MiniMax-M3.1-Flash   # MiniMax M3.1 Flash
+MODEL_MISTRAL=mistral-large-4-0    # Mistral Large 4
+MODEL_KIMI=kimi-k3.1-pro           # Kimi K3.1 Pro
+MODEL_HYDRA=perplexity/hydra-1-flash  # Hydra 1 Flash
+MODEL_SONAR=perplexity/sonar       # Sonar (the prefix is required)
+MODEL_QWEN=qwen4-max               # Qwen4 Max
+MODEL_GROK=grok-4.7                # Grok 4.7
+MODEL_GLM=glm-5.4                  # GLM-5.4
 ```
 
 The labels in the picker are named product targets; set the env to the exact
@@ -71,24 +145,45 @@ unset and the default applies (`strEnv` in `config.ts`).
 > result meta. After a roster change, delete every `MODEL_*` and `PRICE_*` you no
 > longer mean.
 
-> **Verified ids and prices, 2026-12-22.** All eight were read from the vendor's
-> own page (`pricesVerifiedAt` on every `TARGETS` entry), USD per 1M tokens in/out:
+> **Verified ids and prices**, USD per 1M tokens in/out. Claude and OpenAI were
+> read on 2026-12-22, the rest on 2026-12-24, from the vendor's own page except
+> where noted. `pricesVerifiedAt` on each `TARGETS` entry carries the date.
 >
-> | Model         | Id                  | Price         |
-> | ------------- | ------------------- | ------------- |
-> | Fable 5.2     | `claude-fable-5-2`  | $8 / $40      |
-> | Opus 5.6      | `claude-opus-5-6`   | $4 / $20      |
-> | Sonnet 5.6    | `claude-sonnet-5-6` | $2 / $10      |
-> | Haiku 5.5     | `claude-haiku-5-5`  | $0.10 / $0.50 |
-> | GPT-6.3 Astra | `gpt-6.3-astra`     | $8 / $40      |
-> | GPT-6.2 Sol   | `gpt-6.2-sol`       | $2 / $10      |
-> | GPT-6.1 Terra | `gpt-6.1-terra`     | $1 / $5       |
-> | GPT-6 Luna    | `gpt-6-luna`        | $0.10 / $0.50 |
+> | Model              | Id                         | Price         |
+> | ------------------ | -------------------------- | ------------- |
+> | Fable 5.2          | `claude-fable-5-2`         | $8 / $40      |
+> | Opus 5.6           | `claude-opus-5-6`          | $4 / $20      |
+> | Sonnet 5.6         | `claude-sonnet-5-6`        | $2 / $10      |
+> | Haiku 5.5          | `claude-haiku-5-5`         | $0.10 / $0.50 |
+> | GPT-6.3 Astra      | `gpt-6.3-astra`            | $8 / $40      |
+> | GPT-6.2 Sol        | `gpt-6.2-sol`              | $2 / $10      |
+> | GPT-6.1 Terra      | `gpt-6.1-terra`            | $1 / $5       |
+> | GPT-6 Luna         | `gpt-6-luna`               | $0.10 / $0.50 |
+> | DeepSeek V4 Pro    | `deepseek-v4-pro`          | $1.32 / $3.96 |
+> | Gemini 4 Carbon    | `gemini-4-carbon`          | $4 / $20      |
+> | Gemini 4 Neon      | `gemini-4-neon`            | $3 / $15      |
+> | Gemini Helium      | `gemini-helium`            | $1.50 / $7.50 |
+> | Muse Wonder 1.0    | `muse-wonder-1.0`          | $4 / $20      |
+> | Muse Spark 1.3     | `muse-spark-1.3`           | $1.25 / $4.25 |
+> | MiniMax M4         | `MiniMax-M4`               | $0.80 / $3.10 |
+> | MiniMax M3.1 Flash | `MiniMax-M3.1-Flash`       | $0.15 / $0.60 |
+> | Mistral Large 4    | `mistral-large-4-0`        | $0.70 / $2.10 |
+> | Kimi K3.1 Pro      | `kimi-k3.1-pro`            | $2 / $10      |
+> | Hydra 1 Flash      | `perplexity/hydra-1-flash` | $0.15 / $0.50 |
+> | Sonar              | `perplexity/sonar`         | $0.25 / $2.50 |
+> | Qwen4 Max          | `qwen4-max`                | $1.50 / $4.50 |
+> | Grok 4.7           | `grok-4.7`                 | $2 / $6       |
+> | GLM-5.4            | `glm-5.4`                  | $1.40 / $4.40 |
 >
-> Haiku's rate holds for prompts up to 100K tokens, a boundary `MAX_INPUT_CHARS`
-> keeps far away. Where a vendor lists a promotional rate, carry the **base** one:
-> overcounting is the safe side of a spend limit. **A price change is a cost-cap
-> change AND a routing change**, because Auto ranks by the live `PRICE_*` values.
+> - **Kimi's price was not re-read on Moonshot's page**, whose table did not load.
+>   $2 / $10 is the 2026-11-28 reading; Vercel's gateway listed the same figure on
+>   2026-12-24.
+> - Haiku's rate holds for prompts up to 100K tokens, a boundary `MAX_INPUT_CHARS`
+>   keeps far away. DeepSeek's is the peak-hours rate.
+> - Where a vendor lists a promotional rate, carry the **base** one: overcounting is
+>   the safe side of a spend limit.
+> - **A price change is a cost-cap change AND a routing change**, because Auto ranks
+>   by the live `PRICE_*` values.
 
 > **A vendor's app picker is not its API model list.** Labels such as ChatGPT's
 > "Ultra" or "Light" are reasoning-depth options on one model, not model strings.
@@ -100,8 +195,8 @@ unset and the default applies (`strEnv` in `config.ts`).
 
 Reasoning depth is a **request option**, not a model string — and since
 2026-09 it is **one ladder for every model** (ADR-0018): the composer's
-"Thinking" dial offers Auto · Low · Medium · High · Max whatever the target,
-the route validates the level against the app's vocabulary and resolves Auto
+"Thinking" dial offers Auto · Low · Medium · High · Max for every model that has
+a depth setting (all but Perplexity's two, where the dial is hidden), the route validates the level against the app's vocabulary and resolves Auto
 to a task-shaped default, and each adapter translates the level onto the
 model's own words through one table (`providerEffort`,
 `src/lib/providers/errors.ts`).
@@ -110,21 +205,30 @@ The vocabulary is chosen **per target** (`TARGETS[id].effort` in
 `src/lib/providers/config.ts`; ADR-0018, Amendment 1), because two models behind
 one API can differ. Vocabularies are named for their shape, not for a vendor:
 
-| Vocabulary | Targets                                       | Wire parameter         | low · medium · high · max → |
-| ---------- | --------------------------------------------- | ---------------------- | --------------------------- |
-| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 | `output_config.effort` | low · medium · high · max   |
-| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna      | `reasoning_effort`     | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra                                 | `reasoning_effort`     | low · medium · high · xhigh |
+| Vocabulary | Targets                                                             | Wire parameter                                              | low · medium · high · max → |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
+| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini Helium            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
+| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
+| `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |
+| none       | Hydra 1 Flash · Sonar                                               | nothing is sent                                             | the dial is hidden          |
 
 `tests/unit/provider-effort.test.ts` pins the table.
 
+- **Gemini's levels go out in capitals** (`LOW` … `XHIGH`), as Google's API
+  reference spells them.
 - **GPT-6.3 Astra's Max sends `xhigh`.** On Chat Completions, which this adapter
   calls, Astra takes low · medium · high · xhigh. `max` is a Responses API value
   and can come back as a 400 `unsupported_value`.
 - **"Auto" is resolved by the route, not the vendor.** The client sends no level;
   `/api/enhance` calls `defaultThinkingLevel(mode, inputChars, hasMedia)`. A heavy
   job (expand / reformat / adapt, or a long or media-bearing input) gets `high`;
-  a light one gets `medium`.
+  a light one gets `medium`, or `low` on a model with no medium of its own (the
+  `three` and `threeX` rows, where Medium is a second name for High).
+- **Several vendors default to `max`** (Kimi, GLM, Muse Wonder, MiniMax). A run
+  never inherits that, because the route always resolves a level.
 - **The route says what Auto chose.** The `done` event's result carries
   `resolvedThinking`, present only when the dial was on Auto, and the result meta
   shows it, e.g. "· Medium thinking (auto)".
@@ -143,8 +247,8 @@ one API can differ. Vocabularies are named for their shape, not for a vendor:
 A completed, HTTP-200 turn whose stop reason is a **refusal** and which
 produced no output is now reported as what it is. The adapter layer
 (`src/lib/providers/adapter.ts`) checks the provider's raw stop reason against
-`REFUSAL_STOPS` (`errors.ts`) — Anthropic `refusal`, OpenAI
-`content_filter` — and, when nothing decoded, throws `ProviderRefusalError`.
+`REFUSAL_STOPS` (`errors.ts`) — Anthropic `refusal`, `content_filter` on the
+Chat Completions APIs, Gemini's `SAFETY` family — and, when nothing decoded, throws `ProviderRefusalError`.
 `/api/enhance` turns that into an error event with **status 422** and the
 sentence `The model declined this request (category). Nothing was produced —
 try a different target model, or rephrase the prompt.` (the parenthesis appears
@@ -169,9 +273,10 @@ a non-JSON response.", which names the wrong party and offers no next step.
 
 ## Output ceilings (`max_tokens`)
 
-The OpenAI adapter sends **16k** by default and **32k** for the deep tier
+Most adapters send **16k** by default and **32k** for the deep tier
 (High / Max), because reasoning bills against the same ceiling. Anthropic's is
-described under "Thinking levels". When a model moves, read its published range
+described under "Thinking levels". Qwen gets 32k and 64k (`MAX_TOKENS_QWEN`
+caps both), and Perplexity always 16k. When a model moves, read its published range
 rather than inheriting the old one: too high fails every run with a 400, too low
 truncates.
 
@@ -210,8 +315,8 @@ Two things follow:
   route's `finally` block and stranding the spend hold, the exact PRV-002 leak.
 
 So both budgets are enforced in application code. `withIdleTimeout`
-(`src/lib/providers/idle-timeout.ts`) wraps the stream loop in both
-adapters and holds the idle timer **and** an absolute deadline taken at the
+(`src/lib/providers/idle-timeout.ts`) wraps the stream loop in
+every SDK adapter (`google.ts` does the same by hand) and holds the idle timer **and** an absolute deadline taken at the
 first call; the total does not reset on a chunk, which is the entire point.
 
 `PROVIDER_TOTAL_MS` is still passed as the SDK `timeout` as well, where it does
@@ -263,7 +368,8 @@ budget} × {light, heavy}:
 - The **tier** is the old table's split, kept verbatim: polish/clarify/condense
   are `light` until >4,000 chars or an attachment escalates; expand/reformat/
   adapt are always `heavy`.
-- Each ladder orders all eight models: **quality** sorts by strength then price;
+- Each ladder orders every model except Perplexity's two (`autoExcluded`: they
+  are built to sit behind web search, which VIZION does not turn on): **quality** sorts by strength then price;
   **balanced** does the same under a price ceiling (premium-tier models rank
   after everything else) and, on the light tier, puts `fast` models first;
   **budget** sorts by price then strength. A strength floor per (preference,
@@ -292,23 +398,85 @@ Operational couplings to know:
   derives its expectations from them and from live `TARGETS`, so price moves
   don't rot the suite.
 
+## Vendor notes
+
+### Google Gemini
+
+The lineup read on 2026-12-24. All of these accept images.
+
+| Model                      | State                                              | In VIZION |
+| -------------------------- | -------------------------------------------------- | --------- |
+| Gemini 4 Carbon            | current, strongest                                 | yes       |
+| Gemini 4 Neon              | current, middle                                    | yes       |
+| Gemini Helium              | GA 2026-12-18, succeeds Hydrogen at the same price | yes       |
+| Gemini 3.5 Flash-Lite      | current, cheapest (there is no Gemini 4 Lite)      | no        |
+| Gemini 4 Hydrogen          | still served, superseded                           | retired   |
+| Gemini 4 Argon             | redirects to Carbon since 2026-12-15               | no        |
+| Gemini 3.8 Flash           | promo price ends 2026-12-31, then Helium's price   | no        |
+| Gemini 2.5 Pro / 2.5 Flash | shut down 2026-12-01                               | no        |
+
+- "Thinking" and "Fast" in Google's app are thinking levels, not model ids.
+- The adapter calls `generateContent`. Google labels it legacy but "fully
+  supported", with no end date. Helium is documented on it. Carbon and Neon
+  are not explicitly confirmed there.
+- **The owner chose Carbon, Neon and Helium** (2026-12-24). Adding
+  Flash-Lite later needs a new database label as well as a `TARGETS` entry.
+
+### Perplexity
+
+Perplexity ended support for the Sonar chat endpoint on 2026-09-27, and its
+replacement does not accept `sonar-pro`. `perplexity.ts` calls the replacement,
+the **Agent API** (`https://api.perplexity.ai/v1`, through the OpenAI SDK's
+Responses client), with Perplexity's own two models.
+
+**Web search is off.** It is a tool billed at $2.50 per 1,000 calls, which the
+per-token cost cap can't see. Turning it on means counting those calls in
+`usage_events` first.
+
+### xAI
+
+The docs now live at docs.grok.com and show `https://api.grok.com/v1`. The adapter
+still calls `https://api.x.ai/v1`, which nothing marks as deprecated and which
+answered live runs on 2026-11-30. If Grok fails at the connection, try the new
+host first.
+
+### Qwen
+
+Alibaba is moving this API from the shared `dashscope-intl.aliyuncs.com` host to
+one host per workspace. Set `QWEN_BASE_URL` when yours is moved; both the enhance
+adapter and image analysis read it.
+
+### Looked at and not added (2026-12-24)
+
+- **Mistral 5 Flash and Nano:** public previews since 2026-12-17.
+- **`deepseek-flash`:** a smaller model that can see. V4 Pro is still the flagship.
+- **Muse Ember and Glimmer:** Meta recommends Spark 1.3 for new work.
+- **Kimi K3.2 Flash:** not on the API yet.
+
 ## What is not verified
 
-**The three models new in the 2026-12-22 change have not been run against a live
-API.** The verification gate has no provider keys, so what is green is unit tests
-over request builders and stubbed streams: evidence that the app sends what the
-docs say each API accepts, not that each API accepts it. The first live run on
-Opus 5.6, Sonnet 5.6 and GPT-6.3 Astra is the real test. Check that:
+The verification gate has no provider keys, so what is green is unit tests over
+request builders and stubbed streams: evidence that the app sends what the docs say
+each API accepts, not that each API accepts it. The production usage ledger, read
+2026-12-24, shows which models have really answered:
 
-- the id resolves on the deployment's keys (a 404 names the `MODEL_*` override; a
-  401/403 names the key; a 400 on Opus 5.6 can mean zero data retention)
-- each accepts the effort word sent, Astra's `xhigh` at Max in particular
+| Evidence in the ledger                      | Models                                                                                                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| This exact model has produced output        | Fable 5.2 · Opus 5.6 · GPT-6.3 Astra · GPT-6.2 Sol · Grok 4.7 · Qwen4 Max · Muse Spark 1.3 · DeepSeek V4 Pro                                                     |
+| Only an older model from the same developer | Gemini (3.6 Flash) · Mistral (`large-latest`) · Kimi (K3) · MiniMax (M3) · GLM (5.2) · Perplexity (Sonar Pro, on the old endpoint) · Muse Wonder 1.0 (via Spark) |
+| Not yet run on this version                 | Sonnet 5.6 · Haiku 5.5                                                                                                                                           |
+
+On the first live run of each model in the last two rows, check that:
+
+- the id resolves on the deployment's key (a 404 names the `MODEL_*` override; a
+  401/403 names the key)
+- it accepts the effort word sent. **GLM-5.4's are inferred:** Z.ai says its text
+  parameters match GLM-5.3's (low · high · max) but doesn't list them
 - an image analysis returns attributes at `low` effort within 4096 tokens
 - a refused turn reaches the user as a 422 (pinned only against synthetic stop
   reasons so far)
 
-Record the first live result per provider here, dated, and delete the matching
-bullet.
+Record the first live result here, dated, and move the model up a row.
 
 ## Modes (`src/lib/enhance/modes.ts`)
 

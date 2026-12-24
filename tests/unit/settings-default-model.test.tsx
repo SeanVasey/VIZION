@@ -89,8 +89,8 @@ describe("Settings default model", () => {
   });
 
   it("shows a default whose model was retired as its successor", () => {
-    renderPanel({ ...PROFILE, default_model: "grok_4_7" });
-    expect(trigger().textContent).toContain("GPT-6.2 Sol");
+    renderPanel({ ...PROFILE, default_model: "glm_5_3" });
+    expect(trigger().textContent).toContain("GLM-5.4");
   });
 
   it("offers the clear WITHOUT the routing dial, in Settings' own words", () => {

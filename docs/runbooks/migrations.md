@@ -206,6 +206,17 @@ recorded.
 Any other database needs it before this build runs against it: until then every
 write for those three models fails with `22P02`, including the default target.
 
+## The 2026-12-24 roster change — applied to the hosted project
+
+`20261224191947_all_developers_roster_2026_12.sql` adds five labels: `gemini_helium`,
+`minimax_m4`, `hydra_1_flash`, `sonar` and `glm_5_4`. The other ten returning
+models already had theirs. It renames nothing and rewrites no rows. Applied on
+2026-12-24 and confirmed by reading the hosted enum back; the filename carries the
+version the ledger recorded.
+
+Any other database needs it before this build runs against it: until then every
+write for those five models fails with `22P02`.
+
 ## What the guardrails cover
 
 | Check                                        | Catches                                                                                                       | Blind to                                    |
