@@ -1,7 +1,6 @@
 -- The other developers return, on their current models (ADR-0023).
 --
 --   + gemini_helium          gemini-helium             ($1.50/$7.50)
---   + gemini_3_5_flash_lite  gemini-3.5-flash-lite     ($0.30/$2.50)
 --   + minimax_m4             MiniMax-M4                ($0.80/$3.10)
 --   + hydra_1_flash          perplexity/hydra-1-flash  ($0.15/$0.50)
 --   + sonar                  perplexity/sonar          ($0.25/$2.50)
@@ -15,7 +14,6 @@
 -- new one deploys. `npm run check:db-enum` confirms it.
 
 ALTER TYPE model_target ADD VALUE IF NOT EXISTS 'gemini_helium' BEFORE 'gemini_4_hydrogen';
-ALTER TYPE model_target ADD VALUE IF NOT EXISTS 'gemini_3_5_flash_lite' AFTER 'gemini_4_hydrogen';
 ALTER TYPE model_target ADD VALUE IF NOT EXISTS 'minimax_m4' BEFORE 'minimax_m3_1_flash';
 ALTER TYPE model_target ADD VALUE IF NOT EXISTS 'hydra_1_flash' BEFORE 'sonar_pro';
 ALTER TYPE model_target ADD VALUE IF NOT EXISTS 'sonar' BEFORE 'sonar_pro';

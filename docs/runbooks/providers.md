@@ -9,7 +9,7 @@ The enhance engine routes each **target** to its provider. Keys are **server-sid
 ANTHROPIC_API_KEY=   # Fable 5.2 + Opus 5.6 + Sonnet 5.6 + Haiku 5.5
 OPENAI_API_KEY=      # GPT-6.3 Astra + GPT-6.2 Sol + GPT-6.1 Terra + GPT-6 Luna
 DEEPSEEK_API_KEY=    # DeepSeek V4 Pro
-GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini Helium + Gemini 3.5 Flash-Lite
+GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini Helium
 META_API_KEY=        # Muse Wonder 1.0 + Muse Spark 1.3
 MINIMAX_API_KEY=     # MiniMax M4 + MiniMax M3.1 Flash
 MISTRAL_API_KEY=     # Mistral Large 4
@@ -20,7 +20,7 @@ XAI_API_KEY=         # Grok 4.7
 ZAI_API_KEY=         # GLM-5.4
 ```
 
-Twenty-four targets, twelve keys
+Twenty-three targets, twelve keys
 ([ADR-0023](../decisions/0023-all-developers-return.md)). All twelve names were
 set in the Vercel project (production and preview) on 2026-12-24. That shows a
 key exists, not that the vendor still accepts it.
@@ -120,7 +120,6 @@ MODEL_DEEPSEEK=deepseek-v4-pro     # DeepSeek V4 Pro
 MODEL_GEMINI_CARBON=gemini-4-carbon  # Gemini 4 Carbon
 MODEL_GEMINI_NEON=gemini-4-neon    # Gemini 4 Neon
 MODEL_GEMINI=gemini-helium         # Gemini Helium (the fast slot; it was Hydrogen)
-MODEL_GEMINI_LITE=gemini-3.5-flash-lite  # Gemini 3.5 Flash-Lite
 MODEL_MUSE_WONDER=muse-wonder-1.0  # Muse Wonder 1.0
 MODEL_MUSE=muse-spark-1.3          # Muse Spark 1.3
 MODEL_MINIMAX_M4=MiniMax-M4        # MiniMax M4
@@ -150,32 +149,31 @@ unset and the default applies (`strEnv` in `config.ts`).
 > read on 2026-12-22, the rest on 2026-12-24, from the vendor's own page except
 > where noted. `pricesVerifiedAt` on each `TARGETS` entry carries the date.
 >
-> | Model                 | Id                         | Price         |
-> | --------------------- | -------------------------- | ------------- |
-> | Fable 5.2             | `claude-fable-5-2`         | $8 / $40      |
-> | Opus 5.6              | `claude-opus-5-6`          | $4 / $20      |
-> | Sonnet 5.6            | `claude-sonnet-5-6`        | $2 / $10      |
-> | Haiku 5.5             | `claude-haiku-5-5`         | $0.10 / $0.50 |
-> | GPT-6.3 Astra         | `gpt-6.3-astra`            | $8 / $40      |
-> | GPT-6.2 Sol           | `gpt-6.2-sol`              | $2 / $10      |
-> | GPT-6.1 Terra         | `gpt-6.1-terra`            | $1 / $5       |
-> | GPT-6 Luna            | `gpt-6-luna`               | $0.10 / $0.50 |
-> | DeepSeek V4 Pro       | `deepseek-v4-pro`          | $1.32 / $3.96 |
-> | Gemini 4 Carbon       | `gemini-4-carbon`          | $4 / $20      |
-> | Gemini 4 Neon         | `gemini-4-neon`            | $3 / $15      |
-> | Gemini Helium         | `gemini-helium`            | $1.50 / $7.50 |
-> | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite`    | $0.30 / $2.50 |
-> | Muse Wonder 1.0       | `muse-wonder-1.0`          | $4 / $20      |
-> | Muse Spark 1.3        | `muse-spark-1.3`           | $1.25 / $4.25 |
-> | MiniMax M4            | `MiniMax-M4`               | $0.80 / $3.10 |
-> | MiniMax M3.1 Flash    | `MiniMax-M3.1-Flash`       | $0.15 / $0.60 |
-> | Mistral Large 4       | `mistral-large-4-0`        | $0.70 / $2.10 |
-> | Kimi K3.1 Pro         | `kimi-k3.1-pro`            | $2 / $10      |
-> | Hydra 1 Flash         | `perplexity/hydra-1-flash` | $0.15 / $0.50 |
-> | Sonar                 | `perplexity/sonar`         | $0.25 / $2.50 |
-> | Qwen4 Max             | `qwen4-max`                | $1.50 / $4.50 |
-> | Grok 4.7              | `grok-4.7`                 | $2 / $6       |
-> | GLM-5.4               | `glm-5.4`                  | $1.40 / $4.40 |
+> | Model              | Id                         | Price         |
+> | ------------------ | -------------------------- | ------------- |
+> | Fable 5.2          | `claude-fable-5-2`         | $8 / $40      |
+> | Opus 5.6           | `claude-opus-5-6`          | $4 / $20      |
+> | Sonnet 5.6         | `claude-sonnet-5-6`        | $2 / $10      |
+> | Haiku 5.5          | `claude-haiku-5-5`         | $0.10 / $0.50 |
+> | GPT-6.3 Astra      | `gpt-6.3-astra`            | $8 / $40      |
+> | GPT-6.2 Sol        | `gpt-6.2-sol`              | $2 / $10      |
+> | GPT-6.1 Terra      | `gpt-6.1-terra`            | $1 / $5       |
+> | GPT-6 Luna         | `gpt-6-luna`               | $0.10 / $0.50 |
+> | DeepSeek V4 Pro    | `deepseek-v4-pro`          | $1.32 / $3.96 |
+> | Gemini 4 Carbon    | `gemini-4-carbon`          | $4 / $20      |
+> | Gemini 4 Neon      | `gemini-4-neon`            | $3 / $15      |
+> | Gemini Helium      | `gemini-helium`            | $1.50 / $7.50 |
+> | Muse Wonder 1.0    | `muse-wonder-1.0`          | $4 / $20      |
+> | Muse Spark 1.3     | `muse-spark-1.3`           | $1.25 / $4.25 |
+> | MiniMax M4         | `MiniMax-M4`               | $0.80 / $3.10 |
+> | MiniMax M3.1 Flash | `MiniMax-M3.1-Flash`       | $0.15 / $0.60 |
+> | Mistral Large 4    | `mistral-large-4-0`        | $0.70 / $2.10 |
+> | Kimi K3.1 Pro      | `kimi-k3.1-pro`            | $2 / $10      |
+> | Hydra 1 Flash      | `perplexity/hydra-1-flash` | $0.15 / $0.50 |
+> | Sonar              | `perplexity/sonar`         | $0.25 / $2.50 |
+> | Qwen4 Max          | `qwen4-max`                | $1.50 / $4.50 |
+> | Grok 4.7           | `grok-4.7`                 | $2 / $6       |
+> | GLM-5.4            | `glm-5.4`                  | $1.40 / $4.40 |
 >
 > - **Kimi's price was not re-read on Moonshot's page**, whose table did not load.
 >   $2 / $10 is the 2026-11-28 reading; Vercel's gateway listed the same figure on
@@ -212,7 +210,7 @@ one API can differ. Vocabularies are named for their shape, not for a vendor:
 | `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
 | `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
 | `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini Helium            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
-| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon · Gemini 3.5 Flash-Lite           | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
+| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
 | `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
 | `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |
 | none       | Hydra 1 Flash · Sonar                                               | nothing is sent                                             | the dial is hidden          |
@@ -411,7 +409,7 @@ The lineup read on 2026-12-24. All of these accept images.
 | Gemini 4 Carbon            | current, strongest                                 | yes       |
 | Gemini 4 Neon              | current, middle                                    | yes       |
 | Gemini Helium              | GA 2026-12-18, succeeds Hydrogen at the same price | yes       |
-| Gemini 3.5 Flash-Lite      | current, cheapest (there is no Gemini 4 Lite)      | yes       |
+| Gemini 3.5 Flash-Lite      | current, cheapest (there is no Gemini 4 Lite)      | no        |
 | Gemini 4 Hydrogen          | still served, superseded                           | retired   |
 | Gemini 4 Argon             | redirects to Carbon since 2026-12-15               | no        |
 | Gemini 3.8 Flash           | promo price ends 2026-12-31, then Helium's price   | no        |
@@ -419,8 +417,10 @@ The lineup read on 2026-12-24. All of these accept images.
 
 - "Thinking" and "Fast" in Google's app are thinking levels, not model ids.
 - The adapter calls `generateContent`. Google labels it legacy but "fully
-  supported", with no end date. Helium is documented on it. Carbon, Neon and
-  Flash-Lite are not explicitly confirmed there.
+  supported", with no end date. Helium is documented on it. Carbon and Neon
+  are not explicitly confirmed there.
+- **The owner chose Carbon, Neon and Helium** (2026-12-24). Adding
+  Flash-Lite later needs a new database label as well as a `TARGETS` entry.
 
 ### Perplexity
 

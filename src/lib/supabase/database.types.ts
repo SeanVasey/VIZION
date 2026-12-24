@@ -564,7 +564,6 @@ export type Database = {
         | "gemini_4_neon"
         | "gemini_helium"
         | "gemini_4_hydrogen"
-        | "gemini_3_5_flash_lite"
         | "muse_wonder_1_0"
         | "muse_spark_1_3"
         | "minimax_m4"

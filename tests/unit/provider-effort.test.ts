@@ -123,7 +123,6 @@ describe("the roster's vocabularies (config.ts)", () => {
       gemini_4_carbon: "toHigh",
       gemini_4_neon: "toXhigh",
       gemini_helium: "toXhigh",
-      gemini_3_5_flash_lite: "toHigh",
       muse_wonder_1_0: "five",
       muse_spark_1_3: "five",
       minimax_m4: "five",

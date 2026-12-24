@@ -181,16 +181,6 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     pricesVerifiedAt: "2026-12-24",
     effort: "toXhigh",
   },
-  gemini_3_5_flash_lite: {
-    provider: "google",
-    // Google's cheapest current tier; there is no Gemini 4 Lite. thinkingLevel
-    // minimal (default) · low · medium · high.
-    model: strEnv("MODEL_GEMINI_LITE", "gemini-3.5-flash-lite"),
-    priceIn: numEnv("PRICE_GEMINI_LITE_IN", 0.3),
-    priceOut: numEnv("PRICE_GEMINI_LITE_OUT", 2.5),
-    pricesVerifiedAt: "2026-12-24",
-    effort: "toHigh",
-  },
   muse_wonder_1_0: {
     provider: "meta",
     // Meta's most capable model, still in PREVIEW and not offered in every

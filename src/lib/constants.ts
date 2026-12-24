@@ -85,16 +85,10 @@ export const TARGET_MODELS = [
   { id: "deepseek_v4", label: "DeepSeek V4 Pro", developer: "deepseek" },
   // Google names Gemini by element, and the names don't sort themselves:
   // Carbon is the strongest reasoner, Neon sits below it, Helium is the fast
-  // everyday model (it succeeded Hydrogen and carries no "4"), Flash-Lite the
-  // cheapest tier.
+  // everyday model (it succeeded Hydrogen and carries no "4").
   { id: "gemini_4_carbon", label: "Gemini 4 Carbon", developer: "google" },
   { id: "gemini_4_neon", label: "Gemini 4 Neon", developer: "google" },
   { id: "gemini_helium", label: "Gemini Helium", developer: "google" },
-  {
-    id: "gemini_3_5_flash_lite",
-    label: "Gemini 3.5 Flash-Lite",
-    developer: "google",
-  },
   { id: "muse_wonder_1_0", label: "Muse Wonder 1.0", developer: "meta" },
   { id: "muse_spark_1_3", label: "Muse Spark 1.3", developer: "meta" },
   { id: "minimax_m4", label: "MiniMax M4", developer: "minimax" },
@@ -330,7 +324,6 @@ export const TARGET_HAS_THINKING: Record<TargetModelId, boolean> = {
   gemini_4_carbon: true,
   gemini_4_neon: true,
   gemini_helium: true,
-  gemini_3_5_flash_lite: true,
   muse_wonder_1_0: true,
   muse_spark_1_3: true,
   minimax_m4: true,

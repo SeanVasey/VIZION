@@ -38,8 +38,6 @@ const TARGET_CONVENTIONS: Record<TargetModelId, string> = {
     "Target engine: Gemini. Favor concrete, well-scoped instructions with explicit grounding — state what to use, what to avoid, and the expected output shape inside the prompt. For engineering work, name the files, interfaces, and acceptance criteria outright; keep the goal and the constraints in clearly separated blocks so the reasoning passes have something definite to work against.",
   gemini_helium:
     "Target engine: Gemini. Favor concrete, well-scoped instructions with explicit grounding — state what to use, what to avoid, and the expected output shape inside the prompt. Keep the goal and the constraints in clearly separated blocks, and keep the brief tight — this fast tier rewards a direct, complete instruction over layered scaffolding.",
-  gemini_3_5_flash_lite:
-    "Target engine: Gemini Flash-Lite. Keep the prompt short and self-contained: one goal, the constraints that matter, and the exact output shape — this small, fast tier follows an explicit brief well and gains nothing from elaborate scaffolding.",
   muse_wonder_1_0:
     "Target engine: Muse. State the goal and the done-criteria up front and leave the route to the engine — this deep-reasoning tier plans best from a clear brief rather than a prescribed procedure. Enumerate hard requirements as numbered constraints and put the output contract (format, length) near the top; it handles very long inline context.",
   muse_spark_1_3:

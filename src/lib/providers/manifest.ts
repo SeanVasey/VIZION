@@ -55,8 +55,6 @@ export const TARGET_ROUTING: Record<TargetModelId, RoutingFacts> = {
   gemini_4_neon: { strength: 8, speed: "standard" },
   // Google's fast everyday model, tuned for high-volume work.
   gemini_helium: { strength: 7, speed: "fast" },
-  // Google's lite tier: "fastest, most cost-effective" of the 3.5 line.
-  gemini_3_5_flash_lite: { strength: 5, speed: "fast" },
   // "Meta's most capable model", but a preview with regional gaps and a
   // vendor-default effort of max — strong, unproven, and never fast.
   muse_wonder_1_0: { strength: 8, speed: "deliberate" },

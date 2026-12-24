@@ -38,7 +38,6 @@ describe("model roster ordering", () => {
       ["Gemini 4 Carbon", "gemini-4-carbon"],
       ["Gemini 4 Neon", "gemini-4-neon"],
       ["Gemini Helium", "gemini-helium"],
-      ["Gemini 3.5 Flash-Lite", "gemini-3.5-flash-lite"],
       ["Muse Wonder 1.0", "muse-wonder-1.0"],
       ["Muse Spark 1.3", "muse-spark-1.3"],
       ["MiniMax M4", "MiniMax-M4"],

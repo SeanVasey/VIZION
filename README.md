@@ -18,10 +18,10 @@ _Clarify · Polish · Expand · Condense · Reformat · Adapt — the same idea,
 </div>
 
 > **Successor to rePROMPTer 2.** Where rePROMPTer _upgraded_ a prompt, VIZION
-> _transforms_ it — across twenty-four target models from twelve developers
+> _transforms_ it — across twenty-three target models from twelve developers
 > (Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 · GPT-6.3 Astra · GPT-6.2 Sol ·
 > GPT-6.1 Terra · GPT-6 Luna · DeepSeek V4 Pro · Gemini 4 Carbon · Gemini 4 Neon ·
-> Gemini Helium · Gemini 3.5 Flash-Lite · Muse Wonder 1.0 · Muse Spark 1.3 ·
+> Gemini Helium · Muse Wonder 1.0 · Muse Spark 1.3 ·
 > MiniMax M4 · MiniMax M3.1 Flash · Mistral Large 4 · Kimi K3.1 Pro ·
 > Hydra 1 Flash · Sonar · Qwen4 Max · Grok 4.7 · GLM-5.4),
 > one thinking-depth dial for every model, six enhancement modes, and media-aware
@@ -52,7 +52,7 @@ Client (PWA, Next.js 16 · React 19)
         ▼
 Next Route Handlers (Node) ── Provider Adapter ──┬─ Anthropic  (fable_5_2 · opus_5_6 · sonnet_5_6 · haiku_5_5)
   ├─ /api/enhance   (mode + target → formatter)  ├─ OpenAI     (gpt_6_3_astra · gpt_6_2_sol · gpt_6_1_terra · gpt_6_luna)
-  ├─ /api/media     (extract → attributes)        ├─ Google     (gemini_4_carbon · gemini_4_neon · gemini_helium · gemini_3_5_flash_lite)
+  ├─ /api/media     (extract → attributes)        ├─ Google     (gemini_4_carbon · gemini_4_neon · gemini_helium)
   └─ per-user rate limit + cost cap + audit log   ├─ Mistral    (mistral_large_4)
                                                   ├─ xAI        (grok_4_7)
                                                   ├─ Perplexity (hydra_1_flash · sonar)
