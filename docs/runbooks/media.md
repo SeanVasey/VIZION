@@ -21,7 +21,7 @@ NEXT_PUBLIC_MEDIA_EXTRACTION=proxy   # default — vision via the model proxy
 - **provider fallback**: when the selected model fails for a _config-shaped_ reason —
   missing key, a key the provider rejects (401/403), or an unknown model string
   (404) — the route retries once on the first _other_ configured provider
-  (Opus 5.6, then GPT-6.2 Sol · Gemini Helium · Mistral Large 4 · Grok 4.7 ·
+  (Opus 5.6, then GPT-6.2 Sol · Gemini 4 Helium · Mistral Large 4 · Grok 4.7 ·
   Muse Spark 1.3 · Kimi K3.1 Pro · Qwen4 Max · MiniMax M3.1 Flash · GLM-5.4 —
   `VISION_FALLBACK_ORDER` in `src/lib/providers/vision.ts`, one entry per
   provider). DeepSeek V4 Pro, Hydra 1 Flash and Sonar take text only, so a pass

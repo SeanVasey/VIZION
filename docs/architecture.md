@@ -71,7 +71,7 @@ A single `enhance(input, mode, target)` interface fans out to model-specific for
 - **DeepSeek V4 Pro** — plain complete problem statement, reasoning left to the engine, explicit format.
 - **Gemini 4 Carbon** — goal, constraints and finished-answer criteria, planning left to the engine; the deep-reasoning tier.
 - **Gemini 4 Neon** — concrete well-scoped instructions with explicit grounding; for engineering work, files, interfaces and acceptance criteria named outright.
-- **Gemini Helium** — concrete grounded instructions in a tight brief; goal and constraints in separate blocks; the fast tier.
+- **Gemini 4 Helium** — concrete grounded instructions in a tight brief; goal and constraints in separate blocks; the fast tier.
 - **Muse Wonder 1.0** — goal and done-criteria up front, the route left to the engine; numbered constraints, output contract near the top.
 - **Muse Spark 1.3** — explicit goal up front, numbered constraints, output contract at the top.
 - **MiniMax M4 · M3.1 Flash** — tight ordered brief; goal, constraints, and deliverable up front.
@@ -118,7 +118,7 @@ Gemini 4 Carbon stops at `high` where Neon and Helium add `xhigh`.
 | ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
 | `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
 | `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini Helium            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium          | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
 | `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
 | `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
 | `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |

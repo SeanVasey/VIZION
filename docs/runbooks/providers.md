@@ -9,7 +9,7 @@ The enhance engine routes each **target** to its provider. Keys are **server-sid
 ANTHROPIC_API_KEY=   # Fable 5.2 + Opus 5.6 + Sonnet 5.6 + Haiku 5.5
 OPENAI_API_KEY=      # GPT-6.3 Astra + GPT-6.2 Sol + GPT-6.1 Terra + GPT-6 Luna
 DEEPSEEK_API_KEY=    # DeepSeek V4 Pro
-GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini Helium
+GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini 4 Helium
 META_API_KEY=        # Muse Wonder 1.0 + Muse Spark 1.3
 MINIMAX_API_KEY=     # MiniMax M4 + MiniMax M3.1 Flash
 MISTRAL_API_KEY=     # Mistral Large 4
@@ -119,7 +119,7 @@ MODEL_GPT_LUNA=gpt-6-luna          # GPT-6 Luna
 MODEL_DEEPSEEK=deepseek-v4-pro     # DeepSeek V4 Pro
 MODEL_GEMINI_CARBON=gemini-4-carbon  # Gemini 4 Carbon
 MODEL_GEMINI_NEON=gemini-4-neon    # Gemini 4 Neon
-MODEL_GEMINI=gemini-helium         # Gemini Helium (the fast slot; it was Hydrogen)
+MODEL_GEMINI=gemini-helium         # Gemini 4 Helium (the fast slot; it was Hydrogen)
 MODEL_MUSE_WONDER=muse-wonder-1.0  # Muse Wonder 1.0
 MODEL_MUSE=muse-spark-1.3          # Muse Spark 1.3
 MODEL_MINIMAX_M4=MiniMax-M4        # MiniMax M4
@@ -162,7 +162,7 @@ unset and the default applies (`strEnv` in `config.ts`).
 > | DeepSeek V4 Pro    | `deepseek-v4-pro`          | $1.32 / $3.96 |
 > | Gemini 4 Carbon    | `gemini-4-carbon`          | $4 / $20      |
 > | Gemini 4 Neon      | `gemini-4-neon`            | $3 / $15      |
-> | Gemini Helium      | `gemini-helium`            | $1.50 / $7.50 |
+> | Gemini 4 Helium    | `gemini-helium`            | $1.50 / $7.50 |
 > | Muse Wonder 1.0    | `muse-wonder-1.0`          | $4 / $20      |
 > | Muse Spark 1.3     | `muse-spark-1.3`           | $1.25 / $4.25 |
 > | MiniMax M4         | `MiniMax-M4`               | $0.80 / $3.10 |
@@ -209,7 +209,7 @@ one API can differ. Vocabularies are named for their shape, not for a vendor:
 | ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
 | `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
 | `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini Helium            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium          | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
 | `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
 | `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
 | `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |
@@ -408,7 +408,7 @@ The lineup read on 2026-12-24. All of these accept images.
 | -------------------------- | -------------------------------------------------- | --------- |
 | Gemini 4 Carbon            | current, strongest                                 | yes       |
 | Gemini 4 Neon              | current, middle                                    | yes       |
-| Gemini Helium              | GA 2026-12-18, succeeds Hydrogen at the same price | yes       |
+| Gemini 4 Helium            | GA 2026-12-18, succeeds Hydrogen at the same price | yes       |
 | Gemini 3.5 Flash-Lite      | current, cheapest (there is no Gemini 4 Lite)      | no        |
 | Gemini 4 Hydrogen          | still served, superseded                           | retired   |
 | Gemini 4 Argon             | redirects to Carbon since 2026-12-15               | no        |
@@ -419,6 +419,8 @@ The lineup read on 2026-12-24. All of these accept images.
 - The adapter calls `generateContent`. Google labels it legacy but "fully
   supported", with no end date. Helium is documented on it. Carbon and Neon
   are not explicitly confirmed there.
+- Helium is in Google's Gemini 4 family and VIZION labels it that way, but its id is
+  `gemini-helium`. `gemini-4-helium` does not exist.
 - **The owner chose Carbon, Neon and Helium** (2026-12-24). Adding
   Flash-Lite later needs a new database label as well as a `TARGETS` entry.
 
