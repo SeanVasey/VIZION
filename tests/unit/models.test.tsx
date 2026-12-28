@@ -23,7 +23,7 @@ import { TARGET_ROUTING } from "@/lib/providers/manifest";
 
 describe("model roster ordering", () => {
   it("offers every developer's current models, each on the vendor's own id (2026-12-24)", () => {
-    // Ids are case-sensitive and not derivable from the label: Helium carries no
+    // Ids are case-sensitive and not derivable from the label: Helium's has no
     // "4", MiniMax capitalizes, Perplexity prefixes. A wrong one 404s every call.
     expect(TARGET_MODELS.map((m) => [m.label, TARGETS[m.id].model])).toEqual([
       ["Fable 5.2", "claude-fable-5-2"],
@@ -37,7 +37,7 @@ describe("model roster ordering", () => {
       ["DeepSeek V4 Pro", "deepseek-v4-pro"],
       ["Gemini 4 Carbon", "gemini-4-carbon"],
       ["Gemini 4 Neon", "gemini-4-neon"],
-      ["Gemini Helium", "gemini-helium"],
+      ["Gemini 4 Helium", "gemini-helium"],
       ["Muse Wonder 1.0", "muse-wonder-1.0"],
       ["Muse Spark 1.3", "muse-spark-1.3"],
       ["MiniMax M4", "MiniMax-M4"],

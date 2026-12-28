@@ -11,8 +11,8 @@ All notable changes to VIZION are documented here. The format follows
 - **Twenty-three models from twelve developers.** Claude and OpenAI are unchanged.
   DeepSeek, Google, Meta, MiniMax, Mistral, Moonshot, Perplexity, Qwen, xAI and
   Z.ai return.
-- **Google has three:** Gemini 4 Carbon (the strongest), Gemini 4 Neon and Gemini
-  Helium (released 2026-12-18, replaces Hydrogen).
+- **Google has three:** Gemini 4 Carbon (the strongest), Gemini 4 Neon and
+  Gemini 4 Helium (released 2026-12-18, replaces Hydrogen).
 - **Also new:** MiniMax M4, GLM-5.4, and Perplexity's Sonar and Hydra 1 Flash.
   Sonar Pro is gone: Perplexity's current API doesn't accept it. Perplexity runs
   without web search, which is billed outside the daily cost cap.
