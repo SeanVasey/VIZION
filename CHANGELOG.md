@@ -13,8 +13,9 @@ All notable changes to VIZION are documented here. The format follows
 - **Both are public previews**, so Auto doesn't pick them yet. Choose them by hand.
 - **On the Thinking dial, Medium runs as High** for these two: they have no medium
   setting. Max sends their real `max`.
-- **The database needs two new labels before this build runs**
-  (`20261229083000_mistral_5_flash_nano.sql`). It changes no rows.
+- **The database already has the two new labels**
+  (`20261229083832_mistral_5_flash_nano.sql`, applied 2026-12-29). It changed no
+  rows. Any other database needs it before this build runs.
 
 ### All twelve developers are back, on current models (ADR-0023)
 
