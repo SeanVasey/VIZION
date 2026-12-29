@@ -267,8 +267,20 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     model: strEnv("MODEL_KIMI", "kimi-k3.1-pro"),
     priceIn: numEnv("PRICE_KIMI_IN", 2),
     priceOut: numEnv("PRICE_KIMI_OUT", 10),
-    pricesVerifiedAt: "2026-11-28",
+    pricesVerifiedAt: "2026-12-29",
     effort: "three",
+  },
+  kimi_k3_2_flash: {
+    provider: "moonshot",
+    // platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart: $0.30/$1.20,
+    // flat across the 1M window. Always thinks; reasoning_effort low · medium ·
+    // high · xhigh · max, VENDOR DEFAULT max. It takes more words than K3.1
+    // Pro, so it does NOT share that row's vocabulary.
+    model: strEnv("MODEL_KIMI_FLASH", "kimi-k3.2-flash"),
+    priceIn: numEnv("PRICE_KIMI_FLASH_IN", 0.3),
+    priceOut: numEnv("PRICE_KIMI_FLASH_OUT", 1.2),
+    pricesVerifiedAt: "2026-12-29",
+    effort: "five",
   },
   // Both Perplexity models are called on the Agent API WITHOUT the web_search
   // tool, so no per-search fee applies. No effort setting is documented.

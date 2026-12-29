@@ -131,6 +131,7 @@ describe("the roster's vocabularies (config.ts)", () => {
       mistral_5_flash: "three",
       mistral_5_nano: "three",
       kimi_k3_1_pro: "three",
+      kimi_k3_2_flash: "five",
       hydra_1_flash: undefined,
       sonar: undefined,
       qwen4_max: "threeX",
@@ -206,6 +207,12 @@ describe("first-party request builders carry the translated word", () => {
       expect(word("high"), id).toBe("high");
       expect(word("max"), id).toBe("max");
     }
+  });
+
+  it("Kimi K3.2 Flash: every stop sends its own word", () => {
+    const { effort } = TARGETS.kimi_k3_2_flash;
+    for (const level of ["low", "medium", "high", "xhigh", "max"] as const)
+      expect(providerEffort(effort!, level)).toBe(level);
   });
 
   it("Mistral: reads answer text out of a typed-chunk delta, dropping thinking", () => {

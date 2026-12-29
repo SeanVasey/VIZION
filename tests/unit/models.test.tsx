@@ -46,6 +46,7 @@ describe("model roster ordering", () => {
       ["Mistral 5 Flash", "mistral-5-flash"],
       ["Mistral 5 Nano", "mistral-5-nano"],
       ["Kimi K3.1 Pro", "kimi-k3.1-pro"],
+      ["Kimi K3.2 Flash", "kimi-k3.2-flash"],
       ["Hydra 1 Flash", "perplexity/hydra-1-flash"],
       ["Sonar", "perplexity/sonar"],
       ["Qwen4 Max", "qwen4-max"],

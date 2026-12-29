@@ -73,6 +73,8 @@ export const TARGET_ROUTING: Record<TargetModelId, RoutingFacts> = {
   // A post-trained K3: stronger on agentic and coding work, a third cheaper,
   // and it always thinks — never the quick option.
   kimi_k3_1_pro: { strength: 7, speed: "deliberate" },
+  // Moonshot's fast tier for high-volume work; it says K3.1 Pro stays stronger.
+  kimi_k3_2_flash: { strength: 6, speed: "fast" },
   // Perplexity's own pair are built to sit behind its web search and are called
   // here without it. It publishes no claim for either as a general writer, so
   // both are manual picks only.

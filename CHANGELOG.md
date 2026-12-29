@@ -6,6 +6,15 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Kimi K3.2 Flash
+
+- **A second Moonshot model**, listed under Kimi K3.1 Pro, which stays. That makes
+  twenty-six models from twelve developers. $0.30 / $1.20 per million tokens.
+- **All four stops of the Thinking dial send their own word**; Max sends `max`.
+- **Auto may pick it.** It is not a preview.
+- **The database needs the new label first**
+  (`20261229185757_kimi_k3_2_flash.sql`). It changes no rows.
+
 ### Mistral 5 Flash and Mistral 5 Nano
 
 - **Two more Mistral models**, listed under Mistral Large 4, which stays. That

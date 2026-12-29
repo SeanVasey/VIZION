@@ -54,6 +54,8 @@ const TARGET_CONVENTIONS: Record<TargetModelId, string> = {
     "Target engine: Mistral. Favor a compact, self-contained brief: one goal, the constraints that matter, and the exact output format stated inline; front-load the context and leave out scaffolding — this small, fast tier rewards economy.",
   kimi_k3_1_pro:
     "Target engine: Kimi. State the goal and constraints clearly and front-load the key context — this long-context engine handles large pasted material well; make the deliverable and its format explicit.",
+  kimi_k3_2_flash:
+    "Target engine: Kimi. State the goal and constraints clearly and front-load the key context; say how long the answer should be and what format it takes, and set the boundaries of the task — this fast tier tends to over-explain and can stray past its scope.",
   hydra_1_flash:
     "Target engine: Perplexity Hydra. Phrase the prompt as a research brief: state what to find, the time window that matters, source expectations (e.g. cite sources), and the shape of the answer — this engine is normally run with web search, so scoping and recency cues do real work.",
   sonar:
