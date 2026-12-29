@@ -20,7 +20,7 @@ XAI_API_KEY=         # Grok 4.7
 ZAI_API_KEY=         # GLM-5.4
 ```
 
-Twenty-three targets, twelve keys
+Twenty-five targets, twelve keys
 ([ADR-0023](../decisions/0023-all-developers-return.md)). All twelve names were
 set in the Vercel project (production and preview) on 2026-12-24. That shows a
 key exists, not that the vendor still accepts it.
@@ -40,6 +40,11 @@ key exists, not that the vendor still accepts it.
 
 **Region matters** for MiniMax, Moonshot and Qwen: the adapters call the
 international hosts, and a China-region key gets a 401 there.
+
+**The Anthropic key must be scoped to a workspace.** Pick one when creating the
+key. An unscoped key needs an `anthropic-workspace-id` header that the adapter does
+not send, so every Claude call returns a 400 "This API key is not scoped to a
+workspace" (seen in production 2026-12-29).
 
 **Opus 5.6 needs 30-day data retention** on the Anthropic organization. Under zero
 data retention every Opus 5.6 call returns a 400.
@@ -473,13 +478,13 @@ prices they would otherwise lead Budget on every job. To let Auto use them, drop
 The verification gate has no provider keys, so what is green is unit tests over
 request builders and stubbed streams: evidence that the app sends what the docs say
 each API accepts, not that each API accepts it. The production usage ledger, read
-2026-12-24, shows which models have really answered:
+2026-12-29, shows which models have really answered:
 
-| Evidence in the ledger                      | Models                                                                                                                                                           |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| This exact model has produced output        | Fable 5.2 · Opus 5.6 · GPT-6.3 Astra · GPT-6.2 Sol · Grok 4.7 · Qwen4 Max · Muse Spark 1.3 · DeepSeek V4 Pro                                                     |
-| Only an older model from the same developer | Gemini (3.6 Flash) · Mistral (`large-latest`) · Kimi (K3) · MiniMax (M3) · GLM (5.2) · Perplexity (Sonar Pro, on the old endpoint) · Muse Wonder 1.0 (via Spark) |
-| Not yet run on this version                 | Sonnet 5.6 · Haiku 5.5 · Mistral 5 Flash · Mistral 5 Nano                                                                                                        |
+| Evidence in the ledger                      | Models                                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| This exact model has produced output        | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · GPT-6.3 Astra · GPT-6.2 Sol · GPT-6.1 Terra · DeepSeek V4 Pro · Muse Spark 1.3 · MiniMax M4 · MiniMax M3.1 Flash · Mistral Large 4 · Mistral 5 Flash · Mistral 5 Nano · Kimi K3.1 Pro · Hydra 1 Flash · Qwen4 Max · Grok 4.7 · GLM-5.4 |
+| Only an older model from the same developer | Gemini 4, all three (3.6 Flash) · Muse Wonder 1.0 (via Spark) · Sonar (Sonar Pro, on the old endpoint) · GPT-6 Luna (5.6 Luna)                                                                                                                                             |
+| Not yet run on this version                 | Haiku 5.5                                                                                                                                                                                                                                                                  |
 
 On the first live run of each model in the last two rows, check that:
 
@@ -492,6 +497,10 @@ On the first live run of each model in the last two rows, check that:
   reasons so far)
 
 Record the first live result here, dated, and move the model up a row.
+
+**2026-12-29:** Mistral 5 Flash, Mistral 5 Nano and Mistral Large 4 each answered
+one Clarify run on a new Mistral key, with token counts reported by the vendor.
+Opus 5.6 answered on a new Anthropic key.
 
 ## Modes (`src/lib/enhance/modes.ts`)
 
