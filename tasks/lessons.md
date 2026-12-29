@@ -4246,3 +4246,11 @@ test:e2e` hard-fails in global-setup until
   used Grok broke the day Grok came back.
 - **The usage ledger is evidence.** An aggregate over `usage_events` shows which
   models have really answered in production, which no unit test can.
+
+## 2026-12-29 — Mistral 5 Flash and Nano
+
+- **A new model can break its own family's effort words.** Mistral 5 takes
+  low · high · max and Large 4 takes low · medium · high, on one endpoint. Set
+  `effort` from the new model's card, never by copying the sibling's row.
+- **A cheap new model is a routing change.** At the listed prices both would have
+  led Budget the moment they were added. Decide `autoExcluded` in the same edit.

@@ -237,6 +237,27 @@ export const TARGETS: Record<TargetModelId, TargetConfig> = {
     pricesVerifiedAt: "2026-12-24",
     effort: "toHigh",
   },
+  mistral_5_flash: {
+    provider: "mistral",
+    // PUBLIC PREVIEW since 2026-12-17 (docs.mistral.ai/models/mistral-5-flash;
+    // price from mistral.ai/news/mistral-5). reasoning_effort is low · high ·
+    // max (default high) per the model card: there is no medium, and it does
+    // take max, so it does NOT share Large 4's vocabulary.
+    model: strEnv("MODEL_MISTRAL_FLASH", "mistral-5-flash"),
+    priceIn: numEnv("PRICE_MISTRAL_FLASH_IN", 0.21),
+    priceOut: numEnv("PRICE_MISTRAL_FLASH_OUT", 0.6),
+    pricesVerifiedAt: "2026-12-29",
+    effort: "three",
+  },
+  mistral_5_nano: {
+    provider: "mistral",
+    // PUBLIC PREVIEW, same release and effort words as Flash, half the price.
+    model: strEnv("MODEL_MISTRAL_NANO", "mistral-5-nano"),
+    priceIn: numEnv("PRICE_MISTRAL_NANO_IN", 0.105),
+    priceOut: numEnv("PRICE_MISTRAL_NANO_OUT", 0.3),
+    pricesVerifiedAt: "2026-12-29",
+    effort: "three",
+  },
   kimi_k3_1_pro: {
     provider: "moonshot",
     // platform.kimi.ai (quickstart modified 2026-11-20): a post-trained K3

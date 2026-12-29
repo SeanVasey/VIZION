@@ -6,6 +6,17 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Mistral 5 Flash and Mistral 5 Nano
+
+- **Two more Mistral models**, listed under Mistral Large 4, which stays. That
+  makes twenty-five models from twelve developers.
+- **Both are public previews**, so Auto doesn't pick them yet. Choose them by hand.
+- **On the Thinking dial, Medium runs as High** for these two: they have no medium
+  setting. Max sends their real `max`.
+- **The database already has the two new labels**
+  (`20261229083832_mistral_5_flash_nano.sql`, applied 2026-12-29). It changed no
+  rows. Any other database needs it before this build runs.
+
 ### All twelve developers are back, on current models (ADR-0023)
 
 - **Twenty-three models from twelve developers.** Claude and OpenAI are unchanged.

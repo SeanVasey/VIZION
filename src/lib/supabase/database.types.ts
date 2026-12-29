@@ -569,6 +569,8 @@ export type Database = {
         | "minimax_m4"
         | "minimax_m3_1_flash"
         | "mistral_large_4"
+        | "mistral_5_flash"
+        | "mistral_5_nano"
         | "kimi_k3_1_pro"
         | "hydra_1_flash"
         | "sonar"

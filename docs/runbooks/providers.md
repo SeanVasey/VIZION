@@ -12,7 +12,7 @@ DEEPSEEK_API_KEY=    # DeepSeek V4 Pro
 GOOGLE_API_KEY=      # Gemini 4 Carbon + Gemini 4 Neon + Gemini 4 Helium
 META_API_KEY=        # Muse Wonder 1.0 + Muse Spark 1.3
 MINIMAX_API_KEY=     # MiniMax M4 + MiniMax M3.1 Flash
-MISTRAL_API_KEY=     # Mistral Large 4
+MISTRAL_API_KEY=     # Mistral Large 4 + 5 Flash + 5 Nano
 MOONSHOT_API_KEY=    # Kimi K3.1 Pro
 PERPLEXITY_API_KEY=  # Hydra 1 Flash + Sonar
 DASHSCOPE_API_KEY=   # Qwen4 Max (Alibaba Cloud Model Studio)
@@ -125,6 +125,8 @@ MODEL_MUSE=muse-spark-1.3          # Muse Spark 1.3
 MODEL_MINIMAX_M4=MiniMax-M4        # MiniMax M4
 MODEL_MINIMAX=MiniMax-M3.1-Flash   # MiniMax M3.1 Flash
 MODEL_MISTRAL=mistral-large-4-0    # Mistral Large 4
+MODEL_MISTRAL_FLASH=mistral-5-flash  # Mistral 5 Flash (public preview)
+MODEL_MISTRAL_NANO=mistral-5-nano  # Mistral 5 Nano (public preview)
 MODEL_KIMI=kimi-k3.1-pro           # Kimi K3.1 Pro
 MODEL_HYDRA=perplexity/hydra-1-flash  # Hydra 1 Flash
 MODEL_SONAR=perplexity/sonar       # Sonar (the prefix is required)
@@ -146,34 +148,36 @@ unset and the default applies (`strEnv` in `config.ts`).
 > longer mean.
 
 > **Verified ids and prices**, USD per 1M tokens in/out. Claude and OpenAI were
-> read on 2026-12-22, the rest on 2026-12-24, from the vendor's own page except
-> where noted. `pricesVerifiedAt` on each `TARGETS` entry carries the date.
+> read on 2026-12-22, Mistral 5 on 2026-12-29, the rest on 2026-12-24, from the
+> vendor's own page except where noted. `pricesVerifiedAt` on each `TARGETS` entry carries the date.
 >
-> | Model              | Id                         | Price         |
-> | ------------------ | -------------------------- | ------------- |
-> | Fable 5.2          | `claude-fable-5-2`         | $8 / $40      |
-> | Opus 5.6           | `claude-opus-5-6`          | $4 / $20      |
-> | Sonnet 5.6         | `claude-sonnet-5-6`        | $2 / $10      |
-> | Haiku 5.5          | `claude-haiku-5-5`         | $0.10 / $0.50 |
-> | GPT-6.3 Astra      | `gpt-6.3-astra`            | $8 / $40      |
-> | GPT-6.2 Sol        | `gpt-6.2-sol`              | $2 / $10      |
-> | GPT-6.1 Terra      | `gpt-6.1-terra`            | $1 / $5       |
-> | GPT-6 Luna         | `gpt-6-luna`               | $0.10 / $0.50 |
-> | DeepSeek V4 Pro    | `deepseek-v4-pro`          | $1.32 / $3.96 |
-> | Gemini 4 Carbon    | `gemini-4-carbon`          | $4 / $20      |
-> | Gemini 4 Neon      | `gemini-4-neon`            | $3 / $15      |
-> | Gemini 4 Helium    | `gemini-helium`            | $1.50 / $7.50 |
-> | Muse Wonder 1.0    | `muse-wonder-1.0`          | $4 / $20      |
-> | Muse Spark 1.3     | `muse-spark-1.3`           | $1.25 / $4.25 |
-> | MiniMax M4         | `MiniMax-M4`               | $0.80 / $3.10 |
-> | MiniMax M3.1 Flash | `MiniMax-M3.1-Flash`       | $0.15 / $0.60 |
-> | Mistral Large 4    | `mistral-large-4-0`        | $0.70 / $2.10 |
-> | Kimi K3.1 Pro      | `kimi-k3.1-pro`            | $2 / $10      |
-> | Hydra 1 Flash      | `perplexity/hydra-1-flash` | $0.15 / $0.50 |
-> | Sonar              | `perplexity/sonar`         | $0.25 / $2.50 |
-> | Qwen4 Max          | `qwen4-max`                | $1.50 / $4.50 |
-> | Grok 4.7           | `grok-4.7`                 | $2 / $6       |
-> | GLM-5.4            | `glm-5.4`                  | $1.40 / $4.40 |
+> | Model              | Id                         | Price          |
+> | ------------------ | -------------------------- | -------------- |
+> | Fable 5.2          | `claude-fable-5-2`         | $8 / $40       |
+> | Opus 5.6           | `claude-opus-5-6`          | $4 / $20       |
+> | Sonnet 5.6         | `claude-sonnet-5-6`        | $2 / $10       |
+> | Haiku 5.5          | `claude-haiku-5-5`         | $0.10 / $0.50  |
+> | GPT-6.3 Astra      | `gpt-6.3-astra`            | $8 / $40       |
+> | GPT-6.2 Sol        | `gpt-6.2-sol`              | $2 / $10       |
+> | GPT-6.1 Terra      | `gpt-6.1-terra`            | $1 / $5        |
+> | GPT-6 Luna         | `gpt-6-luna`               | $0.10 / $0.50  |
+> | DeepSeek V4 Pro    | `deepseek-v4-pro`          | $1.32 / $3.96  |
+> | Gemini 4 Carbon    | `gemini-4-carbon`          | $4 / $20       |
+> | Gemini 4 Neon      | `gemini-4-neon`            | $3 / $15       |
+> | Gemini 4 Helium    | `gemini-helium`            | $1.50 / $7.50  |
+> | Muse Wonder 1.0    | `muse-wonder-1.0`          | $4 / $20       |
+> | Muse Spark 1.3     | `muse-spark-1.3`           | $1.25 / $4.25  |
+> | MiniMax M4         | `MiniMax-M4`               | $0.80 / $3.10  |
+> | MiniMax M3.1 Flash | `MiniMax-M3.1-Flash`       | $0.15 / $0.60  |
+> | Mistral Large 4    | `mistral-large-4-0`        | $0.70 / $2.10  |
+> | Mistral 5 Flash    | `mistral-5-flash`          | $0.21 / $0.60  |
+> | Mistral 5 Nano     | `mistral-5-nano`           | $0.105 / $0.30 |
+> | Kimi K3.1 Pro      | `kimi-k3.1-pro`            | $2 / $10       |
+> | Hydra 1 Flash      | `perplexity/hydra-1-flash` | $0.15 / $0.50  |
+> | Sonar              | `perplexity/sonar`         | $0.25 / $2.50  |
+> | Qwen4 Max          | `qwen4-max`                | $1.50 / $4.50  |
+> | Grok 4.7           | `grok-4.7`                 | $2 / $6        |
+> | GLM-5.4            | `glm-5.4`                  | $1.40 / $4.40  |
 >
 > - **Kimi's price was not re-read on Moonshot's page**, whose table did not load.
 >   $2 / $10 is the 2026-11-28 reading; Vercel's gateway listed the same figure on
@@ -205,15 +209,15 @@ The vocabulary is chosen **per target** (`TARGETS[id].effort` in
 `src/lib/providers/config.ts`; ADR-0018, Amendment 1), because two models behind
 one API can differ. Vocabularies are named for their shape, not for a vendor:
 
-| Vocabulary | Targets                                                             | Wire parameter                                              | low · medium · high · max → |
-| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
-| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                       | `output_config.effort`                                      | low · medium · high · max   |
-| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax | `reasoning_effort`                                          | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium          | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
-| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
-| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4                           | `reasoning_effort`                                          | low · high · high · max     |
-| `threeX`   | Qwen4 Max                                                           | `reasoning_effort`                                          | low · high · high · xhigh   |
-| none       | Hydra 1 Flash · Sonar                                               | nothing is sent                                             | the dial is hidden          |
+| Vocabulary | Targets                                                                      | Wire parameter                                              | low · medium · high · max → |
+| ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                                | `output_config.effort`                                      | low · medium · high · max   |
+| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax          | `reasoning_effort`                                          | low · medium · high · max   |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
+| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4 · Mistral 5 Flash · Mistral 5 Nano | `reasoning_effort`                                          | low · high · high · max     |
+| `threeX`   | Qwen4 Max                                                                    | `reasoning_effort`                                          | low · high · high · xhigh   |
+| none       | Hydra 1 Flash · Sonar                                                        | nothing is sent                                             | the dial is hidden          |
 
 `tests/unit/provider-effort.test.ts` pins the table.
 
@@ -448,9 +452,18 @@ Alibaba is moving this API from the shared `dashscope-intl.aliyuncs.com` host to
 one host per workspace. Set `QWEN_BASE_URL` when yours is moved; both the enhance
 adapter and image analysis read it.
 
+### Mistral
+
+Large 4 is GA. **Mistral 5 Flash and Nano are public previews** (since
+2026-12-17), so their ids, prices and behaviour can move without notice. They
+take `low` · `high` · `max`; Large 4 takes `low` · `medium` · `high`.
+
+**Auto skips both** while they are previews without a live run here. At these
+prices they would otherwise lead Budget on every job. To let Auto use them, drop
+`autoExcluded` in `src/lib/providers/manifest.ts`.
+
 ### Looked at and not added (2026-12-24)
 
-- **Mistral 5 Flash and Nano:** public previews since 2026-12-17.
 - **`deepseek-flash`:** a smaller model that can see. V4 Pro is still the flagship.
 - **Muse Ember and Glimmer:** Meta recommends Spark 1.3 for new work.
 - **Kimi K3.2 Flash:** not on the API yet.
@@ -466,7 +479,7 @@ each API accepts, not that each API accepts it. The production usage ledger, rea
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | This exact model has produced output        | Fable 5.2 · Opus 5.6 · GPT-6.3 Astra · GPT-6.2 Sol · Grok 4.7 · Qwen4 Max · Muse Spark 1.3 · DeepSeek V4 Pro                                                     |
 | Only an older model from the same developer | Gemini (3.6 Flash) · Mistral (`large-latest`) · Kimi (K3) · MiniMax (M3) · GLM (5.2) · Perplexity (Sonar Pro, on the old endpoint) · Muse Wonder 1.0 (via Spark) |
-| Not yet run on this version                 | Sonnet 5.6 · Haiku 5.5                                                                                                                                           |
+| Not yet run on this version                 | Sonnet 5.6 · Haiku 5.5 · Mistral 5 Flash · Mistral 5 Nano                                                                                                        |
 
 On the first live run of each model in the last two rows, check that:
 

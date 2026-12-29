@@ -48,6 +48,10 @@ const TARGET_CONVENTIONS: Record<TargetModelId, string> = {
     "Target engine: MiniMax. Favor a tight brief with the goal, constraints, and deliverable stated up front; keep instructions concrete and ordered — this agentic engine executes well-scoped plans best.",
   mistral_large_4:
     "Target engine: Mistral. Favor concise, explicit instructions with the context front-loaded and the expected output format stated inline; keep the prompt tight — this engine rewards economy over elaborate scaffolding.",
+  mistral_5_flash:
+    "Target engine: Mistral. Favor concise, explicit instructions with the context front-loaded and the expected output format stated inline; keep the prompt tight — this engine rewards economy over elaborate scaffolding.",
+  mistral_5_nano:
+    "Target engine: Mistral. Favor a compact, self-contained brief: one goal, the constraints that matter, and the exact output format stated inline; front-load the context and leave out scaffolding — this small, fast tier rewards economy.",
   kimi_k3_1_pro:
     "Target engine: Kimi. State the goal and constraints clearly and front-load the key context — this long-context engine handles large pasted material well; make the deliverable and its format explicit.",
   hydra_1_flash:
