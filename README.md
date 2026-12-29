@@ -18,12 +18,12 @@ _Clarify · Polish · Expand · Condense · Reformat · Adapt — the same idea,
 </div>
 
 > **Successor to rePROMPTer 2.** Where rePROMPTer _upgraded_ a prompt, VIZION
-> _transforms_ it — across twenty-five target models from twelve developers
+> _transforms_ it — across twenty-six target models from twelve developers
 > (Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5 · GPT-6.3 Astra · GPT-6.2 Sol ·
 > GPT-6.1 Terra · GPT-6 Luna · DeepSeek V4 Pro · Gemini 4 Carbon · Gemini 4 Neon ·
 > Gemini 4 Helium · Muse Wonder 1.0 · Muse Spark 1.3 ·
 > MiniMax M4 · MiniMax M3.1 Flash · Mistral Large 4 · Mistral 5 Flash ·
-> Mistral 5 Nano · Kimi K3.1 Pro ·
+> Mistral 5 Nano · Kimi K3.1 Pro · Kimi K3.2 Flash ·
 > Hydra 1 Flash · Sonar · Qwen4 Max · Grok 4.7 · GLM-5.4),
 > one thinking-depth dial for every model, six enhancement modes, and media-aware
 > prompt construction, with accounts and a versioned prompt library.
@@ -59,7 +59,7 @@ Next Route Handlers (Node) ── Provider Adapter ──┬─ Anthropic  (fabl
                                                   ├─ Perplexity (hydra_1_flash · sonar)
                                                   └─ OpenAI-compatible proxy:
                                                      DeepSeek (deepseek_v4) · Meta (muse_wonder_1_0 · muse_spark_1_3)
-                                                     MiniMax (minimax_m4 · minimax_m3_1_flash) · Moonshot (kimi_k3_1_pro)
+                                                     MiniMax (minimax_m4 · minimax_m3_1_flash) · Moonshot (kimi_k3_1_pro · k3_2_flash)
                                                      Qwen (qwen4_max) · Z.ai (glm_5_4)
         │
         ▼

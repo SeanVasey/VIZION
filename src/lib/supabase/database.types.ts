@@ -572,6 +572,7 @@ export type Database = {
         | "mistral_5_flash"
         | "mistral_5_nano"
         | "kimi_k3_1_pro"
+        | "kimi_k3_2_flash"
         | "hydra_1_flash"
         | "sonar"
         | "sonar_pro"

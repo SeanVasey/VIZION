@@ -301,7 +301,8 @@ export const streamMiniMax = makeOpenAICompatStream({
   deepMaxTokens: 32_000,
 });
 
-/** Kimi K3.1 Pro always thinks and DEFAULTS `reasoning_effort` to max
+/** Both Kimi models always think (K3.2 Flash takes its own effort words from
+ *  config.ts). K3.1 Pro DEFAULTS `reasoning_effort` to max
  *  (platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart, 2026-11-20) — the
  *  reason an untuned Kimi run was the slowest in the fleet. The dial's level
  *  rides through `providerEffort("three")`; Auto is resolved to a level by

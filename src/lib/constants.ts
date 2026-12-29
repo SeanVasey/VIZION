@@ -97,6 +97,7 @@ export const TARGET_MODELS = [
   { id: "mistral_5_flash", label: "Mistral 5 Flash", developer: "mistral" },
   { id: "mistral_5_nano", label: "Mistral 5 Nano", developer: "mistral" },
   { id: "kimi_k3_1_pro", label: "Kimi K3.1 Pro", developer: "moonshot" },
+  { id: "kimi_k3_2_flash", label: "Kimi K3.2 Flash", developer: "moonshot" },
   { id: "hydra_1_flash", label: "Hydra 1 Flash", developer: "perplexity" },
   { id: "sonar", label: "Sonar", developer: "perplexity" },
   { id: "qwen4_max", label: "Qwen4 Max", developer: "qwen" },
@@ -334,6 +335,7 @@ export const TARGET_HAS_THINKING: Record<TargetModelId, boolean> = {
   mistral_5_flash: true,
   mistral_5_nano: true,
   kimi_k3_1_pro: true,
+  kimi_k3_2_flash: true,
   // Perplexity documents no effort setting for either of its models.
   hydra_1_flash: false,
   sonar: false,

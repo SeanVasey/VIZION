@@ -78,12 +78,13 @@ A single `enhance(input, mode, target)` interface fans out to model-specific for
 - **Mistral Large 4 · Mistral 5 Flash** — concise front-loaded instructions; economy over scaffolding.
 - **Mistral 5 Nano** — compact self-contained brief: one goal, the constraints that matter, the format inline; the small, fast tier.
 - **Kimi K3.1 Pro** — clear goal + constraints with key context front-loaded; long-context friendly.
+- **Kimi K3.2 Flash** — the same, plus a stated answer length and task boundaries; the fast tier.
 - **Hydra 1 Flash · Sonar** — research-brief phrasing: scope, time window, source/citation expectations.
 - **Qwen4 Max** — well-separated task/context/format sections; language expectations stated.
 - **Grok 4.7** — direct plain-spoken instructions, inline context, explicit output format.
 - **GLM-5.4** — labeled task/context/constraints/format parts; acceptance criteria stated.
 
-Twenty-three targets from twelve developers
+Twenty-six targets from twelve developers
 ([ADR-0023](./decisions/0023-all-developers-return.md); the text of each
 convention is `TARGET_CONVENTIONS` in `src/lib/providers/formatters.ts`). Model
 strings live in server config so swaps are a config change, not a refactor. Six
@@ -115,15 +116,15 @@ model's own words through one table, `providerEffort` in
 GPT-6.3 Astra stops at `xhigh` where the other OpenAI models go on to `max`, and
 Gemini 4 Carbon stops at `high` where Neon and Helium add `xhigh`.
 
-| Vocabulary | Targets                                                                      | Wire parameter                                              | low · medium · high · max → |
-| ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
-| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                                | `output_config.effort`                                      | low · medium · high · max   |
-| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax          | `reasoning_effort`                                          | low · medium · high · max   |
-| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium                   | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
-| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
-| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4 · Mistral 5 Flash · Mistral 5 Nano | `reasoning_effort`                                          | low · high · high · max     |
-| `threeX`   | Qwen4 Max                                                                    | `reasoning_effort`                                          | low · high · high · xhigh   |
-| none       | Hydra 1 Flash · Sonar                                                        | nothing is sent                                             | the dial is hidden          |
+| Vocabulary | Targets                                                                               | Wire parameter                                              | low · medium · high · max → |
+| ---------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------- |
+| `five`     | Fable 5.2 · Opus 5.6 · Sonnet 5.6 · Haiku 5.5                                         | `output_config.effort`                                      | low · medium · high · max   |
+| `five`     | GPT-6.2 Sol · GPT-6.1 Terra · GPT-6 Luna · both Muse · both MiniMax · Kimi K3.2 Flash | `reasoning_effort`                                          | low · medium · high · max   |
+| `toXhigh`  | GPT-6.3 Astra · Grok 4.7 · Gemini 4 Neon · Gemini 4 Helium                            | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · xhigh |
+| `toHigh`   | Mistral Large 4 · Gemini 4 Carbon                                                     | `reasoning_effort` (Gemini: `thinkingConfig.thinkingLevel`) | low · medium · high · high  |
+| `three`    | DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4 · Mistral 5 Flash · Mistral 5 Nano          | `reasoning_effort`                                          | low · high · high · max     |
+| `threeX`   | Qwen4 Max                                                                             | `reasoning_effort`                                          | low · high · high · xhigh   |
+| none       | Hydra 1 Flash · Sonar                                                                 | nothing is sent                                             | the dial is hidden          |
 
 Every row is monotone and keeps the ends honest: Low is the model's cheapest word,
 Max its costliest. `minimal` and `xhigh` remain in the wire vocabulary for old
