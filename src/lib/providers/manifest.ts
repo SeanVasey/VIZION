@@ -66,6 +66,10 @@ export const TARGET_ROUTING: Record<TargetModelId, RoutingFacts> = {
   minimax_m3_1_flash: { strength: 6, speed: "fast" },
   // Mistral's open-weight flagship; dependable and now a reasoning model.
   mistral_large_4: { strength: 7, speed: "standard" },
+  // Public previews that have not answered a live run here yet, so both are
+  // manual picks. Their prices would otherwise put them at the head of Budget.
+  mistral_5_flash: { strength: 7, speed: "fast", autoExcluded: true },
+  mistral_5_nano: { strength: 6, speed: "fast", autoExcluded: true },
   // A post-trained K3: stronger on agentic and coding work, a third cheaper,
   // and it always thinks — never the quick option.
   kimi_k3_1_pro: { strength: 7, speed: "deliberate" },

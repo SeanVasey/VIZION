@@ -43,6 +43,8 @@ describe("model roster ordering", () => {
       ["MiniMax M4", "MiniMax-M4"],
       ["MiniMax M3.1 Flash", "MiniMax-M3.1-Flash"],
       ["Mistral Large 4", "mistral-large-4-0"],
+      ["Mistral 5 Flash", "mistral-5-flash"],
+      ["Mistral 5 Nano", "mistral-5-nano"],
       ["Kimi K3.1 Pro", "kimi-k3.1-pro"],
       ["Hydra 1 Flash", "perplexity/hydra-1-flash"],
       ["Sonar", "perplexity/sonar"],

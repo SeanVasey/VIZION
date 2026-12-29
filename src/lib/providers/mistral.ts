@@ -37,6 +37,10 @@ type MistralStreamParams = Omit<
  * suited a model that never reasoned now needs the same deep-tier step the
  * other reasoning adapters take.
  *
+ * Mistral 5 Flash and Nano take low · high · max instead (default high, no
+ * medium; their model cards, 2026-12-29). The caller passes each target's
+ * vocabulary, so the `toHigh` default below is Large 4's and never theirs.
+ *
  * Still NO `stream_options`: Mistral rejects unknown request fields (422),
  * and its final stream chunk carries usage by default. `reasoning_effort` is
  * a documented field, not an unknown one — and it is omitted entirely when

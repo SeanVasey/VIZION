@@ -167,7 +167,7 @@ export interface ProviderRequestOptions {
  *   five      low   medium   high   max     Claude · GPT-6.2 Sol, 6.1 Terra, 6 Luna · Muse · MiniMax
  *   toXhigh   low   medium   high   xhigh   GPT-6.3 Astra (Chat Completions) · Grok · Gemini 4 Neon, Helium
  *   toHigh    low   medium   high   high    Gemini 4 Carbon · Mistral Large 4
- *   three     low   high     high   max     DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4
+ *   three     low   high     high   max     DeepSeek V4 Pro · Kimi K3.1 Pro · GLM-5.4 · Mistral 5 Flash, Nano
  *   threeX    low   high     high   xhigh   Qwen4 Max
  *
  * Every row is monotone, and Max always sends the most the endpoint takes,

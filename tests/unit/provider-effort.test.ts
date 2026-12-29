@@ -128,6 +128,8 @@ describe("the roster's vocabularies (config.ts)", () => {
       minimax_m4: "five",
       minimax_m3_1_flash: "five",
       mistral_large_4: "toHigh",
+      mistral_5_flash: "three",
+      mistral_5_nano: "three",
       kimi_k3_1_pro: "three",
       hydra_1_flash: undefined,
       sonar: undefined,
@@ -191,6 +193,19 @@ describe("first-party request builders carry the translated word", () => {
     // and a non-reasoning model behind MODEL_MISTRAL must not be sent one).
     expect("reasoning_effort" in buildMistralParams("m", "s", "i")).toBe(false);
     expect("stream_options" in max).toBe(false);
+  });
+
+  it("Mistral 5: takes max, and never sees medium", () => {
+    // The opposite of Large 4 on both counts, behind the same adapter.
+    for (const id of ["mistral_5_flash", "mistral_5_nano"] as const) {
+      const { model, effort } = TARGETS[id];
+      const word = (level: "low" | "medium" | "high" | "max") =>
+        buildMistralParams(model, "s", "i", level, effort).reasoning_effort;
+      expect(word("low"), id).toBe("low");
+      expect(word("medium"), id).toBe("high");
+      expect(word("high"), id).toBe("high");
+      expect(word("max"), id).toBe("max");
+    }
   });
 
   it("Mistral: reads answer text out of a typed-chunk delta, dropping thinking", () => {

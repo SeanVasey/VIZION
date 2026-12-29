@@ -94,6 +94,8 @@ export const TARGET_MODELS = [
   { id: "minimax_m4", label: "MiniMax M4", developer: "minimax" },
   { id: "minimax_m3_1_flash", label: "MiniMax M3.1 Flash", developer: "minimax" },
   { id: "mistral_large_4", label: "Mistral Large 4", developer: "mistral" },
+  { id: "mistral_5_flash", label: "Mistral 5 Flash", developer: "mistral" },
+  { id: "mistral_5_nano", label: "Mistral 5 Nano", developer: "mistral" },
   { id: "kimi_k3_1_pro", label: "Kimi K3.1 Pro", developer: "moonshot" },
   { id: "hydra_1_flash", label: "Hydra 1 Flash", developer: "perplexity" },
   { id: "sonar", label: "Sonar", developer: "perplexity" },
@@ -329,6 +331,8 @@ export const TARGET_HAS_THINKING: Record<TargetModelId, boolean> = {
   minimax_m4: true,
   minimax_m3_1_flash: true,
   mistral_large_4: true,
+  mistral_5_flash: true,
+  mistral_5_nano: true,
   kimi_k3_1_pro: true,
   // Perplexity documents no effort setting for either of its models.
   hydra_1_flash: false,

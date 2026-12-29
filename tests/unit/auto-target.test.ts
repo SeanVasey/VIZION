@@ -65,6 +65,7 @@ describe("resolveAutoTarget — totality", () => {
 describe("resolveAutoTarget — pool membership", () => {
   it("never resolves to an auto-excluded specialist", () => {
     // Perplexity's pair: built to sit behind web search, called without it.
+    // Mistral 5's pair: previews.
     for (const mode of MODES) {
       for (const preference of AUTO_PREFERENCES) {
         for (const media of [false, true]) {
@@ -287,7 +288,14 @@ describe("defaultThinkingLevel — the Thinking dial's Auto", () => {
     expect(defaultThinkingLevel("polish", 10, false, "gemini_4_carbon")).toBe("medium");
     expect(defaultThinkingLevel("polish", 10, false, "mistral_large_4")).toBe("medium");
     // low · high · top — no medium of their own.
-    for (const id of ["deepseek_v4", "kimi_k3_1_pro", "glm_5_4", "qwen4_max"] as const)
+    for (const id of [
+      "deepseek_v4",
+      "kimi_k3_1_pro",
+      "glm_5_4",
+      "qwen4_max",
+      "mistral_5_flash",
+      "mistral_5_nano",
+    ] as const)
       expect(defaultThinkingLevel("polish", 10, false, id), id).toBe("low");
   });
 
