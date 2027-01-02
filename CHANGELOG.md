@@ -20,6 +20,12 @@ All notable changes to VIZION are documented here. The format follows
 - **Anthropic's icon is now the Claude burst** everywhere.
 - On the keyboard, Home goes to Low. It used to go to Auto.
 
+### Avatar preview
+
+- **The cropper shows your photo centred**, as it is saved. It was drawn half a photo
+  down and to the right.
+- On a 320px screen the preview also left out the edges of what was saved.
+
 ### Dependencies
 
 - **`ws`, `js-yaml`, `minimatch` and `glob` move past new security advisories.** `ws`

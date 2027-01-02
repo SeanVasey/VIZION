@@ -4269,3 +4269,6 @@ test:e2e` hard-fails in global-setup until
 - **WebKit under Playwright reports whole mouse pixels.** A drag aimed at 108.96 was
   reported as 108, and a 1px tolerance failed by 0.06. Aim at whole pixels instead of
   widening the tolerance. The trace's recorded `style` values showed which side was off.
+- **An inline `transform` replaces a Tailwind translate class**; they do not add up. The
+  avatar preview lost its centring to its own pan, and every test passed because none
+  looked at where the image was.

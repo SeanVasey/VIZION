@@ -517,6 +517,78 @@ test.describe("new prompt + drafts", () => {
 });
 
 /**
+ * The avatar cropper's preview. jsdom has no layout and never loads the image, so
+ * only an engine can say whether what is shown is what `renderCroppedBlob` saves:
+ * the photo covering the square, centred, then moved by the pan.
+ */
+test("the avatar preview is centred, covers the square and follows the pan", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/profile");
+  // 1280 by 640: twice as wide as it is tall.
+  await page
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles("public/brand/social-card.png");
+  const area = page.getByRole("group", { name: "Crop area" });
+  const photo = area.locator("img");
+  await expect(photo).toBeVisible();
+  const measure = async () => {
+    const box = (await area.boundingBox())!;
+    const img = (await photo.boundingBox())!;
+    return {
+      box,
+      img,
+      x: img.x + img.width / 2 - (box.x + box.width / 2),
+      y: img.y + img.height / 2 - (box.y + box.height / 2),
+    };
+  };
+
+  // At 320 the square is narrower than the 256 it is drawn for.
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { box, img, x, y } = await measure();
+    expect(Math.abs(x), `across at ${width}px`).toBeLessThan(1);
+    expect(Math.abs(y), `down at ${width}px`).toBeLessThan(1);
+    expect(Math.abs(img.height - box.height), `height at ${width}px`).toBeLessThan(1);
+    expect(Math.abs(img.width - box.width * 2), `width at ${width}px`).toBeLessThan(1);
+
+    // The photo moves as far as the pointer does.
+    const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + 40) };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 60, from.y, { steps: 4 });
+    await page.mouse.up();
+    expect(Math.abs((await measure()).x - 60), `drag at ${width}px`).toBeLessThan(1);
+    await page.mouse.move(from.x + 60, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, from.y, { steps: 4 });
+    await page.mouse.up();
+
+    // Pulled past its edge, it stops with the edge on the square's.
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 400, from.y, { steps: 4 });
+    await page.mouse.up();
+    const end = await measure();
+    expect(Math.abs(end.img.x - end.box.x), `edge at ${width}px`).toBeLessThan(1);
+
+    // A tap brings the point under it to the middle.
+    await page.mouse.click(from.x + 40, from.y);
+    expect(
+      Math.abs((await measure()).x - (box.width / 2 - 40)),
+      `tap at ${width}px`,
+    ).toBeLessThan(1);
+    // Back to the centre for the next width.
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - Math.round(box.width / 2 - 40), from.y, { steps: 4 });
+    await page.mouse.up();
+  }
+});
+
+/**
  * The thinking slider and its Auto switch (ADR-0022, ADR-0024), driven with a
  * real mouse. Only an engine can answer whether pointer capture and the click
  * that follows a press compose over a real event stream. This is evidence about

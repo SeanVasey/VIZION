@@ -8,7 +8,9 @@ import {
   type CropTransform,
 } from "@/components/avatar-crop/crop-image";
 
-/** Edge length (px) of the on-screen square viewport (responsive max-width). */
+/** Edge length of the square viewport, in the units pan and crop are measured
+ *  in. One unit is one CSS px at full size, and less on a screen too narrow for
+ *  it, where the square shrinks. */
 const VIEWPORT = 256;
 
 /** Arrow-key pan distance, in the same viewport px the drag math uses. */
@@ -106,6 +108,8 @@ export function AvatarCropper({
     startY: number;
     ox: number;
     oy: number;
+    /** Viewport units per CSS px, so the image stays under the finger. */
+    unit: number;
     moved: boolean;
   } | null>(null);
 
@@ -147,6 +151,7 @@ export function AvatarCropper({
         startY: e.clientY,
         ox: offset.x,
         oy: offset.y,
+        unit: VIEWPORT / (e.currentTarget.getBoundingClientRect().width || VIEWPORT),
         moved: false,
       };
     },
@@ -161,8 +166,8 @@ export function AvatarCropper({
       const dy = e.clientY - drag.startY;
       if (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP) drag.moved = true;
       setOffset({
-        x: clampOffset(drag.ox + dx, maxX),
-        y: clampOffset(drag.oy + dy, maxY),
+        x: clampOffset(drag.ox + dx * drag.unit, maxX),
+        y: clampOffset(drag.oy + dy * drag.unit, maxY),
       });
     },
     [maxX, maxY],
@@ -181,8 +186,14 @@ export function AvatarCropper({
       if (drag.moved || e.type !== "pointerup") return;
       const rect = e.currentTarget.getBoundingClientRect();
       setOffset({
-        x: clampOffset(drag.ox + (rect.left + rect.width / 2 - e.clientX), maxX),
-        y: clampOffset(drag.oy + (rect.top + rect.height / 2 - e.clientY), maxY),
+        x: clampOffset(
+          drag.ox + (rect.left + rect.width / 2 - e.clientX) * drag.unit,
+          maxX,
+        ),
+        y: clampOffset(
+          drag.oy + (rect.top + rect.height / 2 - e.clientY) * drag.unit,
+          maxY,
+        ),
       });
     },
     [maxX, maxY],
@@ -230,15 +241,19 @@ export function AvatarCropper({
 
   const disabled = busy || rendering || !image;
 
-  // Cover-scale layout for the on-screen preview (mirrors the render math).
+  // Cover-scale layout for the on-screen preview (mirrors the render math). All
+  // percentages, so it shrinks with the square. The centring is in here and not in
+  // a class: an inline transform replaces the one the translate classes make.
   const previewStyle = image
     ? (() => {
         const minNatural = Math.min(image.naturalWidth, image.naturalHeight);
         const coverScale = (VIEWPORT / minNatural) * zoom;
+        const width = image.naturalWidth * coverScale;
+        const height = image.naturalHeight * coverScale;
         return {
-          width: image.naturalWidth * coverScale,
-          height: image.naturalHeight * coverScale,
-          transform: `translate(${offset.x}px, ${offset.y}px)`,
+          width: `${(width / VIEWPORT) * 100}%`,
+          height: `${(height / VIEWPORT) * 100}%`,
+          transform: `translate(${(offset.x / width) * 100 - 50}%, ${(offset.y / height) * 100 - 50}%)`,
         };
       })()
     : undefined;
@@ -304,7 +319,7 @@ export function AvatarCropper({
             src={image.src}
             alt=""
             draggable={false}
-            className="pointer-events-none absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
+            className="pointer-events-none absolute left-1/2 top-1/2 max-w-none"
             style={previewStyle}
           />
         ) : (
