@@ -20,6 +20,12 @@ All notable changes to VIZION are documented here. The format follows
 - **Anthropic's icon is now the Claude burst** everywhere.
 - On the keyboard, Home goes to Low. It used to go to Auto.
 
+### Dependencies
+
+- **`ws`, `js-yaml`, `minimatch` and `glob` move past new security advisories.** `ws`
+  is the only one installed in production. The service worker builds byte for byte
+  the same.
+
 ### Kimi K3.2 Flash
 
 - **A second Moonshot model**, listed under Kimi K3.1 Pro, which stays. That makes
