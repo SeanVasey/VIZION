@@ -4266,3 +4266,6 @@ test:e2e` hard-fails in global-setup until
 - **`pathLength="1"` with a dash of 1 draws a dot at the far end**, where the next
   dash's round cap begins. Make the gap longer than the path.
 - **`next build` rewrites `tsconfig.json`.** Check `git status` before committing.
+- **WebKit under Playwright reports whole mouse pixels.** A drag aimed at 108.96 was
+  reported as 108, and a 1px tolerance failed by 0.06. Aim at whole pixels instead of
+  widening the tolerance. The trace's recorded `style` values showed which side was off.

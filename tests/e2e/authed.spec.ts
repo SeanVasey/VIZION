@@ -550,7 +550,9 @@ test.describe("the thinking slider", () => {
     page,
   }) => {
     const { from, to, y } = await measure(page);
-    const x = (share: number) => from + (to - from) * share;
+    // Whole pixels: WebKit here drops the fraction of a mouse position, so the
+    // page would be told of a place up to 1px from the one asked for.
+    const x = (share: number) => Math.round(from + (to - from) * share);
     await page.mouse.move(from, y);
     await page.mouse.down();
     for (const share of [0.1, 0.33, 0.61, 0.9, 0.68]) {
@@ -588,7 +590,8 @@ test.describe("the thinking slider", () => {
 
     await page.mouse.move(to + DOCK, y);
     await page.mouse.down();
-    for (const x of [to + 40, to + 20, to, from + (to - from) * 0.6]) {
+    // Whole pixels, as above.
+    for (const x of [to + 40, to + 20, to, from + (to - from) * 0.6].map(Math.round)) {
       await page.mouse.move(x, y, { steps: 4 });
       await under(x);
     }
@@ -599,8 +602,8 @@ test.describe("the thinking slider", () => {
 
     await page.mouse.move(from + ((to - from) * 2) / 3, y);
     await page.mouse.down();
-    await page.mouse.move(to + 40, y, { steps: 8 });
-    await under(to + 40);
+    await page.mouse.move(Math.round(to + 40), y, { steps: 8 });
+    await under(Math.round(to + 40));
     await page.mouse.up();
     await expect(auto(page)).toHaveAttribute("aria-checked", "true");
     await under(to + DOCK);
