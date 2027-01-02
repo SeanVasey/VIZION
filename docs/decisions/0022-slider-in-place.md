@@ -1,7 +1,8 @@
 # 22. The slider is dragged where it lies
 
 Date: 2026-12-22
-Status: accepted (supersedes [0012](./0012-hold-slider.md) and the capsule of
+Status: accepted, amended by [0024](./0024-auto-is-a-switch.md) (Auto is no longer a
+stop, and the line is a filled pill; supersedes [0012](./0012-hold-slider.md) and the capsule of
 [0014](./0014-dials.md); the one ladder of [0018](./0018-one-ladder.md) and the
 routing slider's place in the model sheet are RETAINED)
 

@@ -278,17 +278,28 @@
     border-radius: 16px;
   }
 
-  /* The slider (ui/StopSlider, ADR-0022). Drawn in currentColor, so it is ink
+  /* The slider (ui/StopSlider, ADR-0022 and ADR-0024): a filled pill with the
+     thumb as a dot inside its leading end. Drawn in currentColor, so it is ink
      on the green panel and the text colour on a sheet. `--slider-ground` is
-     whatever it sits on, for the stops the filled line has passed.
+     whatever it sits on, and is what the thumb and the passed stops are cut
+     out in.
 
-     Only transforms move: the thumb rides a strip exactly as wide as its own
-     travel, so a percentage is a position. During a drag there is no
+     The thumb rides a strip exactly as wide as its own travel, so a percentage
+     is a position and only transforms move. During a drag there is no
      transition, which is what keeps the thumb under the finger; on release it
-     glides to its stop. */
-  .stop-slider {
-    --thumb: 26px;
+     glides to its stop. The `--give-*` lengths are the few pixels an end
+     stretches, and are set per frame by the component with the two inks. */
+  .stop-slider,
+  .range-pill {
+    --pill: 26px;
+    --dot: 18px;
     --slider-ground: var(--fill-quiet);
+    --slider-track: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  .stop-slider {
+    --dock-gap: 8px;
+    --dock-width: 48px;
+    --glide: 280ms cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
     display: flex;
     height: 44px;
@@ -303,68 +314,147 @@
   .laser-panel .stop-slider {
     --slider-ground: var(--laser-fill);
   }
+  /* Above the dock, because the thumb is in here and crosses over to it. */
+  .stop-slider-line {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+    align-items: center;
+  }
   .stop-slider-track {
     position: relative;
     width: 100%;
-    height: var(--thumb);
+    height: var(--pill);
   }
   .stop-slider-rail {
     position: absolute;
-    inset: calc(50% - 4px) 0 auto;
-    height: 8px;
+    inset: 0 calc(-1 * var(--give-right)) 0 calc(-1 * var(--give-left));
     overflow: hidden;
     border-radius: 999px;
-    background-color: color-mix(in srgb, currentColor 20%, transparent);
-  }
-  .stop-slider-fill {
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background-color: currentColor;
+    background-color: var(--slider-track);
   }
   .stop-slider-travel {
     position: absolute;
-    inset: 0 calc(var(--thumb) / 2);
+    inset: 0 calc(var(--pill) / 2);
     pointer-events: none;
+  }
+  .stop-slider-rail > .stop-slider-travel {
+    inset: 0 calc(var(--pill) / 2 + var(--give-right)) 0
+      calc(var(--pill) / 2 + var(--give-left));
+  }
+  /* Its left end is always past the rail's, which clips it round. */
+  .stop-slider-fill {
+    position: absolute;
+    inset: 0 calc(var(--pill) / -2 - var(--give-right)) 0 -100%;
+    border-radius: 999px;
+    background-color: currentColor;
+    opacity: var(--line-ink);
   }
   .stop-slider-stop {
     position: absolute;
-    top: calc(50% - 2px);
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
+    top: calc(50% - 2.5px);
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
     border-radius: 999px;
-    background-color: color-mix(in srgb, currentColor 55%, transparent);
+    background-color: color-mix(in srgb, currentColor 60%, transparent);
+    transition: background-color 160ms ease;
   }
   .stop-slider-stop[data-passed] {
     background-color: var(--slider-ground);
   }
   .stop-slider-thumb {
     position: absolute;
-    top: 0;
-    right: calc(var(--thumb) / -2);
-    width: var(--thumb);
-    height: var(--thumb);
+    top: calc((var(--pill) - var(--dot)) / 2);
+    right: calc(var(--dot) / -2);
+    width: var(--dot);
+    height: var(--dot);
     border-radius: 999px;
-    background-color: currentColor;
+    background-color: var(--slider-ground);
+    /* Out of sight inside a filled pill. Over the gap to the dock there is no
+       pill, and this rim is what keeps the thumb visible. */
+    box-shadow: 0 0 0 3px currentColor;
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .stop-slider[data-held] .stop-slider-thumb {
-    transform: scale(1.2);
+    transform: scale(1.12);
   }
+  /* The switch the thumb drops into. Its fill is a layer, so it can fade in
+     under a thumb that belongs to the line. */
+  .stop-slider-dock {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: 8px;
+    padding-left: var(--dock-gap);
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .stop-slider-switch {
+    position: relative;
+    width: var(--dock-width);
+    height: var(--pill);
+  }
+  .stop-slider-switch::before,
+  .stop-slider-switch::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--give-dock)) 0 0;
+    border-radius: 999px;
+  }
+  .stop-slider-switch::before {
+    /* The empty seat at its near end, as an off switch has. */
+    background:
+      radial-gradient(
+          circle at calc(var(--pill) / 2) 50%,
+          color-mix(in srgb, currentColor 45%, transparent) calc(var(--dot) / 2 - 0.5px),
+          transparent calc(var(--dot) / 2)
+        )
+        no-repeat,
+      var(--slider-track);
+  }
+  .stop-slider-switch::after {
+    background-color: currentColor;
+    opacity: var(--dock-ink);
+  }
+  /* Steps aside as the switch stretches toward it. */
+  .stop-slider-dock-label {
+    transform: translateX(var(--give-dock));
+  }
+  .stop-slider-rail,
   .stop-slider-fill,
-  .stop-slider-travel {
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  .stop-slider-travel,
+  .stop-slider-dock-label,
+  .stop-slider-switch::before,
+  .stop-slider-switch::after {
+    transition:
+      transform var(--glide),
+      inset var(--glide),
+      opacity 200ms ease;
   }
-  .stop-slider[data-dragging] .stop-slider-fill,
-  .stop-slider[data-dragging] .stop-slider-travel {
+  .stop-slider[data-dragging]
+    :is(
+      .stop-slider-rail,
+      .stop-slider-fill,
+      .stop-slider-travel,
+      .stop-slider-dock-label
+    ),
+  .stop-slider[data-dragging] .stop-slider-switch::before,
+  .stop-slider[data-dragging] .stop-slider-switch::after {
     transition: none;
   }
-  /* The ring goes on the thumb, which is what the keys move. */
-  .stop-slider:focus-visible {
+  /* The ring goes on the thumb, which is what the keys move, and on the switch
+     itself rather than round its label. */
+  .stop-slider-line:focus-visible,
+  .stop-slider-dock:focus-visible {
     box-shadow: none;
   }
-  .stop-slider:focus-visible .stop-slider-thumb {
+  .stop-slider-line:focus-visible .stop-slider-thumb,
+  .stop-slider-dock:focus-visible .stop-slider-switch {
+    border-radius: 999px;
     box-shadow: var(--focus-ring);
   }
   /* Its room is the host's bottom padding, always there, so reaching the last
@@ -383,8 +473,98 @@
   .stop-slider-note[data-shown] {
     opacity: 1;
   }
-  [data-reduced-effects] .stop-slider * {
+
+  /* The level's word and gauge, beside the model's name. Auto has neither, and
+     its switch says "Auto" already, so they fold away and "Thinking" moves to
+     the edge. */
+  .dial-reading {
+    display: grid;
+    grid-template-columns: 1fr;
+    transition:
+      grid-template-columns 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease;
+  }
+  .dial-reading[data-auto] {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+  .dial-level {
+    animation: dial-level-in 180ms ease-out;
+  }
+  @keyframes dial-level-in {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+    }
+  }
+  .dial-gauge-run {
+    transform-origin: 12px 12px;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      stroke-dashoffset 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dial-gauge[data-live] .dial-gauge-run {
     transition: none;
+  }
+
+  /* The same pill on a native range, for a value with no named stops (avatar
+     zoom, the owner's accent strength). `--at` is the value's share, 0 to 1. The
+     fill stops under the thumb's middle and the thumb carries the round end. */
+  .range-pill {
+    height: 44px;
+    cursor: pointer;
+    appearance: none;
+    background: none;
+    color: var(--text);
+  }
+  .range-pill::-webkit-slider-runnable-track {
+    height: var(--pill);
+    border-radius: 999px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 /
+        calc(var(--pill) / 2 + var(--at) * (100% - var(--pill))) 100% no-repeat,
+      var(--slider-track);
+  }
+  .range-pill::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--pill);
+    height: var(--pill);
+    border-radius: 999px;
+    background: radial-gradient(
+      circle,
+      var(--slider-ground) calc(var(--dot) / 2 - 0.5px),
+      currentColor calc(var(--dot) / 2)
+    );
+  }
+  .range-pill::-moz-range-track {
+    height: var(--pill);
+    border-radius: 999px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 /
+        calc(var(--pill) / 2 + var(--at) * (100% - var(--pill))) 100% no-repeat,
+      var(--slider-track);
+  }
+  .range-pill::-moz-range-thumb {
+    width: var(--pill);
+    height: var(--pill);
+    border: 0;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle,
+      var(--slider-ground) calc(var(--dot) / 2 - 0.5px),
+      currentColor calc(var(--dot) / 2)
+    );
+  }
+
+  [data-reduced-effects] .stop-slider *,
+  [data-reduced-effects] .stop-slider-switch::before,
+  [data-reduced-effects] .stop-slider-switch::after,
+  [data-reduced-effects] .dial-gauge-run,
+  [data-reduced-effects] .dial-reading {
+    transition: none;
+  }
+  [data-reduced-effects] .dial-level {
+    animation: none;
   }
 
   /* The green top (ADR-0021). Every screen opens on a solid Laser panel that
@@ -764,9 +944,8 @@
 
   /* The developer mark: a POSITIVE glyph in the developer's own colour, on the
      card's own untinted surface.  Colour is set here and inherited by the
-     path's fill="currentColor" — DeveloperIcon's doc contract forbids
-     hardcoded fills, so the coloured variant needs no SVG edit, no new
-     component and no new dependency.
+     path's fill="currentColor", which is what DeveloperIcon draws without
+     `brand`: the card's accent, not the brand's own colour (ADR-0024).
      --silver is the right fallback HERE and `transparent` is the right one on
      .dev-edge: if the token layer were ever unimported, each consumer takes
      its own, giving a muted but VISIBLE mark and no edge at all — rather than

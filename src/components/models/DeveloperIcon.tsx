@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Developer } from "@/lib/constants";
 
 /**
@@ -14,12 +15,18 @@ import type { Developer } from "@/lib/constants";
  * `--accent-ink`: Laser in dark, deep green on light) to keep the mark
  * AA-legible in both themes. The one exception is a mark sitting on a Laser
  * fill (the active library filter chip), where the chip's `text-on-laser`
- * ink governs per the §6 contrast law. Never hardcode a fill.
+ * ink governs per the §6 contrast law.
+ *
+ * In the MENUS the same silhouettes wear their own brand's colours instead:
+ * pass `brand` (ADR-0024). Those colours live in BRAND below and nowhere else.
  */
 const PATHS: Record<Developer, { viewBox: string; d: string; evenodd?: boolean }> = {
   anthropic: {
+    // The Claude burst (thesvg.org `claude`), for the reason Kimi's K and
+    // Gemini's star are here: it is the mark the models are known by. The
+    // corporate A is black and white and has no colour version.
     viewBox: "0 0 24 24",
-    d: "M17.304 3.541h-3.672l6.696 16.918H24Zm-10.608 0L0 20.459h3.744l1.37-3.553h7.005l1.369 3.553h3.744L10.536 3.541Zm-.371 10.223L8.616 7.82l2.291 5.945Z",
+    d: "M4.714 15.956l4.718-2.648.079-.23-.08-.128h-.23l-.79-.048-2.695-.073-2.337-.097-2.265-.122-.57-.121-.535-.704.055-.353.48-.321.685.06 1.518.104 2.277.157 1.651.098 2.447.255h.389l.054-.158-.133-.097-.103-.098-2.356-1.596-2.55-1.688-1.336-.972-.722-.491L2 6.223l-.158-1.008.656-.722.88.06.224.061.893.686 1.906 1.476 2.49 1.833.364.304.146-.104.018-.072-.164-.274-1.354-2.446-1.445-2.49-.644-1.032-.17-.619a3 3 0 0 1-.103-.729L6.287.133 6.7 0l.995.134.42.364.619 1.415L9.735 4.14l1.555 3.03.455.898.243.832.09.255h.159V9.01l.127-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.583.28.48.685-.067.444-.286 1.851-.558 2.903-.365 1.942h.213l.243-.242.983-1.306 1.652-2.064.728-.82.85-.904.547-.431h1.032l.759 1.129-.34 1.166-1.063 1.347-.88 1.142-1.263 1.7-.79 1.36.074.11.188-.02 2.853-.606 1.542-.28 1.84-.315.832.388.09.395-.327.807-1.967.486-2.307.462-3.436.813-.043.03.049.061 1.548.146.662.036h1.62l3.018.225.79.522.473.638-.08.485-1.213.62-1.64-.389-3.825-.91-1.31-.329h-.183v.11l1.093 1.068 2.003 1.81 2.508 2.33.127.578-.321.455-.34-.049-2.204-1.657-.85-.747-1.925-1.62h-.127v.17l.443.649 2.343 3.521.122 1.08-.17.353-.607.213-.668-.122-1.372-1.924-1.415-2.168-1.141-1.943-.14.08-.674 7.254-.316.37-.728.28-.607-.461-.322-.747.322-1.476.388-1.924.316-1.53.285-1.9.17-.632-.012-.042-.14.018-1.432 1.967-2.18 2.945-1.724 1.845-.413.164-.716-.37.066-.662.401-.589 2.386-3.036 1.439-1.882.929-1.086-.006-.158h-.055L4.138 18.56l-1.13.146-.485-.456.06-.746.231-.243 1.907-1.312Z",
   },
   deepseek: {
     viewBox: "0 0 24 24",
@@ -74,22 +81,165 @@ const PATHS: Record<Developer, { viewBox: string; d: string; evenodd?: boolean }
   },
 };
 
+interface Gradient {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** [offset, colour, opacity] */
+  stops: readonly (readonly [number, string, number?])[];
+}
+
+/** One coat of paint over the silhouette, or over `d` when it has its own. */
+interface Coat {
+  fill: string | Gradient;
+  d?: string;
+}
+
+/** Mistral's five rows, top to bottom. Each pair of equal offsets is a hard
+ *  edge, and the rows of the mark are exactly a fifth of its height. */
+const MISTRAL_ROWS = ["#ffd700", "#ffaf00", "#ff8205", "#fa500f", "#e10500"];
+
+/**
+ * Each brand's own colours, from its thesvg.org colour file (ADR-0024).
+ *
+ * `currentColor` means the brand publishes no colour: OpenAI, xAI and Z.ai are
+ * black on light and white on dark by their own rules, so they take the text
+ * colour. Qwen's file is black and white too, but thesvg lists #615ced for it.
+ *
+ * These are NOT the `--dev-*` accents. Those are tuned for the library cards'
+ * contrast and distance from the status colours; these are the brands' own, and
+ * only go where the model's name is printed beside the mark.
+ */
+const BRAND: Record<Developer, readonly Coat[]> = {
+  anthropic: [{ fill: "#d97757" }],
+  openai: [{ fill: "currentColor" }],
+  deepseek: [{ fill: "#4d6bfe" }],
+  google: [
+    { fill: "#3186ff" },
+    // The source file blurs coloured ellipses behind a mask. At 16px these three
+    // fades look the same and cost no filter per row.
+    {
+      fill: {
+        x1: 86,
+        y1: 191,
+        x2: 136,
+        y2: 148,
+        stops: [
+          [0, "#14bb69"],
+          [1, "#14bb69", 0],
+        ],
+      },
+    },
+    {
+      fill: {
+        x1: 99,
+        y1: 68,
+        x2: 142,
+        y2: 136,
+        stops: [
+          [0, "#fa4340"],
+          [1, "#fa4340", 0],
+        ],
+      },
+    },
+    {
+      fill: {
+        x1: 43,
+        y1: 167,
+        x2: 216,
+        y2: 148,
+        stops: [
+          [0, "#f6c013"],
+          [0.46, "#f6c013", 0],
+        ],
+      },
+    },
+  ],
+  // The bright end of Meta's gradient, which runs #0064e1 to #0082fb. The dark
+  // end is hard to see on a dark sheet.
+  meta: [{ fill: "#0082fb" }],
+  minimax: [{ fill: "#e73562" }],
+  mistral: [
+    {
+      fill: {
+        x1: 0,
+        y1: 3.4,
+        x2: 0,
+        y2: 20.543,
+        stops: MISTRAL_ROWS.flatMap((colour, i) => [
+          [i / 5, colour] as const,
+          [(i + 1) / 5, colour] as const,
+        ]),
+      },
+    },
+  ],
+  moonshot: [
+    { fill: "currentColor" },
+    // The blue accent at the K's shoulder: the silhouette's own first subpath.
+    {
+      fill: "#027aff",
+      d: "M21.765.351C22.998.351 24 1.353 24 2.586S22.998 4.82 21.765 4.82h-1.974c-.15 0-.26-.12-.26-.26V2.586A2.237 2.237 0 0 1 21.765.35",
+    },
+  ],
+  perplexity: [{ fill: "#1fb8cd" }],
+  qwen: [{ fill: "#615ced" }],
+  xai: [{ fill: "currentColor" }],
+  zai: [{ fill: "currentColor" }],
+};
+
+const ONE_COLOUR: readonly Coat[] = [{ fill: "currentColor" }];
+
 export function DeveloperIcon({
   developer,
+  brand = false,
   className = "h-4 w-4",
 }: {
   developer: Developer;
+  /** The brand's own colours instead of the text colour. For menus; never on a
+   *  Laser fill. */
+  brand?: boolean;
   className?: string;
 }) {
+  const id = useId();
   const { viewBox, d, evenodd } = PATHS[developer];
+  const rule = evenodd ? "evenodd" : undefined;
   return (
-    <svg viewBox={viewBox} className={className} aria-hidden="true">
-      <path
-        fill="currentColor"
-        fillRule={evenodd ? "evenodd" : undefined}
-        clipRule={evenodd ? "evenodd" : undefined}
-        d={d}
-      />
+    <svg
+      viewBox={viewBox}
+      className={className}
+      data-brand={brand ? "" : undefined}
+      aria-hidden="true"
+    >
+      {(brand ? BRAND[developer] : ONE_COLOUR).map((coat, i) => {
+        if (typeof coat.fill === "string") {
+          return (
+            <path
+              key={i}
+              fill={coat.fill}
+              fillRule={rule}
+              clipRule={rule}
+              d={coat.d ?? d}
+            />
+          );
+        }
+        const { stops, ...line } = coat.fill;
+        return (
+          <g key={i}>
+            <linearGradient id={`${id}${i}`} gradientUnits="userSpaceOnUse" {...line}>
+              {stops.map(([offset, colour, opacity], n) => (
+                <stop key={n} offset={offset} stopColor={colour} stopOpacity={opacity} />
+              ))}
+            </linearGradient>
+            <path
+              fill={`url(#${id}${i})`}
+              fillRule={rule}
+              clipRule={rule}
+              d={coat.d ?? d}
+            />
+          </g>
+        );
+      })}
     </svg>
   );
 }

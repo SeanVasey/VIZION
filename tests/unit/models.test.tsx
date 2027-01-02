@@ -183,6 +183,46 @@ describe("DeveloperIcon", () => {
     expect(path!.getAttribute("d")).toMatch(/^M/);
   });
 
+  it("wears each brand's own colours with `brand`, and the text colour where it has none", () => {
+    const fills = (developer: (typeof DEVELOPER_ORDER)[number]) => {
+      const { container } = render(<DeveloperIcon developer={developer} brand />);
+      const used = [...container.querySelectorAll("path")].map(
+        (p) => p.getAttribute("fill")!,
+      );
+      // A gradient's reference resolves inside its own svg.
+      for (const fill of used.filter((f) => f.startsWith("url(")))
+        expect(container.querySelector(`[id="${fill.slice(5, -1)}"]`)).not.toBeNull();
+      return used.map((f) => (f.startsWith("url(") ? "gradient" : f));
+    };
+    expect(Object.fromEntries(DEVELOPER_ORDER.map((d) => [d, fills(d)]))).toEqual({
+      anthropic: ["#d97757"],
+      openai: ["currentColor"],
+      deepseek: ["#4d6bfe"],
+      google: ["#3186ff", "gradient", "gradient", "gradient"],
+      meta: ["#0082fb"],
+      minimax: ["#e73562"],
+      mistral: ["gradient"],
+      moonshot: ["currentColor", "#027aff"],
+      perplexity: ["#1fb8cd"],
+      qwen: ["#615ced"],
+      xai: ["currentColor"],
+      zai: ["currentColor"],
+    });
+  });
+
+  it("gives two marks on one page their own gradients", () => {
+    // Every Gemini row draws one. A shared id would leave all but the first
+    // blank once the first is gone.
+    const { container } = render(
+      <>
+        <DeveloperIcon developer="google" brand />
+        <DeveloperIcon developer="google" brand />
+      </>,
+    );
+    const ids = [...container.querySelectorAll("linearGradient")].map((g) => g.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("accepts a size/colour className", () => {
     const { container } = render(
       <DeveloperIcon developer="anthropic" className="h-3.5 w-3.5 text-accent" />,

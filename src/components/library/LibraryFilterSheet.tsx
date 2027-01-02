@@ -62,11 +62,12 @@ function ModelChip({
       className={chipClass(active)}
     >
       {/* On a Laser fill the chip's own `text-on-laser` ink governs the mark
-          (guardrail §6), so the accent tint is dropped when active. */}
+          (guardrail §6), so the brand's colours are dropped when active. */}
       {model.developer && (
         <DeveloperIcon
           developer={model.developer}
-          className={`h-3.5 w-3.5 shrink-0 ${active ? "" : "text-accent"}`}
+          brand={!active}
+          className={`h-4 w-4 shrink-0 ${active ? "" : "text-text"}`}
         />
       )}
       {model.label}

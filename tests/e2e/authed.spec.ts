@@ -302,6 +302,9 @@ test.describe("authenticated app", () => {
   test("the ways in and the options each hold one line down to 320px", async ({
     page,
   }) => {
+    // Auto prints no level. Out of it is Medium, the widest word.
+    await page.getByRole("switch", { name: "Auto thinking depth" }).press("Space");
+    await expect(page.locator("[data-dial-reading]")).not.toHaveAttribute("data-auto");
     for (const width of [320, 360, 374, 375, 393]) {
       await page.setViewportSize({ width, height: 660 });
       const tops = async (names: string[]) =>
@@ -320,14 +323,18 @@ test.describe("authenticated app", () => {
       const model = (await page
         .getByRole("button", { name: /^Target model:/ })
         .boundingBox())!;
-      const level = (await page.locator("[data-dial-level]").boundingBox())!;
       const at = `options at ${width}px`;
+      const box = async () => (await page.locator("[data-dial-level]").boundingBox())!;
+      // The word glides in when Auto goes off.
+      await expect
+        .poll(async () => box().then((b) => b.x + b.width), at)
+        .toBeLessThanOrEqual(width - 19);
+      const level = await box();
       expect(model.height, at).toBeLessThan(46);
       expect(
         Math.abs(model.y + model.height / 2 - (level.y + level.height / 2)),
         at,
       ).toBeLessThan(3);
-      expect(level.x + level.width, at).toBeLessThanOrEqual(width - 19);
     }
   });
 
@@ -510,12 +517,10 @@ test.describe("new prompt + drafts", () => {
 });
 
 /**
- * The thinking dial's slider (ADR-0012, redesigned in ADR-0014), driven with
- * a real mouse — which is exactly why the gesture includes mouse pointers at
- * all. Only an engine can answer whether the hold timer, pointer capture, and
- * the trailing-click suppression compose over a real event stream. This is
- * evidence about the RENDERING ENGINE only: the iOS half (callout
- * suppression, mid-drag pointercancel) is on the manual list in
+ * The thinking slider and its Auto switch (ADR-0022, ADR-0024), driven with a
+ * real mouse. Only an engine can answer whether pointer capture and the click
+ * that follows a press compose over a real event stream. This is evidence about
+ * the RENDERING ENGINE only: the iOS half is on the manual list in
  * docs/runbooks/ios-verification.md.
  */
 test.describe("the thinking slider", () => {
@@ -525,6 +530,10 @@ test.describe("the thinking slider", () => {
 
   const slider = (page: import("@playwright/test").Page) =>
     page.getByRole("slider", { name: "Thinking depth" });
+  const auto = (page: import("@playwright/test").Page) =>
+    page.getByRole("switch", { name: "Auto thinking depth" });
+  /** From the last stop to the thumb's place in the switch. */
+  const DOCK = 56;
   /** Centre of the thumb, and of each end of its travel, in viewport pixels. */
   const measure = async (page: import("@playwright/test").Page) => {
     const thumb = (await slider(page).locator("[data-slider-thumb]").boundingBox())!;
@@ -556,18 +565,54 @@ test.describe("the thinking slider", () => {
     await page.mouse.up();
     await expect(slider(page)).toHaveAttribute("aria-valuetext", "High");
     await expect
-      .poll(async () => Math.abs((await measure(page)).thumb - x(0.75)))
+      .poll(async () => Math.abs((await measure(page)).thumb - x(2 / 3)))
       .toBeLessThan(1);
   });
 
   test("a click goes to the nearest stop, and the keys step", async ({ page }) => {
     const { from, to, y } = await measure(page);
-    await page.mouse.click(from + (to - from) * 0.52, y);
+    await page.mouse.click(from + (to - from) * 0.4, y);
     await expect(slider(page)).toHaveAttribute("aria-valuetext", "Medium");
     await slider(page).press("ArrowRight");
     await expect(slider(page)).toHaveAttribute("aria-valuetext", "High");
     await slider(page).press("Home");
+    await expect(slider(page)).toHaveAttribute("aria-valuetext", "Low");
+  });
+
+  test("the thumb drags off the end into Auto, and back out", async ({ page }) => {
+    await expect(auto(page)).toHaveAttribute("aria-checked", "true");
+    const { from, to, y } = await measure(page);
+    const under = (x: number) =>
+      expect.poll(async () => Math.abs((await measure(page)).thumb - x)).toBeLessThan(1);
+    await under(to + DOCK);
+
+    await page.mouse.move(to + DOCK, y);
+    await page.mouse.down();
+    for (const x of [to + 40, to + 20, to, from + (to - from) * 0.6]) {
+      await page.mouse.move(x, y, { steps: 4 });
+      await under(x);
+    }
+    await page.mouse.up();
+    await expect(auto(page)).toHaveAttribute("aria-checked", "false");
+    await expect(slider(page)).toHaveAttribute("aria-valuetext", "High");
+    await under(from + ((to - from) * 2) / 3);
+
+    await page.mouse.move(from + ((to - from) * 2) / 3, y);
+    await page.mouse.down();
+    await page.mouse.move(to + 40, y, { steps: 8 });
+    await under(to + 40);
+    await page.mouse.up();
+    await expect(auto(page)).toHaveAttribute("aria-checked", "true");
+    await under(to + DOCK);
+  });
+
+  test("a click or Space on the switch turns it once", async ({ page }) => {
+    await auto(page).click();
+    await expect(slider(page)).toHaveAttribute("aria-valuetext", "Medium");
+    await auto(page).click();
     await expect(slider(page)).toHaveAttribute("aria-valuetext", "Auto");
+    await auto(page).press("Space");
+    await expect(slider(page)).toHaveAttribute("aria-valuetext", "Medium");
   });
 
   test("no level widens the page or moves it, 320 to 430px", async ({ page }) => {
@@ -578,13 +623,15 @@ test.describe("the thinking slider", () => {
       await slider(page).press("Home");
       const field = page.getByLabel("Prompt input");
       const top = (await field.boundingBox())!.y;
+      // Low to Max, and then Auto, whose thumb sits furthest right.
       for (let stop = 0; stop < 5; stop++) {
+        if (stop === 4) await auto(page).press("Space");
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
           `stop ${stop} at ${width}px`,
         ).toBeLessThanOrEqual(width);
         expect((await field.boundingBox())!.y).toBe(top);
-        await slider(page).press("ArrowRight");
+        if (stop < 3) await slider(page).press("ArrowRight");
       }
       const note = (await page.locator("[data-slider-note]").boundingBox())!;
       expect(note.x).toBeGreaterThanOrEqual(0);
@@ -635,6 +682,15 @@ test.describe("the thinking slider", () => {
       }
       await touch("touchEnd");
       await expect(slider(page)).toHaveAttribute("aria-valuetext", /^Max/);
+    });
+
+    test("a tap on the switch turns Auto off, once", async ({ page }) => {
+      const { to, y } = await measure(page);
+      const touch = await finger(page);
+      await touch("touchStart", to + DOCK, y);
+      await touch("touchEnd");
+      await expect(slider(page)).toHaveAttribute("aria-valuetext", "Medium");
+      await expect(auto(page)).toHaveAttribute("aria-checked", "false");
     });
 
     test("a vertical swipe that starts on it scrolls the page and sets nothing", async ({
