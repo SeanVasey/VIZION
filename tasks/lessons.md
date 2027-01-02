@@ -4254,3 +4254,21 @@ test:e2e` hard-fails in global-setup until
   `effort` from the new model's card, never by copying the sibling's row.
 - **A cheap new model is a routing change.** At the listed prices both would have
   led Budget the moment they were added. Decide `autoExcluded` in the same edit.
+
+## 2027-01-02 — Auto as a switch, brand colours (ADR-0024)
+
+- **Look at the frames between the states.** At rest the thumb was right. Half way
+  over the gap it was Laser on Laser and gone. Screenshot a drag at several points
+  before calling a gesture done.
+- **Two controls that share a thumb need one owner for the press.** The wrapper
+  captures the pointer, so the click after it lands on the wrapper in some engines
+  and on the button in others. Answer on pointerup, and swallow that one click.
+- **`pathLength="1"` with a dash of 1 draws a dot at the far end**, where the next
+  dash's round cap begins. Make the gap longer than the path.
+- **`next build` rewrites `tsconfig.json`.** Check `git status` before committing.
+- **WebKit under Playwright reports whole mouse pixels.** A drag aimed at 108.96 was
+  reported as 108, and a 1px tolerance failed by 0.06. Aim at whole pixels instead of
+  widening the tolerance. The trace's recorded `style` values showed which side was off.
+- **An inline `transform` replaces a Tailwind translate class**; they do not add up. The
+  avatar preview lost its centring to its own pan, and every test passed because none
+  looked at where the image was.

@@ -6,6 +6,36 @@ All notable changes to VIZION are documented here. The format follows
 
 ## [Unreleased]
 
+### Auto is a switch on the Thinking slider, and menus show brand colours (ADR-0024)
+
+- **The slider is a filled pill with the thumb inside it.** A gauge beside the
+  level follows your finger.
+- **Auto moved to the right, as a switch.** Drag the thumb past Max and it drops in;
+  drag it back out to choose a level, or tap the switch. Turning Auto off goes back
+  to your last level.
+- **The other sliders match:** Auto's routing, avatar zoom and the owner's accent
+  strength.
+- **Developer icons have their own colours** in the model menu, Settings and the
+  Library's filters. OpenAI, xAI and Z.ai stay black or white, as those brands are.
+- **Anthropic's icon is now the Claude burst** everywhere.
+- On the keyboard, Home goes to Low. It used to go to Auto.
+
+### Avatar preview
+
+- **The cropper shows your photo centred**, as it is saved. It was drawn half a photo
+  down and to the right.
+- On a 320px screen the preview also left out the edges of what was saved.
+
+### Share card
+
+- **The share image says twenty-six models.** It still said sixteen.
+
+### Dependencies
+
+- **`ws`, `js-yaml`, `minimatch` and `glob` move past new security advisories.** `ws`
+  is the only one installed in production. The service worker builds byte for byte
+  the same.
+
 ### Kimi K3.2 Flash
 
 - **A second Moonshot model**, listed under Kimi K3.1 Pro, which stays. That makes

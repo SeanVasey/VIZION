@@ -3,14 +3,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { StopSlider } from "@/components/ui/StopSlider";
 
 /**
- * The slider's own promises (ADR-0022): the thumb is where the finger is, a
- * release lands on the nearest stop, a tap needs no drag, and a touch the
- * browser takes for scrolling changes nothing.
+ * The slider's own promises (ADR-0022, ADR-0024): the thumb is where the finger
+ * is, a release lands on the nearest stop, a tap needs no drag, a touch the
+ * browser takes for scrolling changes nothing, and the thumb can be dragged off
+ * the end into the dock and back.
  *
  * jsdom has no layout, so the track is given a box: 426px wide from x=0. With a
  * 26px thumb that is 400px of travel starting at 13, 100px per stop.
  */
-const STOPS = ["Auto", "Low", "Medium", "High", "Max"].map((label) => ({
+const STOPS = ["Off", "Low", "Medium", "High", "Max"].map((label) => ({
   id: label.toLowerCase(),
   label,
 }));
@@ -48,6 +49,15 @@ const thumb = () =>
     )![1],
   );
 
+/** How far the thumb is off that place, in pixels: over the gap, or a give. */
+const nudge = () =>
+  Number(
+    /translateX\(([-\d.]+)px\)/.exec(
+      document.querySelector<HTMLElement>("[data-slider-carriage]")!.style.transform,
+    )![1],
+  );
+const root = () => document.querySelector<HTMLElement>(".stop-slider")!;
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
@@ -65,7 +75,7 @@ describe("dragging", () => {
       expect(thumb()).toBeCloseTo(stop * 25, 5);
     }
     // No easing while it is held, or the thumb would trail the finger.
-    expect(slider).toHaveAttribute("data-dragging");
+    expect(root()).toHaveAttribute("data-dragging");
   });
 
   it("picks the thumb up where it was touched, without a jump", () => {
@@ -87,22 +97,27 @@ describe("dragging", () => {
     fireEvent.pointerDown(slider, at(xOf(0)));
     fireEvent.pointerMove(slider, at(xOf(1.6)));
     expect(slider).toHaveAttribute("aria-valuetext", "Medium");
-    expect(onPreview).toHaveBeenLastCalledWith(2);
+    // Unrounded: the host's gauge moves with the finger, not with the stops.
+    expect(onPreview.mock.lastCall![0]).toBeCloseTo(1.6, 5);
     expect(onCommit).not.toHaveBeenCalled();
     fireEvent.pointerUp(slider, at(xOf(1.6)));
     fireEvent.lostPointerCapture(slider, at(xOf(1.6)));
     expect(onCommit.mock.calls).toEqual([[2]]);
     expect(onPreview).toHaveBeenLastCalledWith(null);
-    expect(slider).not.toHaveAttribute("data-dragging");
+    expect(root()).not.toHaveAttribute("data-dragging");
   });
 
-  it("stops at the ends", () => {
+  it("stops at the ends, and gives a few pixels when pulled past them", () => {
     const slider = setup(2);
     fireEvent.pointerDown(slider, at(xOf(2)));
     fireEvent.pointerMove(slider, at(5000));
     expect(thumb()).toBe(100);
+    expect(nudge()).toBeGreaterThan(4);
+    expect(nudge()).toBeLessThanOrEqual(6);
     fireEvent.pointerMove(slider, at(-5000));
     expect(thumb()).toBe(0);
+    expect(nudge()).toBeLessThan(-4);
+    expect(nudge()).toBeGreaterThanOrEqual(-6);
   });
 
   it("puts the thumb back and commits nothing when the browser takes the touch", () => {
@@ -227,5 +242,131 @@ describe("what it says", () => {
       el.hasAttribute("data-passed"),
     );
     expect(passed).toEqual([true, true, true, false, false]);
+  });
+});
+
+describe("the dock", () => {
+  /** From the last stop to the dock's: an 8px gap and a 48px switch. */
+  const DOCK = xOf(4) + 56;
+  const onDock = vi.fn();
+
+  function setupDock(on: boolean, index = 2) {
+    render(
+      <StopSlider
+        label="Depth"
+        stops={STOPS}
+        index={index}
+        onCommit={onCommit}
+        onPreview={onPreview}
+        dock={{ label: "Auto", name: "Auto depth", on, onChange: onDock }}
+      />,
+    );
+    return {
+      slider: screen.getByRole("slider", { name: "Depth" }),
+      dock: screen.getByRole("switch", { name: "Auto depth" }),
+    };
+  }
+
+  it("takes the thumb when it is dragged off the end, past half way", () => {
+    const { slider } = setupDock(false, 4);
+    fireEvent.pointerDown(slider, at(xOf(4)));
+    fireEvent.pointerMove(slider, at(xOf(4) + 20));
+    // Still under the finger over the gap, and not docked yet.
+    expect(thumb() * 4 + nudge()).toBeCloseTo(400 + 20, 5);
+    expect(root()).not.toHaveAttribute("data-docked");
+    fireEvent.pointerMove(slider, at(xOf(4) + 40));
+    expect(root()).toHaveAttribute("data-docked");
+    expect(slider).toHaveAttribute("aria-valuetext", "Auto");
+    fireEvent.pointerUp(slider, at(xOf(4) + 40));
+    expect(onDock.mock.calls).toEqual([[true]]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the last stop when it is let go before half way", () => {
+    const { slider } = setupDock(false, 4);
+    fireEvent.pointerDown(slider, at(xOf(4)));
+    fireEvent.pointerMove(slider, at(xOf(4) + 20));
+    fireEvent.pointerUp(slider, at(xOf(4) + 20));
+    expect(onDock).not.toHaveBeenCalled();
+    expect(onCommit.mock.calls).toEqual([[4]]);
+  });
+
+  it("gives the thumb back to a drag that starts on the switch", () => {
+    const { dock } = setupDock(true);
+    expect(nudge()).toBe(56);
+    fireEvent.pointerDown(dock, at(DOCK));
+    fireEvent.pointerMove(dock, at(xOf(3)));
+    expect(thumb()).toBeCloseTo(75, 5);
+    expect(nudge()).toBe(0);
+    fireEvent.pointerUp(dock, at(xOf(3)));
+    // The click that follows a drag is not a second answer.
+    fireEvent.click(dock, { detail: 1 });
+    expect(onCommit.mock.calls).toEqual([[3]]);
+    expect(onDock).not.toHaveBeenCalled();
+  });
+
+  it("always has one filled pill under the thumb", () => {
+    const { slider } = setupDock(false, 4);
+    fireEvent.pointerDown(slider, at(xOf(4)));
+    for (const px of [4, 14, 28, 42, 56]) {
+      fireEvent.pointerMove(slider, at(xOf(4) + px));
+      const ink = (name: string) => Number(root().style.getPropertyValue(name));
+      expect(ink(px < 28 ? "--line-ink" : "--dock-ink"), `${px}px`).toBeGreaterThan(0.8);
+    }
+  });
+
+  it.each([true, false])("toggles once on a tap, from %s", (on) => {
+    const { dock } = setupDock(on);
+    fireEvent.pointerDown(dock, at(DOCK));
+    fireEvent.pointerUp(dock, at(DOCK));
+    fireEvent.click(dock, { detail: 1 });
+    expect(onDock.mock.calls).toEqual([[!on]]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("toggles from the keyboard, also right after a tap whose click never came", () => {
+    const { dock } = setupDock(true);
+    fireEvent.click(dock, { detail: 0 });
+    expect(onDock.mock.calls).toEqual([[false]]);
+    fireEvent.pointerDown(dock, at(DOCK));
+    fireEvent.pointerUp(dock, at(DOCK));
+    fireEvent.click(dock, { detail: 0 });
+    expect(onDock).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["ArrowRight", 2],
+    ["ArrowLeft", 2],
+    ["Home", 0],
+    ["End", 4],
+  ])("%s leaves the dock for stop %i", (key, stop) => {
+    fireEvent.keyDown(setupDock(true).slider, { key });
+    expect(onCommit.mock.calls).toEqual([[stop]]);
+  });
+
+  it("does not take the keys past the last stop into the dock", () => {
+    fireEvent.keyDown(setupDock(false, 4).slider, { key: "ArrowRight" });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onDock).not.toHaveBeenCalled();
+  });
+
+  it("puts the thumb back in the dock when the browser takes the touch", () => {
+    const { dock } = setupDock(true);
+    fireEvent.pointerDown(dock, at(DOCK));
+    fireEvent.pointerMove(dock, at(xOf(1)));
+    fireEvent.pointerCancel(dock, at(xOf(1)));
+    expect(nudge()).toBe(56);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onDock).not.toHaveBeenCalled();
+  });
+
+  it("reads as a slider and a switch, and fills no stops while docked", () => {
+    const { slider, dock } = setupDock(true, 2);
+    expect(dock).toHaveAttribute("aria-checked", "true");
+    expect(slider).toHaveAttribute("aria-valuetext", "Auto");
+    // The number stays in range: the dock is not a stop.
+    expect(slider).toHaveAttribute("aria-valuemax", "4");
+    expect(slider).toHaveAttribute("aria-valuenow", "2");
+    expect(document.querySelector("[data-stop][data-passed]")).toBeNull();
   });
 });

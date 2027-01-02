@@ -103,8 +103,6 @@ export function OwnerSection({
 
       <Field label="Developer accent" htmlFor="owner-accent-strength">
         <div className="flex items-center justify-end gap-3">
-          {/* --accent-ink, not --laser: the native thumb must stay legible on
-              the LIGHT theme too (laser-on-light is the 1.06:1 failure class). */}
           <input
             id="owner-accent-strength"
             type="range"
@@ -122,7 +120,8 @@ export function OwnerSection({
               if (e.key !== "Tab") commitStrength(strength);
             }}
             onBlur={() => commitStrength(strength)}
-            className="h-8 w-full max-w-[180px] accent-[var(--accent-ink)]"
+            style={{ "--at": strength / 60 } as React.CSSProperties}
+            className="range-pill w-full max-w-[180px]"
           />
           <span className="font-body w-10 text-right text-sm tabular-nums text-text">
             {strength}%

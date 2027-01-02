@@ -6,12 +6,12 @@ import {
   THINKING_LEVEL_LABEL,
 } from "@/lib/constants";
 
-/** Thinking: one list for every model (ADR-0018). Auto is the first stop, so
- *  dragging fully left is the way back to "send no level". */
-export const THINKING_STOPS: readonly SliderStop[] = [
-  { id: "auto", label: "Auto" },
-  ...THINKING_LADDER.map((level) => ({ id: level, label: THINKING_LEVEL_LABEL[level] })),
-];
+/** Thinking: one list for every model (ADR-0018). Auto is not among them: it is
+ *  the switch past the last one (ADR-0024). */
+export const THINKING_STOPS: readonly SliderStop[] = THINKING_LADDER.map((level) => ({
+  id: level,
+  label: THINKING_LEVEL_LABEL[level],
+}));
 
 /** Auto's routing preference, cheapest first so the filled line grows with
  *  spend. AUTO_PREFERENCES is quality-first and test-pinned, so the display

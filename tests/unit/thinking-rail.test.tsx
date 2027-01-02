@@ -6,7 +6,7 @@ import { useEnhanceViewStore } from "@/stores/enhance-view";
 import type { EnhanceRequest } from "@/lib/enhance/use-enhance";
 
 /**
- * The thinking slider as the composer wires it (ADR-0022): what it stores, what
+ * The thinking slider as the composer wires it (ADR-0024): what it stores, what
  * it sends, and how it sits beside the model control. How it drags is
  * stop-slider.test.tsx's.
  */
@@ -54,6 +54,14 @@ function submit(text = "deepen this") {
 }
 
 const thinkingTrigger = () => screen.getByRole("slider", { name: "Thinking depth" });
+const autoSwitch = () => screen.getByRole("switch", { name: "Auto thinking depth" });
+/** The printed level, or null when Auto has folded it away. */
+const printed = () => {
+  const reading = document.querySelector("[data-dial-reading]")!;
+  return reading.hasAttribute("data-auto")
+    ? null
+    : reading.querySelector("[data-dial-level]")!.textContent;
+};
 const targetTrigger = () => screen.getByRole("button", { name: /^Target model:/ });
 
 beforeEach(() => {
@@ -85,7 +93,7 @@ describe("the thinking slider's place in the composer", () => {
     expect(sizes(word)).toEqual(sizes(targetTrigger()));
     // The model's name yields, never the level.
     expect(line.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
-    expect(thinkingTrigger().className).toContain("col-span-2");
+    expect(thinkingTrigger().parentElement!.className).toContain("col-span-2");
   });
 
   it("uses no native form control (the iOS 16px floor)", () => {
@@ -100,7 +108,8 @@ describe("the thinking slider's place in the composer", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 426, 26),
     );
-    const tap = { pointerId: 1, clientX: 313, clientY: 20, button: 0 };
+    // 426px wide, so 400px of travel from 13: High is two thirds along it.
+    const tap = { pointerId: 1, clientX: 280, clientY: 20, button: 0 };
     fireEvent.pointerDown(thinkingTrigger(), tap);
     expect(document.body.children.length).toBe(before);
     fireEvent.pointerUp(thinkingTrigger(), tap);
@@ -110,18 +119,18 @@ describe("the thinking slider's place in the composer", () => {
   });
 
   it("changes the word during a drag and stores nothing until release", () => {
-    const { container } = renderComposer();
-    const level = () => container.querySelector("[data-dial-level]")!.textContent;
+    renderComposer();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 426, 26),
     );
     const at = (clientX: number) => ({ pointerId: 1, clientX, clientY: 20, button: 0 });
+    expect(printed()).toBeNull();
     fireEvent.pointerDown(thinkingTrigger(), at(13));
-    fireEvent.pointerMove(thinkingTrigger(), at(210));
-    expect(level()).toBe("Medium");
+    fireEvent.pointerMove(thinkingTrigger(), at(290));
+    expect(printed()).toBe("High");
     expect(useUIStore.getState().thinkingLevel).toBeNull();
-    fireEvent.pointerCancel(thinkingTrigger(), at(210));
-    expect(level()).toBe("Auto");
+    fireEvent.pointerCancel(thinkingTrigger(), at(290));
+    expect(printed()).toBeNull();
     vi.restoreAllMocks();
   });
 });
@@ -130,6 +139,7 @@ describe("the thinking level", () => {
   it("shows Auto until a depth is picked, then the chosen label", () => {
     const { rerender } = renderComposer();
     expect(thinkingTrigger()).toHaveAttribute("aria-valuetext", "Auto");
+    expect(autoSwitch()).toHaveAttribute("aria-checked", "true");
     useUIStore.setState({ thinkingLevel: "max" });
     rerender(
       <ToastProvider>
@@ -137,15 +147,16 @@ describe("the thinking level", () => {
       </ToastProvider>,
     );
     expect(thinkingTrigger().getAttribute("aria-valuetext")).toMatch(/^Max/);
+    expect(autoSwitch()).toHaveAttribute("aria-checked", "false");
   });
 
   it("steps the ladder on the arrow keys, stores it, and sends it", () => {
     // The keyboard path is what retired the sheet: the whole ladder is on
     // the control, so reaching a value never requires opening anything.
     renderComposer();
+    // Auto is not a rung. The first step leaves it for Medium.
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
-    expect(useUIStore.getState().thinkingLevel).toBe("low");
-    fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
+    expect(useUIStore.getState().thinkingLevel).toBe("medium");
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
     expect(useUIStore.getState().thinkingLevel).toBe("high");
     expect(submit().thinkingLevel).toBe("high");
@@ -159,26 +170,35 @@ describe("the thinking level", () => {
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
     expect(useUIStore.getState().thinkingLevel).toBe("max");
     fireEvent.keyDown(thinkingTrigger(), { key: "Home" });
-    expect(useUIStore.getState().thinkingLevel).toBeNull();
+    expect(useUIStore.getState().thinkingLevel).toBe("low");
   });
 
   it("clears back to Auto, which sends no level at all", () => {
     useUIStore.setState({ thinkingLevel: "low" });
     renderComposer();
-    fireEvent.keyDown(thinkingTrigger(), { key: "ArrowLeft" });
+    fireEvent.click(autoSwitch());
     expect(useUIStore.getState().thinkingLevel).toBeNull();
     expect(submit()).not.toHaveProperty("thinkingLevel");
   });
 
+  it("goes back from Auto to the level it came from", () => {
+    useUIStore.setState({ thinkingLevel: "high" });
+    renderComposer();
+    fireEvent.click(autoSwitch());
+    expect(useUIStore.getState().thinkingLevel).toBeNull();
+    fireEvent.click(autoSwitch());
+    expect(useUIStore.getState().thinkingLevel).toBe("high");
+  });
+
   it("prints the stored level", () => {
     useUIStore.setState({ thinkingLevel: "max" });
-    const { container } = renderComposer();
-    const level = () => container.querySelector("[data-dial-level]")!.textContent;
-    expect(level()).toBe("Max");
+    renderComposer();
+    expect(printed()).toBe("Max");
     act(() => useUIStore.setState({ thinkingLevel: "high" }));
-    expect(level()).toBe("High");
+    expect(printed()).toBe("High");
+    // The switch says Auto, so the word does not say it again.
     act(() => useUIStore.setState({ thinkingLevel: null }));
-    expect(level()).toBe("Auto");
+    expect(printed()).toBeNull();
   });
 
   it("offers the SAME ladder for every model", () => {
@@ -187,7 +207,7 @@ describe("the thinking level", () => {
     const { rerender } = renderComposer();
     fireEvent.keyDown(thinkingTrigger(), { key: "End" });
     expect(thinkingTrigger().getAttribute("aria-valuetext")).toMatch(/^Max/);
-    expect(thinkingTrigger().getAttribute("aria-valuemax")).toBe("4");
+    expect(thinkingTrigger().getAttribute("aria-valuemax")).toBe("3");
 
     for (const targetModel of ["gpt_6_3_astra", "haiku_5_5", "gpt_6_luna"] as const) {
       useUIStore.setState({ targetModel });
@@ -197,7 +217,7 @@ describe("the thinking level", () => {
         </ToastProvider>,
       );
       // The level SURVIVES the switch — the dial no longer forgets per model.
-      expect(thinkingTrigger().getAttribute("aria-valuemax")).toBe("4");
+      expect(thinkingTrigger().getAttribute("aria-valuemax")).toBe("3");
       expect(thinkingTrigger().getAttribute("aria-valuetext")).toMatch(/^Max/);
       expect(submit().thinkingLevel).toBe("max");
     }
@@ -211,7 +231,7 @@ describe("the thinking level", () => {
     fireEvent.keyDown(thinkingTrigger(), { key: "ArrowRight" });
     const req = submit();
     expect(req.auto).toBe(true);
-    expect(req.thinkingLevel).toBe("medium");
+    expect(req.thinkingLevel).toBe("high");
   });
 
   it("drops a failed run's error when the model, mode or routing changes", () => {

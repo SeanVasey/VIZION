@@ -259,10 +259,11 @@ The open questions. The first is no longer depended on; the rest are:
   scrolling. The bars are opaque now (ADR-0021), so nothing depends on it. Put a
   blur back on one only via a `::before`, with the bar on its own layer, and
   check it on a device
-- the slider (ADR-0022, new 2026-12-22 — unverified on device since the change):
+- the slider (ADR-0022 and ADR-0024, changed 2027-01-02 — unverified on device):
   that a sideways drag survives the finger wandering up or down, that a vertical
-  swipe starting on it scrolls the page, and that a drag beginning at Auto, near
-  the left edge, is not taken for Safari's back swipe. Chromium answers the first
+  swipe starting on it scrolls the page, that the thumb can be dragged into the
+  Auto switch and back out, that a tap on the switch toggles it once, and that a
+  drag beginning at Low, near the left edge, is not taken for Safari's back swipe. Chromium answers the first
   two under synthesized touch (`authed.spec.ts` "under touch"). If iOS does take
   the touch, the thumb goes back and nothing is stored
 
