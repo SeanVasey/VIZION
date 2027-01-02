@@ -157,7 +157,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   <div class="copy">
     <div class="wordmark">VIZ<span class="io">IO</span>N</div>
     <div class="tagline">Prompt-engineering studio</div>
-    <div class="modes">Clarify · Polish · Expand · Condense · Reformat · Adapt — across sixteen models</div>
+    <div class="modes">Clarify · Polish · Expand · Condense · Reformat · Adapt — across twenty-six models</div>
     <div class="brand"><span class="dot"></span>A VASEY/AI production</div>
   </div>
 </body></html>`;

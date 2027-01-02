@@ -26,6 +26,10 @@ All notable changes to VIZION are documented here. The format follows
   down and to the right.
 - On a 320px screen the preview also left out the edges of what was saved.
 
+### Share card
+
+- **The share image says twenty-six models.** It still said sixteen.
+
 ### Dependencies
 
 - **`ws`, `js-yaml`, `minimatch` and `glob` move past new security advisories.** `ws`
